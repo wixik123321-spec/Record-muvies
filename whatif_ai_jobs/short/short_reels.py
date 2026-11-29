@@ -4,7 +4,8 @@
 SHORT_ROOT=папка python short_reels.py            озвучка → Whisper → рендер → short_final.mp4
 SHORT_ROOT=папка python short_reels.py --stills   кадры для проверки
 SHORT_ROOT=папка python short_reels.py --cover ФОТО_СВЕРХУ ФОТО_СНИЗУ "СЛОВО1" "СЛОВО2" "подпись"
-Конфиг short_config.py: LINES = [(текст, [(фото, fx, fy, зум), ...]), ...], STRESS, MOOD, SPEED.
+Конфиг short_config.py: LINES = [(текст, [(фото, fx, fy, зум), ...]), ...], STRESS, MOOD, SPEED;
+необязательно TOP_BADGE = "ВОПРОС?" (жёлтая плашка сверху) и STAMPS = {номер строки: "ЧЕРЕЗ 2 ДНЯ"} (таймер).
 Озвучка, выравнивание и сведение — из short.py.
 """
 
@@ -27,6 +28,8 @@ import short as S  # noqa: E402  (загружает short_config.py из SHORT_
 R = S.R
 W, H, FPS = S.W, S.H, S.FPS
 BUILD = S.BUILD
+TOP_BADGE = getattr(S, "TOP_BADGE", None)   # плашка-вопрос сверху на весь ролик
+STAMPS = getattr(S, "STAMPS", {})           # «таймер» под плашкой: {номер строки: текст}
 
 
 @lru_cache(maxsize=6)
@@ -76,11 +79,29 @@ def word_img(word: str) -> np.ndarray:
     return np.asarray(im)
 
 
+@lru_cache(maxsize=16)
+def pill(text: str, kind: str) -> np.ndarray:
+    """Плашка: жёлтая (вопрос сверху) или тёмная с голубой рамкой (время)."""
+    if kind == "badge":
+        f, fill, fg, line = R.F("Black", 50), (255, 214, 40, 255), (12, 8, 24), (0, 0, 0, 255)
+    else:
+        f, fill, fg, line = R.F("Black", 64), (12, 10, 30, 215), (255, 255, 255), (95, 225, 255, 255)
+    while f.getlength(text) > 900:
+        f = R.F("Black", f.size - 4)
+    w, h = int(f.getlength(text)) + 72, int(f.size * 1.75)
+    im = Image.new("RGBA", (w + 12, h + 12), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((6, 6, 6 + w, 6 + h), radius=h // 3, fill=fill, outline=line, width=5)
+    d.text((6 + w / 2, 6 + h / 2), text, font=f, anchor="mm", fill=fg)
+    return np.asarray(im)
+
+
 class Reels:
     def __init__(self):
         tm = json.loads((BUILD / "timing.json").read_text(encoding="utf-8"))
         self.bounds, self.dur, self.words = tm["bounds"], tm["duration"], tm["words"]
         starts = [0.0] + [self.bounds[i][0] - 0.05 for i in range(1, len(S.LINES))]
+        self.starts = starts
         self.cuts = []  # (начало, конец, фото, fx, fy, зум, seed)
         for i, (_t, photos) in enumerate(S.LINES):
             a = starts[i]
@@ -93,6 +114,19 @@ class Reels:
         c = next((c for c in self.cuts if c[0] <= t < c[1]), self.cuts[-1])
         a, b, path, fx, fy, zoom, seed = c
         fr = np.ascontiguousarray(shot(source(path, fx, fy, zoom), t - a, b - a, seed))
+        if TOP_BADGE:
+            bd = pill(TOP_BADGE, "badge")
+            R.blend(fr, bd, (W - bd.shape[1]) // 2, 250 - bd.shape[0] // 2, 1.0)
+        li = max(i for i, s0 in enumerate(self.starts) if s0 <= t)
+        ks = [k for k in STAMPS if k <= li]
+        if ks:
+            k = max(ks)
+            st = pill(STAMPS[k], "stamp")
+            sc = 0.8 + 0.2 * R.ease(min(1.0, (t - self.starts[k]) / 0.18))
+            if sc < 0.995:
+                st = np.asarray(Image.fromarray(st).resize((max(1, int(st.shape[1] * sc)), max(1, int(st.shape[0] * sc))),
+                                                          Image.BILINEAR))
+            R.blend(fr, st, (W - st.shape[1]) // 2, 385 - st.shape[0] // 2, 1.0)
         # текущее слово по центру
         cur = None
         for k, w in enumerate(self.words):
