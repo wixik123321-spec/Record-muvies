@@ -66,6 +66,8 @@ BADGE = "ЧТО ЕСЛИ?"                  # плашка на первом к�
 MOOD = "tense"                       # настроение музыки
 ACCENT_LINES: tuple = (0, 10)        # кадры с белым заголовком и красной рамкой (хук и финальный вопрос)
 SPEED = 1.04                         # темп озвучки
+LANG = "ru"                          # язык: "ru" — Vosk TTS, "en" — Kokoro (офлайн, Apache 2.0)
+VOICE = ""                           # голос: Vosk "male_1" / Kokoro "af_heart", "am_michael" и т. п.
 
 _cfg = HERE / "short_config.py"      # свой шортс: LINES, KEY, STRESS, BADGE, MOOD, ACCENT_LINES
 if HERE != CODE and _cfg.exists():
@@ -79,10 +81,29 @@ XF = 0.22
 
 # ------------------------------------------------------------------ voice + timing
 
+class KokoroEN:
+    """Английский офлайн-TTS Kokoro-82M (ONNX, Apache 2.0); модель — в models/kokoro."""
+
+    def __init__(self, voice: str, speed: float):
+        from kokoro_onnx import Kokoro
+        m = PROJ.parent / "models" / "kokoro"
+        self.k = Kokoro(str(m / "kokoro-v1.0.onnx"), str(m / "voices-v1.0.bin"))
+        self.voice, self.speed = voice, speed
+
+    def audit(self, text):
+        return []
+
+    def synth(self, text, out=None):
+        from shorts_ru import tts
+        x, sr = self.k.create(text, voice=self.voice, speed=self.speed, lang="en-us")
+        x = np.asarray(x, np.float32)
+        return (tts._resample(x, sr, tts.SR) if sr != tts.SR else x), []
+
+
 def voice():
     from shorts_ru import tts
     SR = tts.SR
-    eng = tts.VoskTTS("male_1", SPEED, STRESS)
+    eng = KokoroEN(VOICE or "af_heart", SPEED) if LANG == "en" else tts.VoskTTS(VOICE or "male_1", SPEED, STRESS)
     oov = sorted({w for t, *_r in LINES for w in eng.audit(t)})
     if oov:
         print("ВНИМАНИЕ: слова без ударения:", ", ".join(oov), flush=True)
@@ -111,7 +132,7 @@ def align(bounds):
                           "-f", "f32le", "-"], capture_output=True, check=True).stdout
     audio = np.frombuffer(pcm, np.float32)
     segs, _ = WhisperModel("small", device="cpu", compute_type="int8").transcribe(
-        audio, language="ru", word_timestamps=True, beam_size=5)
+        audio, language=LANG, word_timestamps=True, beam_size=5)
     rec = [(norm(w.word), w.start, w.end) for s in segs for w in (s.words or []) if norm(w.word)]
     words = [(i, w) for i, (t, *_r) in enumerate(LINES) for w in t.split()]
     times = [None] * len(words)
