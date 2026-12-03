@@ -38,6 +38,7 @@ def search(df, groups, exclude=None):
         if sub.empty:
             return sub
     sub = sub[~sub["cap"].str.contains(BAD)]
+    sub = sub[sub["license"].notna()]          # без лицензии в метаданных — пропускаем
     if exclude:
         sub = sub[~sub["cap"].str.contains(exclude, regex=True)]
     sub = sub.assign(score=sub["source"].map(GOOD_SRC).fillna(0) * 10
