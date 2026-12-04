@@ -23,6 +23,9 @@ python3 proof_short.py ПАПКА --cover T  → ПАПКА/preview_1080x1920.pn
   STYLE = "card" | "know"                        "know": чёрный экран, зелёный заголовок «ЗНАЛИ ЛИ ВЫ?»,
                                                  видео на всю ширину до низа кадра, водяной знак @HANDLE
   HEADLINE = "ЗНАЛИ ЛИ ВЫ?"                      заголовок для STYLE="know"
+  STYLE = "legend"                               белая плашка с текстом (первая строка HEADLINE — красная),
+                                                 короткое видео ниже, водяной знак @HANDLE внизу видео
+  LABEL_BG = {"ПОСЛЕ": (30, 160, 70)}            необязательно: цвет плашек сегментов
 """
 from __future__ import annotations
 
@@ -182,6 +185,8 @@ class Proof:
         self.style = getattr(c, "STYLE", "card")
         if self.style == "know":
             self.layout_know()
+        elif self.style == "legend":
+            self.layout_legend()
         else:
             self.vw = W - 2 * 30
             cx, cy, cw, ch = c.CROP
@@ -261,6 +266,51 @@ class Proof:
         print(f"«знали ли вы»: текст {ty}–{ty + body.size[1]}, видео {vy}–{vy + self.vh} ({self.vw}x{self.vh})",
               flush=True)
 
+    def layout_legend(self):
+        """Формат «история»: шапка канала на чёрном, белая плашка с текстом (красная первая фраза),
+        под ней короткое видео; пока зритель читает длинный текст, ролик успевает прокрутиться несколько раз."""
+        c = self.c
+        static = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+        d = ImageDraw.Draw(static)
+        av_s, top = 132, 44
+        av = Image.open(ROOT / c.AVATAR).convert("RGBA").resize((av_s, av_s), Image.LANCZOS)
+        m = Image.new("L", (av_s, av_s), 0)
+        ImageDraw.Draw(m).ellipse((0, 0, av_s - 1, av_s - 1), fill=255)
+        av.putalpha(m)
+        fn = F("Inter-ExtraBoldItalic", 60)
+        ring = 8
+        gw = av_s + 2 * ring + 26 + fn.getlength(c.NAME)
+        gx = int((W - gw) / 2)
+        for k, col in enumerate([(120, 84, 20), (226, 182, 72), (250, 220, 130), (196, 148, 46)]):
+            r = ring - k * 2
+            d.ellipse((gx + ring - r - 1, top + ring - r - 1, gx + ring + av_s + r, top + ring + av_s + r), fill=col)
+        static.alpha_composite(av, (gx + ring, top + ring))
+        d.text((gx + av_s + 2 * ring + 26, top + ring + av_s / 2), c.NAME, font=fn, fill=(255, 255, 255), anchor="lm")
+        box_top = top + av_s + 2 * ring + 34
+        inner = W - 60
+        head = rich_block(c.HEADLINE, F("Inter-SemiBold", 39), inner, 48, color=(205, 18, 30), hi=(205, 18, 30)) \
+            if getattr(c, "HEADLINE", "") else None
+        body = rich_block(c.TEXT, F("Inter-Medium", 36), inner, 45, color=(18, 18, 18), hi=(205, 18, 30))
+        y = box_top + 24
+        hy = y
+        if head:
+            y += head.size[1] - 8
+        by = y
+        box_bottom = by + body.size[1] + 14
+        d.rectangle((0, box_top, W, box_bottom), fill=(255, 255, 255))
+        if head:
+            static.alpha_composite(head, ((W - head.size[0]) // 2, hy))
+        static.alpha_composite(body, ((W - body.size[0]) // 2, by))
+        vy = box_bottom + 36
+        bottom = getattr(c, "VIDEO_BOTTOM", 1700)
+        self.static = np.asarray(static).astype(np.float32)
+        self.static_a = self.static[..., 3:4] / 255
+        self.vw, self.vx, self.vy = W, 0, vy
+        self.vh = (bottom - vy) // 2 * 2
+        self.card_bottom = vy
+        self.safe_bottom = 1600
+        print(f"«история»: плашка {box_top}–{box_bottom}, видео {vy}–{vy + self.vh} ({self.vw}x{self.vh})", flush=True)
+
     # --- видео-сегменты ---
     def prepare(self):
         c = self.c
@@ -295,7 +345,7 @@ class Proof:
     def frame(self, vid: np.ndarray, seg, i) -> np.ndarray:
         c = self.c
         st = self.src_time(seg, i)
-        if self.style == "know":
+        if self.style in ("know", "legend"):
             canvas = self.static[..., :3].copy()
             canvas[self.vy:self.vy + self.vh, self.vx:self.vx + self.vw] = vid.astype(np.float32)
             return self.overlay(canvas, seg, st)
@@ -329,9 +379,16 @@ class Proof:
             wm = Image.new("RGBA", plate.size, (0, 0, 0, 0))
             ImageDraw.Draw(wm).text((30, 26), c.HANDLE, font=F("Inter-SemiBold", 36), fill=(255, 255, 255, 105))
             plate.alpha_composite(wm)
+        elif self.style == "legend":                 # водяной знак внизу по центру
+            wm = Image.new("RGBA", plate.size, (0, 0, 0, 0))
+            wd = ImageDraw.Draw(wm)
+            wy = min(self.vh, self.safe_bottom - self.vy) - 52
+            wd.text((self.vw / 2 + 2, wy + 2), c.HANDLE, font=F("Inter-SemiBold", 40), fill=(0, 0, 0, 90), anchor="mm")
+            wd.text((self.vw / 2, wy), c.HANDLE, font=F("Inter-SemiBold", 40), fill=(255, 255, 255, 175), anchor="mm")
+            plate.alpha_composite(wm)
         # плашка сегмента
         if seg["label"]:
-            p = pill(seg["label"], F("Inter-Black", 34))
+            p = pill(seg["label"], F("Inter-Black", 34), bg=getattr(c, "LABEL_BG", {}).get(seg["label"], RED))
             plate.alpha_composite(p, (self.vw - p.size[0] - 24, 22) if know else (24, 22))
         # субтитры
         sf = F("Inter-ExtraBold", 46 if self.style == "know" else 40)
@@ -437,10 +494,13 @@ class Proof:
         n = int(self.dur * SR)
         speech = np.zeros(n)
         replay = np.zeros(n)
+        has_audio = bool(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
+                                         "stream=index", "-of", "csv=p=0", str(self.dir / c.CLIP)],
+                                        capture_output=True, text=True).stdout.strip())
         for seg in self.segs:
             j = int(seg["t0"] * SR)
             m = int(seg["n"] / FPS * SR)
-            if seg["speed"] == 1:
+            if seg["speed"] == 1 and has_audio:
                 raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{seg['s0']}", "-t", f"{seg['s1'] - seg['s0']}",
                                       "-i", str(self.dir / c.CLIP), "-ac", "1", "-ar", str(SR), "-af",
                                       "highpass=f=120,lowpass=f=7000", "-f", "f32le", "-"],
