@@ -17,6 +17,8 @@ python3 proof_short.py ПАПКА --cover T  → ПАПКА/preview_1080x1920.pn
   REPLAY_SUBS = [(номер_сегмента, "подпись"), ...]
   ARROWS = [(сегмент, начало, конец, (x_остриё, y_остриё), (x_хвост, y_хвост)), ...]  время и точки — в источнике
   MOOD, MUSIC_DB                                фоновая музыка (своя, синтез) и её уровень под речью
+  AMBIENT = {сегмент: (гул, каменный дождь)}     необязательно: звук для немого видео (0..1)
+  HITS = [(сегмент, время источника, "boom")]   необязательно: удары в нужные моменты
   NAME, HANDLE, AVATAR                          шапка поста
 """
 from __future__ import annotations
@@ -299,6 +301,45 @@ class Proof:
             p.wait()
 
     # --- звук ---
+    def ambience(self, SR, n):
+        """AMBIENT = {сегмент: (гул 0..1, каменный дождь 0..1)}, HITS = [(сегмент, время источника, "boom"), ...]."""
+        from shorts_ru import audio as A
+        from scipy.signal import butter, sosfilt
+        c = self.c
+        amb_cfg, hits = getattr(c, "AMBIENT", {}), getattr(c, "HITS", [])
+        out = np.zeros(n)
+        if not amb_cfg and not hits:
+            return out
+        rng = np.random.default_rng(5)
+        lp = butter(4, 140, "low", fs=SR, output="sos")
+        rumble = sosfilt(lp, np.cumsum(rng.standard_normal(n)) * 0.02)
+        rumble = rumble / (np.abs(rumble).max() + 1e-9)
+        rumble *= 0.75 + 0.25 * np.sin(2 * np.pi * np.arange(n) / SR * 0.37)
+        bp = butter(2, [900, 6500], "band", fs=SR, output="sos")
+        lvl_r, lvl_d = np.zeros(n), np.zeros(n)
+        for seg in self.segs:
+            r, d = amb_cfg.get(seg["k"], (0, 0))
+            j, m = int(seg["t0"] * SR), int(seg["n"] / FPS * SR)
+            lvl_r[j:j + m], lvl_d[j:j + m] = r, d * min(seg["speed"], 2.5) ** 0.5
+        k = int(0.15 * SR)
+        lvl_r = np.convolve(lvl_r, np.ones(k) / k, mode="same")
+        lvl_d = np.convolve(lvl_d, np.ones(k) / k, mode="same")
+        clicks = np.zeros(n)
+        rate = 140 * lvl_d / SR                     # ударов в секунду при уровне 1
+        pos = np.nonzero(rng.random(n) < rate)[0]
+        clicks[pos] = rng.uniform(0.2, 1.0, len(pos)) * rng.choice([-1, 1], len(pos))
+        tail = np.exp(-np.arange(int(0.012 * SR)) / (0.0025 * SR))
+        debris = sosfilt(bp, np.convolve(clicks, tail, mode="same"))
+        debris = debris / (np.abs(debris).max() + 1e-9)
+        out += rumble * lvl_r * 0.55 + debris * 0.45
+        for sk, st, kind in hits:
+            seg = self.segs[sk]
+            t = seg["t0"] + (st - seg["s0"]) / seg["speed"]
+            s = A.sfx(kind)
+            j = int(t * SR)
+            out[j:j + len(s)] += s[: max(0, n - j)] * 0.9
+        return out
+
     def audio(self):
         from shorts_ru import audio as A
         c = self.c
@@ -316,19 +357,21 @@ class Proof:
                                      capture_output=True, check=True).stdout
                 a = np.frombuffer(raw, np.float32).astype(np.float64)[:m]
                 speech[j:j + len(a)] += a
-            else:
+            if seg["speed"] < 1:
                 replay[j:j + m] = 1.0
+        amb = self.ambience(SR, n)                  # для немых видео: гул + «каменный дождь» + удары
+        ref = speech if np.abs(speech).max() > 0.02 else amb
         mus = A.music(c.MOOD, self.dur + 0.3, seed=11, fade_out=0.01)[:n]
         mus = np.pad(mus, (0, n - len(mus)))
-        act = np.abs(speech) > 0.02
-        rms_s = np.sqrt(np.mean(speech[act] ** 2)) if act.any() else 0.1
+        act = np.abs(ref) > 0.02
+        rms_s = np.sqrt(np.mean(ref[act] ** 2)) if act.any() else 0.1
         g = rms_s / (np.sqrt(np.mean(mus ** 2)) + 1e-9) * 10 ** (c.MUSIC_DB / 20)
         k = int(0.25 * SR)
         env = np.convolve(replay, np.ones(k) / k, mode="same")
-        mix = speech + mus * g * (1 + env * 1.8)
+        mix = speech + amb + mus * g * (1 + env * 1.8)
         wh = A.sfx("whoosh")
         for seg in self.segs:
-            if seg["speed"] != 1:
+            if seg["speed"] < 1:
                 j = int(seg["t0"] * SR)
                 mix[j:j + len(wh)] += wh[: n - j] * 0.35
         mix = np.tanh(mix * 0.98)
@@ -338,10 +381,21 @@ class Proof:
             w.setsampwidth(2)
             w.setframerate(SR)
             w.writeframes((np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes())
-        first = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw_p), "-af",
-                                "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
-                               capture_output=True, text=True).stderr
-        mm = json.loads(first[first.rindex("{"):first.rindex("}") + 1])
+        def measure(path):
+            first = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af",
+                                    "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+                                   capture_output=True, text=True).stderr
+            return json.loads(first[first.rindex("{"):first.rindex("}") + 1])
+        mm = measure(raw_p)
+        if float(mm["input_tp"]) - float(mm["input_i"]) > 12.5:
+            # резкие пики (удары, «каменный дождь») не дают поднять громкость — мягко сжимаем их
+            comp = self.build / "mix_comp.wav"
+            gain = -14 - float(mm["input_i"]) + 1.5
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw_p), "-af",
+                            f"volume={gain:.1f}dB,alimiter=limit=0.79:attack=1:release=40:level=false",
+                            str(comp)], check=True)
+            raw_p = comp
+            mm = measure(raw_p)
         af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={mm['input_i']}:measured_TP={mm['input_tp']}:"
               f"measured_LRA={mm['input_lra']}:measured_thresh={mm['input_thresh']}:offset={mm['target_offset']}:linear=true")
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw_p), "-af", af, "-ar", "48000", "-ac", "2",
@@ -399,6 +453,15 @@ def main():
                 print("обложка:", folder / "preview_1080x1920.png")
                 return
     p.audio()
+    if "--audio-only" in sys.argv:          # пересвести звук и подменить его в готовом ролике
+        fin = folder / "short_final.mp4"
+        tmp = p.build / "remux.mp4"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(fin), "-i", str(p.build / "mix.wav"), "-map", "0:v",
+                        "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
+                        "-movflags", "+faststart", str(tmp)], check=True)
+        tmp.replace(fin)
+        print("звук обновлён:", fin)
+        return
     p.render()
     (p.build / "timing.json").write_text(json.dumps({"duration": p.dur, "segments": [
         {k: (str(v) if isinstance(v, Path) else v) for k, v in s.items()} for s in p.segs]}, ensure_ascii=False, indent=1))
