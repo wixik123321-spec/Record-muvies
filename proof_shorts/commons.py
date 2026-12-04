@@ -11,7 +11,7 @@ API = "https://commons.wikimedia.org/w/api.php?"
 
 
 def _curl(url, out=None):
-    for i in range(8):
+    for i in range(4):
         cmd = ["curl", "-sL", "-A", UA, "--max-time", "600", "-w", "%{http_code}"]
         if out:
             cmd += ["-o", out]
@@ -56,6 +56,28 @@ def search(q, n=20):
     return info(titles) if titles else []
 
 
+def get(title, out, sizes=("1080p", "720p", "480p")):
+    """Оригинал часто отдаёт 429 — тогда берём перекодированную копию Commons (VP9)."""
+    f = info([title])[0]
+    u = f["url"].split("?")[0]
+    try:
+        _curl(u, out)
+        return f"{out} (оригинал) {f['license']}"
+    except RuntimeError:
+        pass
+    name = u.rsplit("/", 1)[1]
+    ab = u.split("/commons/")[1].rsplit("/", 1)[0]
+    for res in sizes:
+        if f["h"] and int(res[:-1]) > max(f["h"], f["w"] or 0):
+            continue
+        try:
+            _curl(f"https://upload.wikimedia.org/wikipedia/commons/transcoded/{ab}/{name}/{name}.{res}.vp9.webm", out)
+            return f"{out} ({res}) {f['license']}"
+        except RuntimeError:
+            continue
+    raise RuntimeError("не удалось скачать " + title)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "search":
@@ -64,6 +86,4 @@ if __name__ == "__main__":
     elif cmd == "info":
         print(json.dumps(info([sys.argv[2]])[0], ensure_ascii=False, indent=1))
     elif cmd == "get":
-        f = info([sys.argv[2]])[0]
-        _curl(f["url"], sys.argv[3])
-        print("saved", sys.argv[3], f["license"])
+        print("saved", get(sys.argv[2], sys.argv[3]))
