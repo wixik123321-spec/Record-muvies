@@ -17,9 +17,12 @@ python3 proof_short.py ПАПКА --cover T  → ПАПКА/preview_1080x1920.pn
   REPLAY_SUBS = [(номер_сегмента, "подпись"), ...]
   ARROWS = [(сегмент, начало, конец, (x_остриё, y_остриё), (x_хвост, y_хвост)), ...]  время и точки — в источнике
   MOOD, MUSIC_DB                                фоновая музыка (своя, синтез) и её уровень под речью
-  AMBIENT = {сегмент: (гул, каменный дождь)}     необязательно: звук для немого видео (0..1)
-  HITS = [(сегмент, время источника, "boom")]   необязательно: удары в нужные моменты
+  AMBIENT = {сегмент: (гул, каменный дождь[, ветер, скрип металла])}  необязательно: звук для немого видео (0..1)
+  HITS = [(сегмент, время источника, "boom" | "splash")]  необязательно: удары в нужные моменты
   NAME, HANDLE, AVATAR                          шапка поста
+  STYLE = "card" | "know"                        "know": чёрный экран, зелёный заголовок «ЗНАЛИ ЛИ ВЫ?»,
+                                                 видео на всю ширину до низа кадра, водяной знак @HANDLE
+  HEADLINE = "ЗНАЛИ ЛИ ВЫ?"                      заголовок для STYLE="know"
 """
 from __future__ import annotations
 
@@ -48,6 +51,16 @@ EMOJI_RE = re.compile("[\U0001F300-\U0001FAFF☀-➿⭐✅‼⁉]️?")
 
 def F(name, size):
     return ImageFont.truetype(FONT + name + ".otf", int(size))
+
+
+def fit_box(box, ar):
+    """Подрезать (x, y, w, h) по центру до соотношения ar = w / h."""
+    x, y, w, h = box
+    if w / h > ar:
+        nw = int(round(h * ar))
+        return (x + (w - nw) // 2, y, nw, h)
+    nh = int(round(w / ar))
+    return (x, y + (h - nh) // 2, w, nh)
 
 
 # ---------- текст с выделением и эмодзи ----------
@@ -166,10 +179,14 @@ class Proof:
         self.c = c
         self.build = folder / "build"
         self.build.mkdir(exist_ok=True)
-        self.vw = W - 2 * 30
-        cx, cy, cw, ch = c.CROP
-        self.vh = int(round(self.vw * ch / cw / 2) * 2)
-        self.layout()
+        self.style = getattr(c, "STYLE", "card")
+        if self.style == "know":
+            self.layout_know()
+        else:
+            self.vw = W - 2 * 30
+            cx, cy, cw, ch = c.CROP
+            self.vh = int(round(self.vw * ch / cw / 2) * 2)
+            self.layout()
 
     # --- статичные слои ---
     def layout(self):
@@ -210,6 +227,40 @@ class Proof:
         self.card_bottom = bottom
         print(f"карточка: верх {top}, видео {vy}–{vy + self.vh}, низ {bottom} (кадр {H})", flush=True)
 
+    def layout_know(self):
+        """Формат «ЗНАЛИ ЛИ ВЫ?»: чёрный фон, шапка канала, зелёный заголовок, текст, видео до низа."""
+        c = self.c
+        static = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+        d = ImageDraw.Draw(static)
+        top = 118
+        av_s = 118
+        av = Image.open(ROOT / c.AVATAR).convert("RGBA").resize((av_s, av_s), Image.LANCZOS)
+        m = Image.new("L", (av_s, av_s), 0)
+        ImageDraw.Draw(m).ellipse((0, 0, av_s - 1, av_s - 1), fill=255)
+        av.putalpha(m)
+        fn, fh = F("Inter-Bold", 54), F("Inter-Regular", 38)
+        gw = av_s + 24 + max(fn.getlength(c.NAME), fh.getlength(c.HANDLE))
+        gx = (W - gw) / 2
+        static.alpha_composite(av, (int(gx), top))
+        d.text((gx + av_s + 24, top + 38), c.NAME, font=fn, fill=(255, 255, 255), anchor="lm")
+        d.text((gx + av_s + 24, top + 88), c.HANDLE, font=fh, fill=(150, 150, 158), anchor="lm")
+        hl = getattr(c, "HEADLINE", "ЗНАЛИ ЛИ ВЫ?")
+        fhl = F("Inter-Black", 86)
+        hy = top + av_s + 30
+        d.text((W / 2, hy), hl, font=fhl, fill=(70, 220, 40), anchor="mt", stroke_width=4, stroke_fill=(6, 50, 4))
+        body = rich_block(c.TEXT, F("Inter-Medium", 44), W - 70, 56)
+        ty = hy + 86 + 30
+        static.alpha_composite(body, ((W - body.size[0]) // 2, ty))
+        vy = ty + body.size[1] + 22
+        self.static = np.asarray(static).astype(np.float32)
+        self.static_a = self.static[..., 3:4] / 255
+        self.vw, self.vx, self.vy = W, 0, vy
+        self.vh = (H - vy) // 2 * 2
+        self.card_bottom = vy
+        self.safe_bottom = 1560                      # ниже — подпись и кнопки YouTube Shorts
+        print(f"«знали ли вы»: текст {ty}–{ty + body.size[1]}, видео {vy}–{vy + self.vh} ({self.vw}x{self.vh})",
+              flush=True)
+
     # --- видео-сегменты ---
     def prepare(self):
         c = self.c
@@ -218,7 +269,7 @@ class Proof:
         t_out = 0.0
         for k, (s0, s1, speed, box, label) in enumerate(c.SEGMENTS):
             out = self.build / f"vseg_{k}.mp4"
-            x, y, w, h = box if box else (cx, cy, cw, ch)
+            x, y, w, h = crop = fit_box(box if box else (cx, cy, cw, ch), self.vw / self.vh)
             vf = f"crop={w}:{h}:{x}:{y},scale={self.vw}:{self.vh}:flags=lanczos,setsar=1"
             if speed != 1:
                 vf += f",setpts=PTS/{speed},minterpolate=fps={FPS}:mi_mode=blend,unsharp=5:5:0.6"
@@ -227,7 +278,8 @@ class Proof:
                             str(self.dir / c.CLIP), "-vf", vf, "-an", "-c:v", "libx264", "-crf", "14",
                             "-pix_fmt", "yuv420p", str(out)], check=True)
             n = int(round((s1 - s0) / speed * FPS))
-            self.segs.append(dict(k=k, s0=s0, s1=s1, speed=speed, box=box, label=label, t0=t_out, n=n, file=out))
+            self.segs.append(dict(k=k, s0=s0, s1=s1, speed=speed, box=box, crop=crop, label=label, t0=t_out, n=n,
+                                  file=out))
             t_out += n / FPS
         self.dur = t_out
         print(f"длительность: {self.dur:.2f} с", flush=True)
@@ -236,13 +288,17 @@ class Proof:
         return seg["s0"] + i / FPS * seg["speed"]
 
     def to_plate(self, seg, x, y):
-        cx, cy, cw, ch = seg["box"] if seg["box"] else self.c.CROP
+        cx, cy, cw, ch = seg["crop"]
         return ((x - cx) / cw * self.vw, (y - cy) / ch * self.vh)
 
     # --- кадр ---
     def frame(self, vid: np.ndarray, seg, i) -> np.ndarray:
         c = self.c
         st = self.src_time(seg, i)
+        if self.style == "know":
+            canvas = self.static[..., :3].copy()
+            canvas[self.vy:self.vy + self.vh, self.vx:self.vx + self.vw] = vid.astype(np.float32)
+            return self.overlay(canvas, seg, st)
         small = cv2.resize(vid, (W // 10, int(W // 10 * self.vh / self.vw)), interpolation=cv2.INTER_AREA)
         sc = max(W / small.shape[1], H / small.shape[0])
         bg = cv2.resize(small, (int(small.shape[1] * sc) + 2, int(small.shape[0] * sc) + 2), interpolation=cv2.INTER_LINEAR)
@@ -251,6 +307,10 @@ class Proof:
         bg = cv2.GaussianBlur(bg, (0, 0), 22).astype(np.float32) * 0.42
         canvas = bg * (1 - self.static_a) + self.static[..., :3] * self.static_a
         canvas[self.vy:self.vy + self.vh, self.vx:self.vx + self.vw] = vid.astype(np.float32)
+        return self.overlay(canvas, seg, st)
+
+    def overlay(self, canvas, seg, st):
+        c = self.c
         img = Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8)).convert("RGBA")
         plate = Image.new("RGBA", (self.vw, self.vh), (0, 0, 0, 0))
         # стрелки
@@ -264,12 +324,17 @@ class Proof:
                 hx, hy, tx, ty = hx - u[0] * b, hy - u[1] * b, tx - u[0] * b, ty - u[1] * b
                 k = self.vw / 1020
                 draw_arrow(plate, (hx, hy), (tx, ty), 16 * k, 50 * k)
+        know = self.style == "know"
+        if know:                                     # водяной знак, как у оригинальных роликов формата
+            wm = Image.new("RGBA", plate.size, (0, 0, 0, 0))
+            ImageDraw.Draw(wm).text((30, 26), c.HANDLE, font=F("Inter-SemiBold", 36), fill=(255, 255, 255, 105))
+            plate.alpha_composite(wm)
         # плашка сегмента
         if seg["label"]:
             p = pill(seg["label"], F("Inter-Black", 34))
-            plate.alpha_composite(p, (24, 22))
+            plate.alpha_composite(p, (self.vw - p.size[0] - 24, 22) if know else (24, 22))
         # субтитры
-        sf = F("Inter-ExtraBold", 40)
+        sf = F("Inter-ExtraBold", 46 if self.style == "know" else 40)
         txt = None
         if seg["speed"] == 1:
             for s0, s1, t in getattr(c, "SUBS", []):
@@ -281,7 +346,8 @@ class Proof:
                     txt = t
         if txt:
             s = sub_img(txt, sf, self.vw - 90)
-            plate.alpha_composite(s, ((self.vw - s.size[0]) // 2, self.vh - s.size[1] - 12))
+            sb = min(self.vh, getattr(self, "safe_bottom", H) - self.vy)
+            plate.alpha_composite(s, ((self.vw - s.size[0]) // 2, sb - s.size[1] - 12))
         img.alpha_composite(plate, (self.vx, self.vy))
         return np.asarray(img.convert("RGB"))
 
@@ -316,14 +382,32 @@ class Proof:
         rumble = rumble / (np.abs(rumble).max() + 1e-9)
         rumble *= 0.75 + 0.25 * np.sin(2 * np.pi * np.arange(n) / SR * 0.37)
         bp = butter(2, [900, 6500], "band", fs=SR, output="sos")
-        lvl_r, lvl_d = np.zeros(n), np.zeros(n)
+        lvl_r, lvl_d, lvl_w, lvl_c = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
         for seg in self.segs:
-            r, d = amb_cfg.get(seg["k"], (0, 0))
+            r, d, wnd, cr = (tuple(amb_cfg.get(seg["k"], ())) + (0, 0, 0, 0))[:4]
             j, m = int(seg["t0"] * SR), int(seg["n"] / FPS * SR)
             lvl_r[j:j + m], lvl_d[j:j + m] = r, d * min(seg["speed"], 2.5) ** 0.5
+            lvl_w[j:j + m], lvl_c[j:j + m] = wnd, cr * (0.6 if seg["speed"] < 1 else 1)
         k = int(0.15 * SR)
         lvl_r = np.convolve(lvl_r, np.ones(k) / k, mode="same")
         lvl_d = np.convolve(lvl_d, np.ones(k) / k, mode="same")
+        lvl_w = np.convolve(lvl_w, np.ones(k) / k, mode="same")
+        lvl_c = np.convolve(lvl_c, np.ones(k) / k, mode="same")
+        tt = np.arange(n) / SR
+        if lvl_w.any():                              # ветер: полосовой шум с порывами
+            gust = 0.55 + 0.25 * np.sin(2 * np.pi * 0.21 * tt) + 0.2 * np.sin(2 * np.pi * 0.53 * tt + 1.3)
+            wind = sosfilt(butter(2, [180, 1400], "band", fs=SR, output="sos"), rng.standard_normal(n))
+            whistle = sosfilt(butter(2, [700, 1100], "band", fs=SR, output="sos"), rng.standard_normal(n))
+            wind = wind / (np.abs(wind).max() + 1e-9) + whistle / (np.abs(whistle).max() + 1e-9) * 0.35 * gust
+            out += wind * gust * lvl_w * 0.5
+        if lvl_c.any():                              # скрип стали: импульсы «прилипания-срыва» с плавающей частотой
+            f = 38 + 26 * np.sin(2 * np.pi * 0.33 * tt) ** 2 + 8 * np.sin(2 * np.pi * 1.7 * tt)
+            ph = np.cumsum(f / SR)
+            pulses = (np.diff(np.floor(ph), prepend=0) > 0).astype(float) * rng.uniform(0.5, 1, n)
+            groan = sosfilt(butter(2, [260, 2400], "band", fs=SR, output="sos"),
+                            np.convolve(pulses, np.exp(-np.arange(int(0.004 * SR)) / (0.001 * SR)), mode="same"))
+            swell = np.clip(np.sin(2 * np.pi * 0.33 * tt), 0, 1) ** 1.5
+            out += groan / (np.abs(groan).max() + 1e-9) * swell * lvl_c * 0.42
         clicks = np.zeros(n)
         rate = 140 * lvl_d / SR                     # ударов в секунду при уровне 1
         pos = np.nonzero(rng.random(n) < rate)[0]
@@ -335,7 +419,13 @@ class Proof:
         for sk, st, kind in hits:
             seg = self.segs[sk]
             t = seg["t0"] + (st - seg["s0"]) / seg["speed"]
-            s = A.sfx(kind)
+            if kind == "splash":                     # обрушение в воду: удар + долгий шумовой «вал»
+                m = int(3.2 * SR)
+                env = np.exp(-np.arange(m) / (0.9 * SR)) * np.minimum(1, np.arange(m) / (0.05 * SR))
+                s = sosfilt(butter(2, [90, 5000], "band", fs=SR, output="sos"), rng.standard_normal(m)) * env
+                s = s / (np.abs(s).max() + 1e-9) * 0.8 + np.pad(A.sfx("boom"), (0, m))[:m]
+            else:
+                s = A.sfx(kind)
             j = int(t * SR)
             out[j:j + len(s)] += s[: max(0, n - j)] * 0.9
         return out
