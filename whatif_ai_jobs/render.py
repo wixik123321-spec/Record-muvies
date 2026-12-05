@@ -316,11 +316,12 @@ EXTRA_STEMS: tuple = ()   # ключевые основы конкретного
 class Captions:
     """Крупные субтитры снизу по центру: 1–2 строки, обводка, ключевые слова цветом."""
 
-    def __init__(self, phrases, keywords: dict, hidden: list):
+    def __init__(self, phrases, keywords: dict, hidden: list, cx: float = W / 2, maxw: int = 1560):
         self.ph = phrases
         self.starts = [p[1] for p in phrases]
         self.kw = keywords       # номер кадра → слова из надписи на экране
         self.hidden = hidden
+        self.cx, self.maxw = cx, maxw
         self.f = F("Black", 58)
 
     def is_kw(self, w, shot):
@@ -339,7 +340,7 @@ class Captions:
         sp = text_w(f, " ")
         widths = [text_w(f, w) for w in words]
         lines = [list(range(len(words)))]
-        if sum(widths) + sp * (len(words) - 1) > 1560 and len(words) > 1:
+        if sum(widths) + sp * (len(words) - 1) > self.maxw and len(words) > 1:
             best = None
             for cut in range(1, len(words)):
                 a = sum(widths[:cut]) + sp * (cut - 1)
@@ -352,7 +353,7 @@ class Captions:
         d = ImageDraw.Draw(im)
         for li, idxs in enumerate(lines):
             lw = sum(widths[i] for i in idxs) + sp * (len(idxs) - 1)
-            x = (W - lw) / 2
+            x = self.cx - lw / 2
             y = 10 + li * lh
             for i in idxs:
                 col = KW if self.is_kw(words[i], shot) else WHITE
@@ -702,7 +703,85 @@ class Renderer:
         for i, s in enumerate(self.shots):
             kws[i] = {norm(w)[:5] for w in (s.get("onscreen") or "").split() if len(norm(w)) >= 5}
         hidden = [(self.start[i], self.end[i]) for i, s in enumerate(self.shots) if s["visual"] == "card"]
-        self.caps = Captions(make_phrases(timing["words"]), kws, hidden)
+        self.mascot = None
+        mc = data.get("mascot")
+        if mc:
+            self._init_mascot(mc)
+            # субтитры правее персонажа
+            x_free = self.m_xy[0] + self.m_size[0] + 10
+            self.caps = Captions(make_phrases(timing["words"]), kws, hidden, cx=(x_free + W - 50) / 2,
+                                 maxw=W - 50 - x_free - 20)
+        else:
+            self.caps = Captions(make_phrases(timing["words"]), kws, hidden)
+
+    # ---------------------------------------------------------- персонаж-ведущий
+    def _init_mascot(self, mc):
+        from shorts_ru.art.mascots import MASCOTS
+        self.mascot = MASCOTS[mc["key"]]()
+        self.mascot.S = mc.get("ss", 2)
+        sc = mc.get("scale", 0.52)
+        self.m_size = (int(600 * sc), int(720 * sc))
+        self.m_xy = (mc.get("x", 22), H - self.m_size[1] + mc.get("sink", 14))
+        self.env = talk_envelope(int(self.duration * FPS) + 2)
+        # усталость: ключевые точки из кадров (поле "tired"), между ними — плавно
+        kt = [(self.start[i], s["tired"]) for i, s in enumerate(self.shots) if "tired" in s]
+        self.m_tired = (np.array([k[0] for k in kt]), np.array([k[1] for k in kt])) if kt else None
+        # зевки: в паузах речи ≥ 0.75 с, когда персонаж уже устал; каждая 2-я такая пауза
+        self.yawns = []
+        quiet = self.env < 0.04
+        f, n, cnt = 0, len(quiet), 0
+        last = -99.0
+        while f < n:
+            if quiet[f]:
+                g = f
+                while g < n and quiet[g]:
+                    g += 1
+                a, b = f / FPS, g / FPS
+                i = self.idx_at(a + 0.05)
+                s = self.shots[i]
+                if (b - a >= 0.75 and self.tired_at(a) >= 0.45 and a - last > 14 and b < self.duration - 25
+                        and s.get("emo") not in ("asleep", "surprised", "scared") and s["visual"] != "card"):
+                    cnt += 1
+                    if cnt % 2 == 1:
+                        self.yawns.append((a + 0.05, min(b - 0.05, a + 1.5)))
+                        last = a
+                f = g
+            else:
+                f += 1
+        for i, s in enumerate(self.shots):     # явные зевки: "yawn": секунда от начала кадра
+            if "yawn" in s:
+                a = self.start[i] + s["yawn"]
+                self.yawns.append((a, a + 1.4))
+
+    def tired_at(self, t):
+        if not self.m_tired:
+            return 0.0
+        return float(np.interp(t, *self.m_tired))
+
+    def draw_mascot(self, fr, t):
+        i = self.idx_at(t)
+        s = self.shots[i]
+        emo = s.get("emo", "neutral")
+        pose = s.get("pose", "idle")
+        f = int(t * FPS)
+        talk = float(self.env[f]) if f < len(self.env) else 0.0
+        # поза меняется не на стыке кадров, а чуть позже — когда персонаж «реагирует»
+        if t - self.start[i] < 0.25 and i > 0:
+            pose = self.shots[i - 1].get("pose", "idle")
+        for a, b in self.yawns:
+            if a <= t < b:
+                emo, talk = "yawn", math.sin(math.pi * (t - a) / (b - a)) ** 0.7
+                break
+        if emo == "asleep":
+            talk = 0.0
+        look = 0.25 + 0.3 * math.sin(t * 0.37) + 0.15 * math.sin(t * 1.13 + 1)
+        if pose == "point":
+            look = 0.8
+        im = self.mascot.draw(t=t, emotion=emo, pose=pose, talk=talk, look=look, tired=self.tired_at(t),
+                              size=self.m_size)
+        x, y = self.m_xy
+        y += int(self.m_size[1] * 0.9 * (1 - ease(t / 0.9)))          # появляется из-за края в начале
+        blend(fr, np.asarray(im), x, y, 1.0)
 
     def _pick(self, key, n, _depth=0):
         cands = self.meta.get(key) or []
@@ -868,6 +947,8 @@ class Renderer:
             a = (t - (self.start[i] - XF / 2)) / XF
             fr = cv2.addWeighted(self.shot_frame(i - 1, t), 1 - a, fr, a, 0)
         fr = np.ascontiguousarray(fr)
+        if self.mascot:
+            self.draw_mascot(fr, t)
         self.caps.draw(fr, t)
         if t > self.duration - 1.0:  # затемнение в самом конце
             fr = (fr.astype(np.float32) * clip01((self.duration - t) / 1.0)).astype(np.uint8)
@@ -875,6 +956,32 @@ class Renderer:
 
 
 # ---------------------------------------------------------------- audio
+
+def talk_envelope(n_frames: int) -> np.ndarray:
+    """Насколько открыт рот в каждом кадре (0..1): громкость озвучки по кадрам, быстрая атака, плавный спад."""
+    cache = BUILD / "talk_env.npy"
+    src = ROOT / "voiceover.wav"
+    if cache.exists() and cache.stat().st_mtime > src.stat().st_mtime:
+        env = np.load(cache)
+    else:
+        sr = 16000
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(src), "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"],
+                             capture_output=True, check=True).stdout
+        v = np.frombuffer(raw, np.float32).astype(np.float64)
+        nf = int(len(v) / sr * FPS) + 1
+        rms = np.array([np.sqrt(np.mean(v[int(f * sr / FPS):int((f + 1) * sr / FPS)] ** 2) + 1e-12) for f in range(nf)])
+        speech = rms[rms > 0.01]
+        ref = np.percentile(speech, 90) if len(speech) else 0.1
+        x = np.clip(rms / ref, 0, 1.2)
+        env = np.zeros(nf)
+        for f in range(nf):
+            env[f] = max(x[f], env[f - 1] * 0.55 if f else 0.0)
+        env = np.clip((env - 0.12) / 0.78, 0, 1) ** 0.8
+        np.save(cache, env)
+    out = np.zeros(n_frames)
+    out[:min(n_frames, len(env))] = env[:n_frames]
+    return out
+
 
 def make_audio() -> Path:
     from shorts_ru import audio

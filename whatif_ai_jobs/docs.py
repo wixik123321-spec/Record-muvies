@@ -250,6 +250,23 @@ def thumbnail(robot_path=None):
         md = np.tile(np.clip(np.linspace(-0.3, 1.4, 760), 0, 1)[None, :], (TH, 1))
         mask = Image.fromarray((md * 255).astype(np.uint8))
         bg.paste(rb, (TW - 760, 0), mask)
+    mc = THUMB.get("mascot")
+    if mc:   # персонаж-ведущий справа, крупно, с цветным свечением
+        sys.path.insert(0, str(CODE.parent / "ai_shorts_ru"))
+        from shorts_ru.art.mascots import MASCOTS
+        m = MASCOTS[mc["key"]]()
+        h = mc.get("h", 700)
+        w = int(h * 600 / 720)
+        im = m.draw(t=mc.get("t", 1.0), emotion=mc.get("emotion", "neutral"), pose=mc.get("pose", "idle"),
+                    talk=mc.get("talk", 0.0), tired=mc.get("tired", 0.0), size=(w, h))
+        x0, y0 = mc.get("x", TW - w), mc.get("y", TH - h + 30)
+        halo = Image.new("RGBA", (TW, TH), (0, 0, 0, 0))
+        sil = Image.new("RGBA", im.size, (*mc.get("glow", (90, 170, 255)), 255))
+        halo.paste(sil, (x0, y0), im)
+        halo = halo.filter(ImageFilter.GaussianBlur(26))
+        bg = Image.alpha_composite(bg.convert("RGBA"), halo)
+        bg.alpha_composite(im, (x0, y0))
+        bg = bg.convert("RGB")
     d = ImageDraw.Draw(bg, "RGBA")
     # верхняя плашка
     f_top = F("Black", 44)
