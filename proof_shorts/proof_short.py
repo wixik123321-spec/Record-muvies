@@ -26,6 +26,9 @@ python3 proof_short.py ПАПКА --cover T  → ПАПКА/preview_1080x1920.pn
   STYLE = "legend"                               белая плашка с текстом (первая строка HEADLINE — красная),
                                                  короткое видео ниже, водяной знак @HANDLE внизу видео
   LABEL_BG = {"ПОСЛЕ": (30, 160, 70)}            необязательно: цвет плашек сегментов
+  TAGS = [(сегмент, "ТЕКСТ", (r, g, b), [(время источника, x, y), ...])]  необязательно: подпись-мем справа
+                                                 от движущегося предмета (координаты — трек в источнике)
+  WATERMARK = "top-right"                        необязательно: водяной знак вверху справа (по умолчанию внизу)
 """
 from __future__ import annotations
 
@@ -382,10 +385,23 @@ class Proof:
         elif self.style == "legend":                 # водяной знак внизу по центру
             wm = Image.new("RGBA", plate.size, (0, 0, 0, 0))
             wd = ImageDraw.Draw(wm)
-            wy = min(self.vh, self.safe_bottom - self.vy) - 52
-            wd.text((self.vw / 2 + 2, wy + 2), c.HANDLE, font=F("Inter-SemiBold", 40), fill=(0, 0, 0, 90), anchor="mm")
-            wd.text((self.vw / 2, wy), c.HANDLE, font=F("Inter-SemiBold", 40), fill=(255, 255, 255, 175), anchor="mm")
+            if getattr(c, "WATERMARK", "bottom") == "top-right":   # когда низ кадра занят важным
+                wx, wy, an = self.vw - 28, 46, "rm"
+            else:
+                wx, wy, an = self.vw / 2, min(self.vh, self.safe_bottom - self.vy) - 52, "mm"
+            wd.text((wx + 2, wy + 2), c.HANDLE, font=F("Inter-SemiBold", 40), fill=(0, 0, 0, 90), anchor=an)
+            wd.text((wx, wy), c.HANDLE, font=F("Inter-SemiBold", 40), fill=(255, 255, 255, 175), anchor=an)
             plate.alpha_composite(wm)
+        # мем-подписи, привязанные к предмету в кадре: плашка справа от точки + «носик» к ней
+        for sk, text, bg, track in getattr(c, "TAGS", []):
+            if sk != seg["k"]:
+                continue
+            tt, tx, ty = zip(*track)
+            px, py = self.to_plate(seg, np.interp(st, tt, tx), np.interp(st, tt, ty))
+            p = pill(text, F("Inter-Black", 34), bg=bg)
+            x0, y0 = px + 46, py - p.size[1] / 2
+            ImageDraw.Draw(plate).polygon([(px + 16, py), (x0 + 4, py - 15), (x0 + 4, py + 15)], fill=bg)
+            plate.alpha_composite(p, (int(x0), int(round(y0))))
         # плашка сегмента
         if seg["label"]:
             p = pill(seg["label"], F("Inter-Black", 34), bg=getattr(c, "LABEL_BG", {}).get(seg["label"], RED))
