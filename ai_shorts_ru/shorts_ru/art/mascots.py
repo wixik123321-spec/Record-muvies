@@ -22,6 +22,7 @@ OLW = 6                # толщина контура (1x)
 EMOTIONS = ("neutral", "happy", "surprised", "thinking", "scared", "excited")
 POSES = ("idle", "point", "wave", "think", "shrug", "hands_up")
 SLEEPY = ("sleepy", "asleep", "yawn")   # доп. эмоции (у персонажей с EXTRA_EMOTIONS)
+DISGUST = ("disgust",)                  # «фу»: прищур, взгляд в сторону, волнистый рот и высунутый язык
 
 
 def ease(x):
@@ -112,6 +113,9 @@ class Mascot:
             lx, ly = rx * 0.32, -ry * 0.35
         elif emotion == "excited":
             pr = 0.6
+        elif emotion == "disgust":
+            lx, ly, pr = -rx * 0.34, ry * 0.12, 0.46
+        lidk = max(tired, 0.6 if emotion == "disgust" else 0.0)   # насколько опущено веко
         for side in (-1, 1):
             ex = cx + side * dx
             if emotion == "yawn":
@@ -133,9 +137,9 @@ class Mascot:
             px, py = ex + lx, cy + ly + ry * 0.08
             self.ell(px, py, rx * pr, ry * pr * 1.05, pupil, ol=False)
             self.ell(px - rx * pr * 0.35, py - ry * pr * 0.4, rx * pr * 0.32, ry * pr * 0.32, (255, 255, 255), ol=False)
-            if tired > 0.04 and lid:
+            if lidk > 0.04 and lid:
                 # опущенное веко закрывает верх глаза
-                k = min(0.64, tired * 0.64)
+                k = min(0.64, lidk * 0.64)
                 phi = math.degrees(math.asin(2 * k - 1))
                 # хорда многоугольником (PIL chord с дробными углами рисует «луч» до края)
                 pts = [(ex + (rx + 3) * math.cos(math.radians(a)), cy + (ry + 3) * math.sin(math.radians(a)))
@@ -162,7 +166,7 @@ class Mascot:
     def brows(self, cx, cy, dx, w, emotion, col=OL, thick=9):
         tilt, lift = {"neutral": (0, 0), "happy": (-4, 6), "surprised": (-3, 22), "thinking": (0, 0),
                       "scared": (-14, 16), "excited": (-4, 14), "sleepy": (-9, -8), "asleep": (-5, -10),
-                      "yawn": (-12, 12)}.get(emotion, (0, 0))
+                      "yawn": (-12, 12), "disgust": (11, 0)}.get(emotion, (0, 0))
         for side in (-1, 1):
             bx = cx + side * dx
             by = cy - lift
@@ -178,6 +182,13 @@ class Mascot:
             ry = w * (0.16 + 0.42 * o)
             self.ell(cx, cy + ry * 0.6, w * 0.34, ry, inner)
             self.ell(cx, cy + ry * 1.25, w * 0.2, ry * 0.28, tongue, ol=False)
+            return
+        if emotion == "disgust" and talk < 0.3:
+            # «фу»: кривая волнистая линия и высунутый набок язык
+            pts = [(cx - w * 0.42 + i * w * 0.084, cy + 8 + 5 * math.sin(i * 1.35) + i * 0.6) for i in range(11)]
+            self.line(pts, OL, 6)
+            self.ell(cx + w * 0.14, cy + 24, w * 0.15, w * 0.19, tongue)
+            self.line([(cx + w * 0.14, cy + 14), (cx + w * 0.14, cy + 30)], (200, 70, 95), 3)
             return
         if emotion == "surprised" and talk < 0.25:
             self.ell(cx, cy + 6, w * 0.22, w * 0.27, inner)
@@ -454,8 +465,8 @@ class Shredi(Mascot):
     FUR, FUR_D, CREAM, PINK = (246, 156, 64), (214, 112, 36), (255, 238, 214), (255, 150, 170)
     BOX, BOX_D, BOX_IN = (206, 152, 96), (176, 124, 72), (110, 74, 44)
 
-    EXTRA_EMOTIONS = SLEEPY
-    EXTRA_POSES = ("mug",)
+    EXTRA_EMOTIONS = SLEEPY + DISGUST
+    EXTRA_POSES = ("mug", "soap", "lick")
 
     def body(self, t, emotion, pose, talk, look):
         tired = self.tired
@@ -504,7 +515,10 @@ class Shredi(Mascot):
         self.line([(290, gy - 8), (310, gy - 8)], (46, 40, 70), 8)
         # нос, рот, усы
         self.poly([(286, hy + 44), (314, hy + 44), (300, hy + 60)], self.PINK)
-        if talk < 0.08 and emotion not in ("surprised", "scared", "yawn"):
+        licking = pose == "lick" and talk < 0.1
+        if licking:
+            pass                                                   # рот занят — лижет лапу (см. self.lick)
+        elif talk < 0.08 and emotion not in ("surprised", "scared", "yawn", "disgust"):
             self.arc(286, hy + 62, 14, 12, 0, 160, OL, 5)
             self.arc(314, hy + 62, 14, 12, 20, 180, OL, 5)
         else:
@@ -525,6 +539,12 @@ class Shredi(Mascot):
         # лапы
         if pose == "mug":
             self.mug(t, 404, 458)
+            self.ell(216, 486, 40, 26, self.CREAM)
+        elif pose == "soap":
+            self.soap(t, 404, 462)
+            self.ell(216, 486, 40, 26, self.CREAM)
+        elif pose == "lick":
+            self.lick(t, hy, bob, licking)
             self.ell(216, 486, 40, 26, self.CREAM)
         elif pose in ("point", "wave", "think", "hands_up", "shrug"):
             self.arms(t, pose, [(208, 440 + bob * 0.4), (392, 440 + bob * 0.4)], self.FUR, self.CREAM, w=34, scale=0.85, r=26)
@@ -551,6 +571,37 @@ class Shredi(Mascot):
         self.d.rectangle([(mx - 42) * self.S, (my - 4) * self.S, (mx + 42) * self.S, (my + 10) * self.S], fill=(255, 255, 255))
         self.ell(mx, my - 36, 40, 8, (92, 58, 36), ol=False)
         self.ell(mx + 18, my + 44, 40, 26, self.CREAM)
+
+    def soap(self, t, mx, my):
+        """Брусок мыла в лапе, над ним всплывают пузыри."""
+        d = self.layer()
+        for k in range(6):
+            ph = (t * 0.3 + k / 6) % 1.0
+            x = mx - 40 + k * 17 + math.sin(t * 1.6 + k * 1.9) * 12
+            y = my - 44 - ph * 210
+            r = 9 + (k * 7) % 4 * 3 + ph * 8
+            a = int(235 * math.sin(math.pi * ph) ** 0.6)
+            S_ = self.S
+            d.ellipse([(x - r) * S_, (y - r) * S_, (x + r) * S_, (y + r) * S_], fill=(190, 230, 255, int(a * 0.28)),
+                      outline=(255, 255, 255, a), width=3 * S_)
+            d.ellipse([(x - r * 0.55) * S_, (y - r * 0.6) * S_, (x - r * 0.15) * S_, (y - r * 0.2) * S_],
+                      fill=(255, 255, 255, a))
+        self.flatten()
+        self.rrect(mx - 54, my - 32, mx + 54, my + 28, 20, (255, 168, 200))
+        self.rrect(mx - 40, my - 24, mx + 14, my - 14, 5, (255, 222, 236), ol=False)
+        self.ell(mx + 14, my + 30, 40, 26, self.CREAM)
+
+    def lick(self, t, hy, bob, licking):
+        """Кот умывается: правая лапа у мордочки, в паузах речи — язык лижет лапу."""
+        ph = math.sin(t * 2 * math.pi * 1.1)
+        px, py = 356 - (8 if licking else 0), hy + 112 - (6 * ph if licking else 0)
+        self.hose([(392, 440 + bob * 0.4), (404, hy + 190), (px + 10, py + 14)], self.FUR, 34)
+        if licking:
+            tl = 0.5 + 0.5 * math.sin(t * 2 * math.pi * 2.2)
+            self.ell(px - 34, py - 6 - 5 * tl, 17, 13 + 7 * tl, (240, 110, 130))
+        self.ell(px, py, 40, 31, self.CREAM)
+        for k in (-1, 0, 1):                                    # «пальчики»
+            self.arc(px + k * 16, py + 22, 7, 6, 200, 340, OL, 3)
 
     def zzz(self, t, hy):
         d = self.layer()
