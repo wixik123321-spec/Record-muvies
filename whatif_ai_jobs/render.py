@@ -723,10 +723,12 @@ class Renderer:
         self.m_size = (int(600 * sc), int(720 * sc))
         self.m_xy = (mc.get("x", 22), H - self.m_size[1] + mc.get("sink", 14))
         self.env = talk_envelope(int(self.duration * FPS) + 2)
+        tm = json.loads((BUILD / "timing.json").read_text(encoding="utf-8"))
+        self.voice_end = tm["words"][-1]["e"] if tm.get("words") else self.duration
         # усталость: ключевые точки из кадров (поле "tired"), между ними — плавно
         kt = [(self.start[i], s["tired"]) for i, s in enumerate(self.shots) if "tired" in s]
         self.m_tired = (np.array([k[0] for k in kt]), np.array([k[1] for k in kt])) if kt else None
-        # зевки: в паузах речи ≥ 0.75 с, когда персонаж уже устал; каждая 2-я такая пауза
+        # зевки: в паузах речи ≥ 0.55 с, когда персонаж уже устал; каждая 2-я такая пауза, не чаще раза в 20 с
         self.yawns = []
         quiet = self.env < 0.04
         f, n, cnt = 0, len(quiet), 0
@@ -739,11 +741,11 @@ class Renderer:
                 a, b = f / FPS, g / FPS
                 i = self.idx_at(a + 0.05)
                 s = self.shots[i]
-                if (b - a >= 0.75 and self.tired_at(a) >= 0.45 and a - last > 14 and b < self.duration - 25
+                if (b - a >= 0.55 and self.tired_at(a) >= 0.45 and a - last > 20 and b < self.voice_end - 2
                         and s.get("emo") not in ("asleep", "surprised", "scared") and s["visual"] != "card"):
                     cnt += 1
                     if cnt % 2 == 1:
-                        self.yawns.append((a + 0.05, min(b - 0.05, a + 1.5)))
+                        self.yawns.append((a + 0.03, a + min(1.3, max(1.05, b - a))))
                         last = a
                 f = g
             else:
@@ -772,6 +774,8 @@ class Renderer:
             if a <= t < b:
                 emo, talk = "yawn", math.sin(math.pi * (t - a) / (b - a)) ** 0.7
                 break
+        if s.get("fall_asleep") and t > self.voice_end + 0.6:     # договорил — засыпает в коробке
+            emo, pose = ("sleepy", "idle") if t < self.voice_end + 2.2 else ("asleep", "idle")
         if emo == "asleep":
             talk = 0.0
         look = 0.25 + 0.3 * math.sin(t * 0.37) + 0.15 * math.sin(t * 1.13 + 1)

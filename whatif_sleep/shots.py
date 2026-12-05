@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TITLE = "Что если не спать 11 дней?"
-MASCOT = {"key": "shredi", "scale": 0.52, "x": 22, "sink": 14, "ss": 2}
+MASCOT = {"key": "shredi", "scale": 0.58, "x": 20, "sink": 16, "ss": 2}
 
 NOART = r"painting|drawing|toy|logo|billboard|advertisement|poster|museum|statue|sculpture|figurine|netsuke|carved"
 NOBW = r"|black and white|old photo|vintage"
