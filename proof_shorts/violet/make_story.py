@@ -3,6 +3,7 @@
 
 python3 make_story.py [--sheet]   (--sheet: контактный лист первых кадров каждого плана)
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 D = Path(__file__).resolve().parent
-VW, VH, FPS = 1080, 1060, 30
+VW, VH, FPS = 1080, int(os.environ.get("VH", 1060)), 30   # VH = высота окна видео в шортсе
 BAR = 50                                    # кадров в такте (144 BPM)
 KICKS = (0, 31.25)                          # бочки/808 внутри такта: шаги 0 и 10 из 16 → кадры 0 и 31,25
 
@@ -19,8 +20,8 @@ KICKS = (0, 31.25)                          # бочки/808 внутри так
 SHOTS = [
     ("violet",    1, (0.50, 0.31, 1.00), (0.47, 0.22, 0.62)),
     ("olympic",   1, (0.50, 0.63, 1.00), (0.60, 0.66, 0.78)),
-    ("titanic",   1, (0.36, 0.50, 0.62), (0.62, 0.50, 0.62)),
-    ("britannic", 1, (0.40, 0.52, 0.60), (0.58, 0.52, 0.52)),
+    ("titanic",   1, (0.36, 0.45, 0.62), (0.62, 0.45, 0.62)),
+    ("britannic", 1, (0.40, 0.56, 0.48), (0.58, 0.56, 0.43)),
     ("violet",    2, (0.47, 0.21, 0.50), (0.50, 0.31, 1.00)),
 ]
 
