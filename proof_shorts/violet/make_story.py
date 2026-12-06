@@ -1,7 +1,7 @@
 """Собрать src/story.mp4 из фото: медленный наезд/панорама («Кен Бёрнс»), пульс на каждую бочку,
-белая вспышка на склейке, зерно и виньетка — монтаж в такт фонк-бита (такт = 50 кадров при 144 BPM).
+белая вспышка на склейке, зерно и виньетка — монтаж в такт бита (BPM=130: такт ≈ 55,4 кадра, склейки по тактам).
 
-python3 make_story.py [--sheet]   (--sheet: контактный лист первых кадров каждого плана)
+BPM=130 VH=1106 python3 make_story.py [--sheet]   (--sheet: контактный лист первых кадров каждого плана)
 """
 import os
 import subprocess
@@ -13,8 +13,9 @@ from PIL import Image, ImageFilter
 
 D = Path(__file__).resolve().parent
 VW, VH, FPS = 1080, int(os.environ.get("VH", 1060)), 30   # VH = высота окна видео в шортсе
-BAR = 50                                    # кадров в такте (144 BPM)
-KICKS = (0, 31.25)                          # бочки/808 внутри такта: шаги 0 и 10 из 16 → кадры 0 и 31,25
+BPM = float(os.environ.get("BPM", 130))
+BAR = FPS * 240 / BPM                       # кадров в такте (дробное: склейки округляются до ближайшего кадра)
+KICKS = (0, BAR / 2)                        # пульс на 1-ю и 3-ю доли — совпадает с любым трендовым треком 4/4
 
 # план: (фото, тактов, (cx, cy, ширина) старт, (cx, cy, ширина) финиш) — доли ширины/высоты фото
 SHOTS = [
@@ -52,17 +53,21 @@ def frames():
     rng = np.random.default_rng(3)
     vig = vignette()
     imgs = {}
+    bar0 = 0
     for name, bars, a, b in SHOTS:
         if name not in imgs:
             im = Image.open(D / "src" / f"{name}.jpg").convert("RGB")
             imgs[name] = im
         im = imgs[name]
-        n = bars * BAR
+        g0, g1 = round(bar0 * BAR), round((bar0 + bars) * BAR)
+        bar0 += bars
+        n = g1 - g0
         for i in range(n):
             k = ease(i / (n - 1))
             cx, cy, wf = (a[j] + (b[j] - a[j]) * k for j in range(3))
-            # пульс: на каждую бочку картинка «вздрагивает» (+4 %, затухание ≈ 4 кадра)
-            pulse = sum(0.04 * np.exp(-((i % BAR) - kk) / 4) for kk in KICKS if (i % BAR) >= kk)
+            # пульс: на сильные доли картинка «вздрагивает» (+4 %, затухание ≈ 4 кадра)
+            pos = (g0 + i) % BAR
+            pulse = sum(0.04 * np.exp(-(pos - kk) / 4) for kk in KICKS if pos >= kk - 0.5)
             fr = np.asarray(crop(im, cx, cy, wf / (1 + pulse)), np.float32)
             gray = fr.mean(axis=2, keepdims=True)
             fr = gray + (fr - gray) * 0.55                         # приглушённый цвет, как в фонк-эдитах
@@ -77,8 +82,9 @@ def main():
     if "--sheet" in sys.argv:
         out, starts, t = [], [], 0
         for name, bars, a, b in SHOTS:
-            starts += [t + 8, t + bars * BAR - 1]
-            t += bars * BAR
+            g0, g1 = round(t * BAR), round((t + bars) * BAR)
+            starts += [g0 + 8, g1 - 1]
+            t += bars
         for idx, fr in enumerate(frames()):
             if idx in starts:
                 out.append(Image.fromarray(fr).resize((360, 353)))
