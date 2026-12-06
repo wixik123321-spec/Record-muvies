@@ -113,8 +113,8 @@ FACTS = [
       "https://asc-csa.gc.ca/eng/astronauts/living-hygiene.asp"]),
     ("Душ на станции «Скайлэб» (1973): вода собиралась пылесосом, мытьё в среднем занимало около двух часов, поэтому "
      "чаще обтирались полотенцами (Smithsonian NASM; Книга рекордов Гиннесса)",
-     ["https://airandspace.si.edu/stories/editorial/how-shower-space",
-      "https://guinnessworldrecords.com/world-records/100987-first-shower-in-space"]),
+     ["https://guinnessworldrecords.com/world-records/100987-first-shower-in-space",
+      "https://airandspace.si.edu/stories/editorial/how-shower-space"]),
     ("2023: система жизнеобеспечения МКС возвращает 98% воды, включая пот, влагу дыхания и мочу (NASA)",
      ["https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station"]),
     ("Игнац Земмельвейс, Вена, 1847: мытьё рук раствором хлорной извести; смертность от родильной горячки в первой "

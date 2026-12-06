@@ -58,7 +58,7 @@ CBS News · Wikipedia · J Am Acad Dermatol (2013) · Scientific Reports (2020) 
 • https://ysph.yale.edu/news-article/26481/
 • https://dermnetnz.org/topics/dermatitis-neglecta
 • https://airandspace.si.edu/stories/editorial/how-shower-space
-• https://airandspace.si.edu/stories/editorial/how-shower-space
+• https://guinnessworldrecords.com/world-records/100987-first-shower-in-space
 • https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station
 • https://en.wikipedia.org/wiki/Ignaz_Semmelweis
 • https://www.cdc.gov/clean-hands/data-research/facts-stats
@@ -94,7 +94,7 @@ CBS News · Wikipedia · J Am Acad Dermatol (2013) · Scientific Reports (2020) 
 • Wikimedia Commons — Public Domain — https://source.plus/item/a502ddbb256007ad43e0e45ef6758463
 ```
 
-Длина: 3407 символов (лимит комментария 10 000).
+Длина: 3421 символов (лимит комментария 10 000).
 
 ## Конечная заставка
 
