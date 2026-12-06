@@ -17,6 +17,7 @@ python3 proof_short.py ПАПКА --cover T  → ПАПКА/preview_1080x1920.pn
   REPLAY_SUBS = [(номер_сегмента, "подпись"), ...]
   ARROWS = [(сегмент, начало, конец, (x_остриё, y_остриё), (x_хвост, y_хвост)), ...]  время и точки — в источнике
   MOOD, MUSIC_DB                                фоновая музыка (своя, синтез) и её уровень под речью
+  MUSIC_FILE = "src/phonk.wav"                  необязательно: свой трек вместо MOOD (зацикливается; phonk.py — фонк-бит)
   AMBIENT = {сегмент: (гул, каменный дождь[, ветер, скрип металла])}  необязательно: звук для немого видео (0..1)
   HITS = [(сегмент, время источника, "boom" | "splash")]  необязательно: удары в нужные моменты
   NAME, HANDLE, AVATAR                          шапка поста
@@ -527,8 +528,14 @@ class Proof:
                 replay[j:j + m] = 1.0
         amb = self.ambience(SR, n)                  # для немых видео: гул + «каменный дождь» + удары
         ref = speech if np.abs(speech).max() > 0.02 else amb
-        mus = A.music(c.MOOD, self.dur + 0.3, seed=11, fade_out=0.01)[:n]
-        mus = np.pad(mus, (0, n - len(mus)))
+        if getattr(c, "MUSIC_FILE", None):          # свой трек (например, phonk.py), зацикливается до длины ролика
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(self.dir / c.MUSIC_FILE), "-ac", "1", "-ar",
+                                  str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+            mus = np.frombuffer(raw, np.float32).astype(np.float64)
+            mus = np.tile(mus, n // len(mus) + 1)[:n]
+        else:
+            mus = A.music(c.MOOD, self.dur + 0.3, seed=11, fade_out=0.01)[:n]
+            mus = np.pad(mus, (0, n - len(mus)))
         act = np.abs(ref) > 0.02
         rms_s = np.sqrt(np.mean(ref[act] ** 2)) if act.any() else 0.1
         g = rms_s / (np.sqrt(np.mean(mus ** 2)) + 1e-9) * 10 ** (c.MUSIC_DB / 20)
