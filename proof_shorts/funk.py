@@ -4,7 +4,7 @@
 Без сэмплов и чужой музыки — всё синтезируется, поэтому трек свободен от авторских прав.
 Длина — целое число тактов, ролик зацикливается без шва.
 
-python3 funk.py OUT.wav [тактов=6] [bpm=130] [seed=5]
+python3 funk.py OUT.wav [тактов=6] [bpm=130] [seed=5] [вариант=0]   (вариант: другая тональность, хук и чопы)
 """
 import sys
 
@@ -59,7 +59,7 @@ def vox(freq, dur, vowel="a"):
     return np.tanh(x * env * 3)
 
 
-def funk(bars=6, bpm=130, seed=5):
+def funk(bars=6, bpm=130, seed=5, variant=0):
     rng = np.random.default_rng(seed)
     s16 = 60 / bpm / 4
     n = int(round(bars * 16 * s16 * SR))
@@ -69,6 +69,11 @@ def funk(bars=6, bpm=130, seed=5):
     roots = [0, 0, -4, -2, 0, -2]                           # i – i – VI – VII – i – VII (последний ведёт в первый)
     hook = [(0, 24), (2, 22), (3, 24), (6, 19), (8, 20), (10, 19), (11, 15), (14, 17)]   # полутона от A1
     hook2 = [(0, 24), (2, 22), (3, 24), (6, 27), (8, 24), (10, 22), (12, 20), (14, 19)]
+    if variant == 1:                                        # фа-диез минор, «тревожный» хук с малой секундой
+        A1 = 55.0 * 2 ** (-3 / 12)
+        roots = [0, 0, 1, 1, 0, -2]                         # i – i – bII – bII – i – VII (фригийский оттенок)
+        hook = [(0, 24), (1, 25), (3, 24), (6, 19), (7, 20), (8, 19), (10, 15), (12, 17), (14, 19)]
+        hook2 = [(0, 24), (1, 25), (3, 27), (6, 25), (8, 24), (10, 20), (11, 19), (14, 17)]
     for b in range(bars):
         t0 = b * 16 * s16
         r = roots[b]
@@ -112,6 +117,7 @@ def funk(bars=6, bpm=130, seed=5):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    x = funk(int(a[1]) if len(a) > 1 else 6, float(a[2]) if len(a) > 2 else 130, int(a[3]) if len(a) > 3 else 5)
+    x = funk(int(a[1]) if len(a) > 1 else 6, float(a[2]) if len(a) > 2 else 130, int(a[3]) if len(a) > 3 else 5,
+             int(a[4]) if len(a) > 4 else 0)
     save(a[0], x)
     print(a[0], f"{len(x) / SR:.3f} с")
