@@ -466,7 +466,7 @@ class Shredi(Mascot):
     BOX, BOX_D, BOX_IN = (206, 152, 96), (176, 124, 72), (110, 74, 44)
 
     EXTRA_EMOTIONS = SLEEPY + DISGUST
-    EXTRA_POSES = ("mug", "soap", "lick")
+    EXTRA_POSES = ("mug", "soap", "lick", "fish", "bowl")
 
     def body(self, t, emotion, pose, talk, look):
         tired = self.tired
@@ -546,6 +546,12 @@ class Shredi(Mascot):
         elif pose == "lick":
             self.lick(t, hy, bob, licking)
             self.ell(216, 486, 40, 26, self.CREAM)
+        elif pose == "fish":
+            self.fish(t, 404, 452)
+            self.ell(216, 486, 40, 26, self.CREAM)
+        elif pose == "bowl":
+            self.bowl(t, 404, 448)
+            self.ell(216, 486, 40, 26, self.CREAM)
         elif pose in ("point", "wave", "think", "hands_up", "shrug"):
             self.arms(t, pose, [(208, 440 + bob * 0.4), (392, 440 + bob * 0.4)], self.FUR, self.CREAM, w=34, scale=0.85, r=26)
         else:
@@ -590,6 +596,41 @@ class Shredi(Mascot):
         self.rrect(mx - 54, my - 32, mx + 54, my + 28, 20, (255, 168, 200))
         self.rrect(mx - 40, my - 24, mx + 14, my - 14, 5, (255, 222, 236), ol=False)
         self.ell(mx + 14, my + 30, 40, 26, self.CREAM)
+
+    def fish(self, t, mx, my):
+        """Рыбка в лапе: хвост виляет, иногда поблёскивает чешуя."""
+        w = math.sin(t * 2 * math.pi * 1.3) * 12
+        tx = mx + 62
+        self.poly([(tx - 6, my), (tx + 46, my - 30 + w), (tx + 34, my + w * 0.3), (tx + 46, my + 30 + w)], (96, 150, 210))
+        self.poly([(mx - 18, my - 30), (mx + 10, my - 56), (mx + 30, my - 32)], (96, 150, 210))      # спинной плавник
+        self.ell(mx, my, 72, 34, (150, 196, 235))
+        self.ell(mx + 4, my + 12, 52, 14, (226, 240, 252), ol=False)                                  # светлое брюшко
+        for k in range(3):                                                                            # чешуя
+            self.arc(mx + 6 + k * 16, my - 6, 9, 11, 300, 60, (96, 150, 210), 3)
+        self.arc(mx - 34, my, 12, 22, 300, 60, (60, 110, 170), 4)                                     # жабра
+        self.ell(mx - 50, my - 8, 8, 8, (255, 255, 255))
+        self.ell(mx - 49, my - 8, 4, 4, (30, 30, 40), ol=False)
+        g = max(0.0, math.sin(t * 1.7)) ** 8                                                          # блик
+        if g > 0.05:
+            d = self.layer()
+            S_ = self.S
+            d.ellipse([(mx - 6) * S_, (my - 26) * S_, (mx + 22) * S_, (my - 16) * S_], fill=(255, 255, 255, int(220 * g)))
+            self.flatten()
+        self.ell(mx + 10, my + 36, 40, 26, self.CREAM)
+
+    def bowl(self, t, mx, my):
+        """Пустая кошачья миска в лапе — лёгкое покачивание, внутри только косточка."""
+        sw = math.sin(t * 2.4) * 4
+        my = my + sw
+        self.poly([(mx - 70, my - 22), (mx + 70, my - 22), (mx + 52, my + 30), (mx - 52, my + 30)], (226, 70, 80))
+        self.d.rectangle([(mx - 60) * self.S, (my + 2) * self.S, (mx + 60) * self.S, (my + 10) * self.S], fill=(255, 255, 255))
+        self.ell(mx, my - 22, 70, 18, (226, 70, 80))
+        self.ell(mx, my - 21, 58, 12, (150, 36, 46), ol=False)                                       # пусто
+        self.line([(mx - 22, my - 22), (mx + 22, my - 22)], (250, 246, 236), 4)                       # рыбья косточка
+        for k in (-12, 0, 12):
+            self.line([(mx + k, my - 28), (mx + k, my - 16)], (250, 246, 236), 3)
+        self.poly([(mx + 22, my - 22), (mx + 32, my - 29), (mx + 32, my - 15)], (250, 246, 236), ol=False)
+        self.ell(mx + 6, my + 36, 40, 26, self.CREAM)
 
     def lick(self, t, hy, bob, licking):
         """Кот умывается: правая лапа у мордочки, в паузах речи — язык лижет лапу."""
