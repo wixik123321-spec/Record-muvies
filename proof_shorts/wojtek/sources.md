@@ -24,4 +24,9 @@
 Изменения: кадрирование, наезд/панорама, контраст, зерно, виньетка, вспышки на склейках (`make_story.py`).
 
 ## Музыка
-MUSIC_PLACEHOLDER
+Готовая запись, не синтез: Антонио Вивальди — «Времена года», концерт № 4 «Зима» (RV 297), ч. 1 Allegro non molto.
+Исполняют Air Force Strings, United States Air Force Band (альбом «Wintertime», 1999; скрипка соло — Jessica Dan).
+Запись — работа ВВС США, **Public Domain**:
+[Vivaldi - Four Seasons 4 Winter Air Force Strings - United States Air Force Band.mp3](https://commons.wikimedia.org/wiki/File:Vivaldi_-_Four_Seasons_4_Winter_Air_Force_Strings_-_United_States_Air_Force_Band.mp3).
+Фрагмент 2:42,2–2:54,1 (кульминация части, 4 такта ≈ 80,7 четвертей/мин), темп подогнан на −0,14 % (atempo 0,9986),
+чтобы такты легли на целые кадры; фейд 0,02 с в начале и 0,15 с в конце — `music_cut.py`, параметры в `music.json`.
