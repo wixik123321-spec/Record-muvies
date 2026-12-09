@@ -467,6 +467,7 @@ class Shredi(Mascot):
 
     EXTRA_EMOTIONS = SLEEPY + DISGUST
     EXTRA_POSES = ("mug", "soap", "lick", "fish", "bowl", "helmet")
+    helmet_on = False          # шлем поверх любой позы (весь ролик в шлеме)
 
     def body(self, t, emotion, pose, talk, look):
         tired = self.tired
@@ -527,7 +528,7 @@ class Shredi(Mascot):
             for k, dy in enumerate((-8, 6, 20)):
                 droop = 10 * tired
                 self.line([(300 + side * 70, hy + 56 + dy * 0.4), (300 + side * 170, hy + 40 + dy * 1.6 + droop)], (70, 60, 60), 3)
-        if pose == "helmet":
+        if pose == "helmet" or self.helmet_on:
             self.helmet(t, hy)
         # коробка
         self.poly([(96, 430), (180, 470), (100, 500)], self.BOX_D)            # левый клапан

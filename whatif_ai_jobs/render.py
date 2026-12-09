@@ -719,6 +719,8 @@ class Renderer:
         from shorts_ru.art.mascots import MASCOTS
         self.mascot = MASCOTS[mc["key"]]()
         self.mascot.S = mc.get("ss", 2)
+        for k, v in mc.get("attrs", {}).items():   # доп. настройки персонажа (например, шлем на весь ролик)
+            setattr(self.mascot, k, v)
         sc = mc.get("scale", 0.52)
         self.m_size = (int(600 * sc), int(720 * sc))
         self.m_xy = (mc.get("x", 22), H - self.m_size[1] + mc.get("sink", 14))

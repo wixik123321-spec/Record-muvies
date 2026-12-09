@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TITLE = "Что если прожить год в космосе?"
-MASCOT = {"key": "shredi", "scale": 0.58, "x": 20, "sink": 16, "ss": 2}
+MASCOT = {"key": "shredi", "scale": 0.58, "x": 20, "sink": 16, "ss": 2, "attrs": {"helmet_on": True}}
 IMAGES = json.loads((ROOT / "build" / "commons_picks.json").read_text(encoding="utf-8"))
 ASSETS = {k: k for k in IMAGES}
 
