@@ -41,7 +41,7 @@ DESC_INTRO = (
 SOURCES_LINE = ("NASA Twins Study (Science, 2019) · NASA · NASA Human Research Program · Space.com · NPR · PBS · "
                 "The Moscow Times · STAT · NRC. Полный список ссылок — в закреплённом комментарии.")
 
-PHOTO_LINE = ("Фото: NASA / Roscosmos, Wikimedia Commons (Public Domain). Кот Шрёди нарисован специально для канала. "
+PHOTO_LINE = ("Фото: NASA и правительство США, Wikimedia Commons (Public Domain). Кот Шрёди нарисован специально для канала. "
               "Музыка: оригинальная. Голос: синтез речи.")
 
 PHOTO_SECTION = ("Все фото — реальные снимки NASA (в том числе сделанные экипажами МКС и «Мира») и правительства США "
