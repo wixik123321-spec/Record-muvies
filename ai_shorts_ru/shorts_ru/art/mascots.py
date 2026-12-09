@@ -466,7 +466,7 @@ class Shredi(Mascot):
     BOX, BOX_D, BOX_IN = (206, 152, 96), (176, 124, 72), (110, 74, 44)
 
     EXTRA_EMOTIONS = SLEEPY + DISGUST
-    EXTRA_POSES = ("mug", "soap", "lick", "fish", "bowl")
+    EXTRA_POSES = ("mug", "soap", "lick", "fish", "bowl", "helmet")
 
     def body(self, t, emotion, pose, talk, look):
         tired = self.tired
@@ -527,6 +527,8 @@ class Shredi(Mascot):
             for k, dy in enumerate((-8, 6, 20)):
                 droop = 10 * tired
                 self.line([(300 + side * 70, hy + 56 + dy * 0.4), (300 + side * 170, hy + 40 + dy * 1.6 + droop)], (70, 60, 60), 3)
+        if pose == "helmet":
+            self.helmet(t, hy)
         # коробка
         self.poly([(96, 430), (180, 470), (100, 500)], self.BOX_D)            # левый клапан
         self.poly([(504, 430), (420, 470), (500, 500)], self.BOX_D)            # правый клапан
@@ -631,6 +633,26 @@ class Shredi(Mascot):
             self.line([(mx + k, my - 28), (mx + k, my - 16)], (250, 246, 236), 3)
         self.poly([(mx + 22, my - 22), (mx + 32, my - 29), (mx + 32, my - 15)], (250, 246, 236), ol=False)
         self.ell(mx + 6, my + 36, 40, 26, self.CREAM)
+
+    def helmet(self, t, hy):
+        """Прозрачный космический шлем-пузырь поверх головы, по стеклу иногда пробегает блик."""
+        cx, cy, r = 300, hy - 34, 214
+        S_ = self.S
+        d = self.layer()
+        d.ellipse([(cx - r) * S_, (cy - r) * S_, (cx + r) * S_, (cy + r) * S_], fill=(190, 225, 255, 44),
+                  outline=(236, 246, 255, 215), width=7 * S_)
+        d.arc([(cx - r + 24) * S_, (cy - r + 24) * S_, (cx + r - 24) * S_, (cy + r - 24) * S_], 198, 252,
+              fill=(255, 255, 255, 190), width=12 * S_)
+        d.ellipse([(cx - 132) * S_, (cy - 150) * S_, (cx - 104) * S_, (cy - 122) * S_], fill=(255, 255, 255, 200))
+        g = max(0.0, math.sin(t * 0.9)) ** 10                                 # бегущий блик
+        if g > 0.03:
+            x = cx - 120 + 240 * ((t * 0.9 / math.pi) % 1.0)
+            d.line([((x - 40) * S_, (cy + 120) * S_), ((x + 40) * S_, (cy - 120) * S_)], fill=(255, 255, 255, int(120 * g)),
+                   width=26 * S_)
+        self.flatten()
+        self.rrect(cx - 156, cy + r - 40, cx + 156, cy + r - 2, 18, (196, 204, 222))   # металлическое кольцо шлема
+        for k in (-110, -40, 40, 110):
+            self.ell(cx + k, cy + r - 21, 7, 7, (120, 130, 156), ol=False)
 
     def lick(self, t, hy, bob, licking):
         """Кот умывается: правая лапа у мордочки, в паузах речи — язык лижет лапу."""
