@@ -226,9 +226,11 @@ def thumbnail(robot_path=None):
     # фон: тёмный градиент + неоновые пятна
     y = np.linspace(0, 1, TH)[:, None, None]
     x = np.linspace(0, 1, TW)[None, :, None]
-    arr = np.array((10, 8, 30)) * (1 - y) + np.array((28, 6, 40)) * y
-    arr = arr + np.exp(-(((x - 0.85) * 1.8) ** 2 + ((y - 0.4) * 1.6) ** 2)) * np.array((40, 120, 255)) * 0.55
-    arr = arr + np.exp(-(((x - 0.1) * 2.0) ** 2 + ((y - 0.9) * 1.8) ** 2)) * np.array((255, 40, 80)) * 0.35
+    g_top, g_bot = THUMB.get("grad", ((10, 8, 30), (28, 6, 40)))        # цвета фона (по умолчанию неоновый фиолетовый)
+    s_right, s_left = THUMB.get("spots", ((40, 120, 255), (255, 40, 80)))
+    arr = np.array(g_top) * (1 - y) + np.array(g_bot) * y
+    arr = arr + np.exp(-(((x - 0.85) * 1.8) ** 2 + ((y - 0.4) * 1.6) ** 2)) * np.array(s_right) * 0.55
+    arr = arr + np.exp(-(((x - 0.1) * 2.0) ** 2 + ((y - 0.9) * 1.8) ** 2)) * np.array(s_left) * 0.35
     bg = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
     if robot_path and Path(robot_path).exists():
         rb = Image.open(robot_path).convert("RGB")
