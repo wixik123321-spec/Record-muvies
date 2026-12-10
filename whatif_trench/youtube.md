@@ -28,12 +28,12 @@
 Источники:
 NOAA · U.S. Navy (NHHC) · Guinness World Records · PLOS ONE · PNAS · Royal Society Open Science · Marine Policy · Zootaxa · Natural History Museum · NPR · Seabed 2030. Полный список ссылок — в закреплённом комментарии.
 
-Фото: NOAA, ВМС США, NASA, CIA (Public Domain), В. Весково (CC0), Gerringer et al. 2017 и Weston et al. 2020 (CC BY) — Wikimedia Commons. Кот Шрёди нарисован специально для канала. Музыка: оригинальная. Голос: синтез речи.
+Фото: NOAA, ВМС США, NASA, USGS, CIA (Public Domain), В. Весково (CC0), карта О. Крюммеля 1907 г. — Wikimedia Commons. Кот Шрёди нарисован специально для канала. Музыка: оригинальная. Голос: синтез речи.
 
 #ЧтоЕсли #МарианскаяВпадина #Океан
 ```
 
-Длина описания: 1854 символов (лимит 5000).
+Длина описания: 1835 символов (лимит 5000).
 
 ## Теги (15)
 
@@ -79,34 +79,16 @@ NOAA · U.S. Navy (NHHC) · Guinness World Records · PLOS ONE · PNAS · Royal 
 • Vlvescovo — CC0 — https://commons.wikimedia.org/wiki/File:In_Submersible_Limiting_Factor_during_Challenger_Deep_Dive_-_Dr_Dawn_Wright_and_Pilot_Victor_Vescovo_071222.jpg
 • NASA — Public domain — https://commons.wikimedia.org/wiki/File:Everest_and_Himalayas_from_ISS.jpg
 • Otto Krummel — Public domain — https://commons.wikimedia.org/wiki/File:Mariana_Trench_Map_1907.jpg
-• William Abbott Herdman — Public domain — https://commons.wikimedia.org/wiki/File:FMIB_36357_HMS_%27Challenger%27_Preparing_to_Sound,_1872.jpeg
 • U.S. Navy photo by Chief Photographer’s Mate Eric J. Tilford — Public domain — https://commons.wikimedia.org/wiki/File:US_Navy_020723-N-7479T-002_Navy_diver_conducts_deep_sea_salvage_operations.jpg
 • Laura (Laney) White (USGS Western Ecological Research Center — Public domain — https://commons.wikimedia.org/wiki/File:Cuvier%E2%80%99s_Beaked_Whale_(Ziphius_cavirostris).jpg
 • NOAA Ocean Exploration, Voyage to the Ridge 2022 — Public domain — https://commons.wikimedia.org/wiki/File:NOAA_Ocean_Exploration_Viperfish_Chauliodus_danae.jpg
 • Personnel of NOAA Ship DELAWARE II — Public domain — https://commons.wikimedia.org/wiki/File:Melanocetus_johnsonii_by_NOAA.jpg
-• NOAA Office of Ocean Exploration and Research, Exploring Pue — Public domain — https://commons.wikimedia.org/wiki/File:Physonect_siphonophore_Puerto_Rico_April_2015.png
-• NOAA Office of Ocean Exploration and Research, Deep-Sea Symp — Public domain — https://commons.wikimedia.org/wiki/File:Halicreas_minimum.jpg
 • The Central Intelligence Agency — Public domain — https://commons.wikimedia.org/wiki/File:Underwater_Ice_Station_Zebra,_19_-_Flickr_-_The_Central_Intelligence_Agency.jpg
 • NOAA Okeanos Explorer — Public domain — https://commons.wikimedia.org/wiki/File:Dumbo-hires.jpg
-• NOAA Okeanos Explorer — Public domain — https://commons.wikimedia.org/wiki/File:Unidentified_holothurian.jpg
-• Gerringer M. E., Linley T. D., Jamieson A. J., Goetze E., Dr — CC BY 3.0 — https://commons.wikimedia.org/wiki/File:Pseudoliparis_swirei.png
-• NOAA Photo Library — Public domain — https://commons.wikimedia.org/wiki/File:Symphurus_thermophilus_on_bacterial_mats.jpg
-• NOAA — Public domain — https://commons.wikimedia.org/wiki/File:Eifuku_chimneys.jpg
-• Navy Petty Officer 1st Class Gina K Morrissette — Public domain — https://commons.wikimedia.org/wiki/File:Don_Walsh_and_James_Cameron_in_front_of_the_Bathyscaph_Trieste.jpg
-• NASA — Public domain — https://commons.wikimedia.org/wiki/File:Kathryn_D._Sullivan.jpg
-• NASA — Public domain — https://commons.wikimedia.org/wiki/File:STS-41-G_Sullivan_checks_SIR-B_antenna_latch.jpg
-• NASA / Harrison H. Schmitt — Public domain — https://commons.wikimedia.org/wiki/File:Apollo_17_Cernan_on_moon.jpg
-• NOAA Marine Debris Program — Public domain — https://commons.wikimedia.org/wiki/File:Marine_Debris_on_Midway_Atoll_(8125792119).jpg
-• NOAA Marine Debris Program — Public domain — https://commons.wikimedia.org/wiki/File:Microplastics_(7656713582).jpg
-• WESTON, J.N.J. et al. 2020. New species of Eurythenes from h — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Eurythenes_plasticus_(10.11646-zootaxa.4748.1.9)_Figure_4_(cropped-female).jpg
-• WESTON, J.N.J. et al. 2020. New species of Eurythenes from h — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Eurythenes_plasticus_(10.11646-zootaxa.4748.1.9)_Figure_3.jpg
-• NOAA Okeanos Explorer — Public domain — https://commons.wikimedia.org/wiki/File:NOAA_Ship_Okeanos_Explorer_alongside_NOAA_photo.jpg
-• NOAA Office of Ocean Exploration and Research — Public domain — https://commons.wikimedia.org/wiki/File:ROV_Deep_Discoverer_climbs_Guayanilla_Canyon_April_2015.png
-• NOAA Okeanos Explorer, Elliot Lim — Public domain — https://commons.wikimedia.org/wiki/File:Static_image_of_sonar_data_scan.jpg
 • NOAA Office of Ocean Exploration and Research, Deep-Sea Symp — Public domain — https://commons.wikimedia.org/wiki/File:Coral_garden_Sibelius_Seamount.jpg
 ```
 
-Длина: 6292 символов (лимит комментария 10 000).
+Длина: 3820 символов (лимит комментария 10 000).
 
 ## Конечная заставка
 
