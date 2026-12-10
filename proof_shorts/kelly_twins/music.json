@@ -1,0 +1,19 @@
+{
+ "src": "silence.wav",
+ "start": 0.0,
+ "src_bpm": 165.0,
+ "atempo": 0.99931,
+ "bpm": 164.8854961832061,
+ "meter": 3,
+ "bar_frames": 32.75,
+ "frames": 393,
+ "seconds": 13.1,
+ "cuts": [
+  0,
+  3,
+  6,
+  8,
+  10,
+  12
+ ]
+}
