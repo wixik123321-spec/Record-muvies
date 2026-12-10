@@ -1,0 +1,7 @@
+build/
+assets/
+output/
+*.mp4
+*.mp3
+*.wav
+build/talk_env.npy

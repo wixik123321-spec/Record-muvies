@@ -255,6 +255,8 @@ def thumbnail(robot_path=None):
         sys.path.insert(0, str(CODE.parent / "ai_shorts_ru"))
         from shorts_ru.art.mascots import MASCOTS
         m = MASCOTS[mc["key"]]()
+        for k, v in mc.get("attrs", {}).items():   # доп. настройки персонажа (например, стиль шлема)
+            setattr(m, k, v)
         h = mc.get("h", 700)
         w = int(h * 600 / 720)
         im = m.draw(t=mc.get("t", 1.0), emotion=mc.get("emotion", "neutral"), pose=mc.get("pose", "idle"),

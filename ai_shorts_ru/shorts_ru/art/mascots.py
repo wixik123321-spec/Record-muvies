@@ -468,6 +468,7 @@ class Shredi(Mascot):
     EXTRA_EMOTIONS = SLEEPY + DISGUST
     EXTRA_POSES = ("mug", "soap", "lick", "fish", "bowl", "helmet")
     helmet_on = False          # шлем поверх любой позы (весь ролик в шлеме)
+    helmet_style = "space"     # "space" — прозрачный космический, "diving" — латунный водолазный
 
     def body(self, t, emotion, pose, talk, look):
         tired = self.tired
@@ -637,6 +638,8 @@ class Shredi(Mascot):
 
     def helmet(self, t, hy):
         """Прозрачный космический шлем-пузырь поверх головы, по стеклу иногда пробегает блик."""
+        if self.helmet_style == "diving":
+            return self.diving_helmet(t, hy)
         cx, cy, r = 300, hy - 34, 214
         S_ = self.S
         d = self.layer()
@@ -654,6 +657,39 @@ class Shredi(Mascot):
         self.rrect(cx - 156, cy + r - 40, cx + 156, cy + r - 2, 18, (196, 204, 222))   # металлическое кольцо шлема
         for k in (-110, -40, 40, 110):
             self.ell(cx + k, cy + r - 21, 7, 7, (120, 130, 156), ol=False)
+
+    def diving_helmet(self, t, hy):
+        """Водолазный шлем: стеклянный купол в латунной оправе, боковые иллюминаторы и клапан сверху."""
+        cx, cy, r = 300, hy - 34, 214
+        S_ = self.S
+        BR, BR_D = (214, 158, 64), (150, 100, 36)
+        d = self.layer()
+        d.ellipse([(cx - r) * S_, (cy - r) * S_, (cx + r) * S_, (cy + r) * S_], fill=(150, 215, 235, 46),
+                  outline=(*BR, 255), width=13 * S_)
+        d.ellipse([(cx - r + 9) * S_, (cy - r + 9) * S_, (cx + r - 9) * S_, (cy + r - 9) * S_],
+                  outline=(255, 214, 120, 150), width=3 * S_)
+        d.arc([(cx - r + 30) * S_, (cy - r + 30) * S_, (cx + r - 30) * S_, (cy + r - 30) * S_], 200, 250,
+              fill=(255, 255, 255, 180), width=11 * S_)
+        d.ellipse([(cx - 128) * S_, (cy - 146) * S_, (cx - 102) * S_, (cy - 120) * S_], fill=(255, 255, 255, 190))
+        for sx in (-1, 1):                                                     # боковые иллюминаторы
+            px, py, pr = cx + sx * (r - 4), cy + 26, 38
+            d.ellipse([(px - pr) * S_, (py - pr) * S_, (px + pr) * S_, (py + pr) * S_], fill=(150, 215, 235, 120),
+                      outline=(*BR, 255), width=10 * S_)
+            for a in range(0, 360, 90):
+                bx, by = px + 30 * math.cos(math.radians(a + 45)), py + 30 * math.sin(math.radians(a + 45))
+                d.ellipse([(bx - 4) * S_, (by - 4) * S_, (bx + 4) * S_, (by + 4) * S_], fill=(*BR_D, 255))
+        d.rounded_rectangle([(cx - 26) * S_, (cy - r - 22) * S_, (cx + 26) * S_, (cy - r + 8) * S_], 8 * S_,
+                            fill=(*BR, 255), outline=(*BR_D, 255), width=3 * S_)          # клапан сверху
+        g = max(0.0, math.sin(t * 0.9)) ** 10                                 # бегущий блик
+        if g > 0.03:
+            x = cx - 120 + 240 * ((t * 0.9 / math.pi) % 1.0)
+            d.line([((x - 40) * S_, (cy + 120) * S_), ((x + 40) * S_, (cy - 120) * S_)], fill=(255, 255, 255, int(110 * g)),
+                   width=24 * S_)
+        self.flatten()
+        self.rrect(cx - 176, cy + r - 46, cx + 176, cy + r + 4, 20, BR)          # латунный воротник
+        self.rrect(cx - 176, cy + r - 46, cx + 176, cy + r - 34, 6, (240, 196, 110))
+        for k in (-140, -70, 0, 70, 140):
+            self.ell(cx + k, cy + r - 18, 9, 9, BR_D, ol=False)
 
     def lick(self, t, hy, bob, licking):
         """Кот умывается: правая лапа у мордочки, в паузах речи — язык лижет лапу."""
