@@ -200,7 +200,8 @@ def youtube_md():
     for key, c in image_credits():
         author = re.sub(r"\s+", " ", c["author"])[:60]
         credits.append(f"• {author} — {c['license']} — {c['page']}")
-    pinned = ("Источники цифр:\n" + "\n".join(f"• {u[0]}" for _, u in FACTS) + "\n\n" + "\n".join(credits))
+    pinned = ("Источники цифр:\n" + "\n".join(f"• {u}" for u in dict.fromkeys(u[0] for _, u in FACTS)) + "\n\n"
+              + "\n".join(credits))
     md = ["# YouTube — пакет публикации", "", "## Варианты названия (≤ 60 символов)", ""]
     for t in TITLES:
         md.append(f"- {t}  ({len(t)} симв.)")
