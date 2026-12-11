@@ -94,6 +94,7 @@ PHOTO_LINE = "Фото: Wikimedia Commons и Flickr (Public domain / CC0 / CC BY
 PHOTO_SECTION = ("Фото — Wikimedia Commons и Flickr (поиск через Openverse). Только лицензии, разрешающие "
                  "коммерческое использование без «копилефта»: Public domain / Public Domain Mark, CC0, CC BY. "
                  "CC BY-SA, NC и ND не использовались.")
+PHOTO_CREDITS_HEADER = None   # заголовок списка авторов фото в закреплённом комментарии (None — по умолчанию)
 VOICE_NOTE = ("Озвучка: офлайн-синтез Vosk TTS 0.9 (модель vosk-model-tts-ru-0.9-multi, голос male_1, лицензия "
               "Apache 2.0), обработка (эквалайзер, компрессия), нормализация до −16 LUFS. ElevenLabs не "
               "использовался: на бесплатном тарифе оставалось 244 символа из ~8 000 нужных.")
@@ -195,7 +196,7 @@ def youtube_md():
 {PHOTO_LINE}
 
 {HASHTAGS}"""
-    credits = [f"Фото ({'PD12M: Public Domain / CC0' if 'PD12M' in PHOTO_LINE else 'Wikimedia Commons, Flickr'}):"]
+    credits = [PHOTO_CREDITS_HEADER or f"Фото ({'PD12M: Public Domain / CC0' if 'PD12M' in PHOTO_LINE else 'Wikimedia Commons, Flickr'}):"]
     for key, c in image_credits():
         author = re.sub(r"\s+", " ", c["author"])[:60]
         credits.append(f"• {author} — {c['license']} — {c['page']}")
