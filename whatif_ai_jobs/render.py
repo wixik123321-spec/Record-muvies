@@ -408,7 +408,8 @@ def g_timeline(d, v, u, dur):
     for i, it in enumerate(items):
         xi = x0 + (x1 - x0) * (i / (n - 1) if n > 1 else 0.5)
         reach = (xi - x0) / (x1 - x0)
-        e = ease((p - reach) / 0.12 + 0.0001) if p >= reach - 0.001 else 0.0
+        pe = p * 1.13   # с запасом, чтобы последняя точка (reach = 1) тоже успела появиться
+        e = ease((pe - reach) / 0.12 + 0.0001) if pe >= reach - 0.001 else 0.0
         if e <= 0.01:
             continue
         active = p >= reach and (i == n - 1 or p < (i + 1) / (n - 1))
@@ -564,7 +565,7 @@ def g_bigtext(d, v, u, dur):
 
 def g_split(d, v, u, dur):
     e = ease(u / 0.6)
-    for side, txt, col in ((0, v["left"], CYAN), (1, v["right"], RED)):
+    for side, txt, col in ((0, v["left"], tuple(v.get("left_color", CYAN))), (1, v["right"], tuple(v.get("right_color", RED)))):
         f = F("Black", 92)
         cx = W * (0.25 if side == 0 else 0.75) + (-80 if side == 0 else 80) * (1 - e)
         d.text((cx, 470), txt, font=f, fill=(*col, int(255 * e)), anchor="mm")

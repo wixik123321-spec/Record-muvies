@@ -469,6 +469,7 @@ class Shredi(Mascot):
     EXTRA_POSES = ("mug", "soap", "lick", "fish", "bowl", "helmet")
     helmet_on = False          # шлем поверх любой позы (весь ролик в шлеме)
     helmet_style = "space"     # "space" — прозрачный космический, "diving" — латунный водолазный
+    hat_on = False             # новогодняя шапка (красный колпак с белой опушкой и помпоном) весь ролик
 
     def body(self, t, emotion, pose, talk, look):
         tired = self.tired
@@ -529,6 +530,8 @@ class Shredi(Mascot):
             for k, dy in enumerate((-8, 6, 20)):
                 droop = 10 * tired
                 self.line([(300 + side * 70, hy + 56 + dy * 0.4), (300 + side * 170, hy + 40 + dy * 1.6 + droop)], (70, 60, 60), 3)
+        if self.hat_on:
+            self.santa_hat(t, hy)
         if pose == "helmet" or self.helmet_on:
             self.helmet(t, hy)
         # коробка
@@ -635,6 +638,30 @@ class Shredi(Mascot):
             self.line([(mx + k, my - 28), (mx + k, my - 16)], (250, 246, 236), 3)
         self.poly([(mx + 22, my - 22), (mx + 32, my - 29), (mx + 32, my - 15)], (250, 246, 236), ol=False)
         self.ell(mx + 6, my + 36, 40, 26, self.CREAM)
+
+    def santa_hat(self, t, hy):
+        """Новогодний колпак: красный конус с загнутой вправо макушкой, белая пушистая опушка и помпон,
+        который покачивается. Уши торчат по бокам из-под опушки."""
+        RED, RED_D, FUR_W = (214, 40, 52), (168, 24, 38), (250, 248, 244)
+        sw = math.sin(t * 1.7) * 7                                         # покачивание кончика
+        tip = (424 + sw, hy - 236 + abs(sw) * 0.4)
+        cone = [(186, hy - 118), (196, hy - 176), (222, hy - 222), (262, hy - 260), (312, hy - 280), (362, hy - 282),
+                (402, hy - 270), (tip[0] + 6, tip[1] - 10), (tip[0] - 4, tip[1] + 8), (384, hy - 246),
+                (350, hy - 242), (338, hy - 222), (372, hy - 190), (402, hy - 150), (414, hy - 118)]
+        self.poly(cone, RED)
+        self.poly([(232, hy - 190), (262, hy - 236), (300, hy - 258), (286, hy - 224), (262, hy - 194)], RED_D, ol=False)
+        self.line([(250, hy - 150), (270, hy - 204), (318, hy - 252)], (236, 90, 96), 6)   # блик на ткани
+        # опушка: скруглённая полоса + «пух» кружками по краю
+        self.rrect(168, hy - 146, 432, hy - 96, 25, FUR_W)
+        for k in range(9):
+            x = 182 + k * 30
+            self.ell(x, hy - 98 + (4 if k % 2 else 0), 15, 11, FUR_W, ol=False)
+            self.ell(x + 8, hy - 143 - (3 if k % 2 else 0), 13, 9, FUR_W, ol=False)
+        self.arc(300, hy - 121, 128, 22, 200, 340, (222, 222, 230), 4)
+        # помпон
+        self.ell(tip[0] + 10, tip[1] + 14, 30, 30, FUR_W)
+        self.ell(tip[0] + 2, tip[1] + 6, 10, 9, (255, 255, 255), ol=False)
+        self.arc(tip[0] + 10, tip[1] + 14, 22, 22, 20, 120, (214, 214, 224), 4)
 
     def helmet(self, t, hy):
         """Прозрачный космический шлем-пузырь поверх головы, по стеклу иногда пробегает блик."""
