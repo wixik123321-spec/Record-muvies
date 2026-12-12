@@ -48,9 +48,9 @@ EXTRA = {
         "page": "https://commons.wikimedia.org/wiki/File:Captainjamescookportrait.jpg"}),
     "reindeer_sled": ("https://live.staticflickr.com/2624/5725564408_e01703e29d_b.jpg", {
         "id": "flickr:5725564408",
-        "title": "Reindeer sleigh ride, Kuusamo, Lapland", "author": "RukaKuusamo.com",
+        "title": "Reindeer sleigh ride Kuusamo Lapland", "author": "RukaKuusamo.com",
         "license": "CC BY 2.0", "license_url": "https://creativecommons.org/licenses/by/2.0/",
-        "source": "Flickr (via Openverse)", "page": "https://www.flickr.com/photos/rukakuusamo/5725564408"}),
+        "source": "Flickr (via Openverse)", "page": "https://www.flickr.com/photos/48706019@N08/5725564408"}),
     "reindeer_antlers": ("https://live.staticflickr.com/7469/15842503347_85dc201dfb_b.jpg", {
         "id": "flickr:15842503347",
         "title": "The Other 364 Days of the Year: The Real Lives of Wild Reindeer", "author": "U.S. Geological Survey",
@@ -60,7 +60,7 @@ EXTRA = {
         "id": "flickr:11790510795",
         "title": "Presents Under the Tree", "author": "edenpictures",
         "license": "CC BY 2.0", "license_url": "https://creativecommons.org/licenses/by/2.0/",
-        "source": "Flickr (via Openverse)", "page": "https://www.flickr.com/photos/edenpictures/11790510795"}),
+        "source": "Flickr (via Openverse)", "page": "https://www.flickr.com/photos/10485077@N06/11790510795"}),
     "ship": ("https://live.staticflickr.com/4185/34201586040_283b7bb633_b.jpg", {
         "id": "flickr:34201586040",
         "title": "MSC ASTRID Container Ship", "author": "Bernard Spragg",

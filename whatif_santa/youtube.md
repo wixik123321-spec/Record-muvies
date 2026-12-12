@@ -60,7 +60,6 @@
 • https://www.bmj.com/content/345/bmj.e8311
 • https://www.npr.org/2014/12/19/371647099/norads-santa-tracker-began-with-a-typo-and-a-good-sport
 • https://www.jbsa.mil/News/News/Article/4012867/norad-ready-to-track-santas-flight-for-69th-year/
-• https://images.nasa.gov/details/iss012e14244
 
 Фото (NASA Image and Video Library — Public Domain; Flickr / Wikimedia Commons — CC BY 2.0, CC0, PD):
 • NASA — Public domain — https://images.nasa.gov/details/iss070e062746
@@ -77,15 +76,15 @@
 • NASA — Public domain — https://images.nasa.gov/details/iss012e14244
 • Calvin Smith from Madrid, Spain — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Kiritimati_or_Christmas_Island_(14190109048).jpg
 • Nathaniel Dance-Holland — Public domain — https://commons.wikimedia.org/wiki/File:Captainjamescookportrait.jpg
-• RukaKuusamo.com — CC BY 2.0 — https://www.flickr.com/photos/rukakuusamo/5725564408
+• RukaKuusamo.com — CC BY 2.0 — https://www.flickr.com/photos/48706019@N08/5725564408
 • U.S. Geological Survey — CC0 / Public domain — https://www.flickr.com/photos/27784370@N05/15842503347
-• edenpictures — CC BY 2.0 — https://www.flickr.com/photos/edenpictures/11790510795
+• edenpictures — CC BY 2.0 — https://www.flickr.com/photos/10485077@N06/11790510795
 • Patrick Gillespie — CC BY 2.0 — https://www.flickr.com/photos/40423570@N07/16114981585
 • Mike Fossum — Public domain — https://images.nasa.gov/details/iss029e012564
 • Bernard Spragg — CC0 / Public domain — https://www.flickr.com/photos/88123769@N02/34201586040
 ```
 
-Длина: 3134 символов (лимит комментария 10 000).
+Длина: 3088 символов (лимит комментария 10 000).
 
 ## Конечная заставка
 

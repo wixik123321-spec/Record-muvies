@@ -54,8 +54,6 @@
 16. NORAD Tracks Santa в 2024 году: ≈ 1000 добровольцев, ≈ 380 000 звонков, ≈ 32 млн посещений сайта
    - https://www.jbsa.mil/News/News/Article/4012867/norad-ready-to-track-santas-flight-for-69th-year/
    - https://www.clickorlando.com/news/weird-news/2025/12/19/norad-continues-decades-long-tradition-of-tracking-santas-trip-around-the-world/
-17. Экипажи МКС отмечают Новый год и Рождество на борту: ёлки, подарки, колпаки
-   - https://images.nasa.gov/details/iss012e14244
 
 Это мысленный эксперимент с грубыми оценками; допущения проговариваются в кадре. 2,4 млрд детей до 18 лет — оценка ЮНИСЕФ/ООН; «в среднем двое детей на дом» — упрощение (≈ 1,2 млрд домов). Окно ≈ 31 ч: полночь идёт от Киритимати (UTC+14) до Американского Самоа (UTC−11) — 25 ч, плюс ≈ 6 ч, пока дети спят; Москва (UTC+3) встречает Новый год через 11 ч после Киритимати. 125 м между соседними домами — условное среднее; из него следуют путь ≈ 150 млн км и скорость ≈ 1340 км/с. Перегрузка — центростремительное ускорение v²/R при полёте вдоль поверхности Земли (≈ 28 900 g). Энергия — ½mv² только для 2,4 млн т подарков (≈ 2,2·10²¹ Дж) против ≈ 592 ЭДж мирового потребления первичной энергии за год (Energy Institute) и 50 Мт «Царь-бомбы» (≈ 2,1·10¹⁷ Дж). «Десять самых больших контейнеровозов» — по дедвейту ≈ 240 тыс. т каждый. «Олень тянет вдвое больше своего веса» — ориентир для саней; оценка числа диких северных оленей и карибу — около 2,5 млн. «До 80 км/ч» — максимальные оценки скорости оленя в популярных источниках. Числа звонков и посещений сайта NORAD — по сообщениям за сочельник 2024 года. Шрёди — нарисованный персонаж: настоящих котов под ёлку не упаковывайте.
 
@@ -79,9 +77,9 @@
 | iss_xmas | iss012e14244 — McArthur and Tokarev celebrate New Year with Grandfather Frost during Expedition 12 | NASA | Public domain | NASA Image and Video Library | https://images.nasa.gov/details/iss012e14244 |
 | kiritimati | Kiritimati or Christmas Island | Calvin Smith from Madrid, Spain | CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/) | Wikimedia Commons | https://commons.wikimedia.org/wiki/File:Kiritimati_or_Christmas_Island_(14190109048).jpg |
 | cook | Captain James Cook (Nathaniel Dance-Holland, 1775–1776) | Nathaniel Dance-Holland | Public domain | Wikimedia Commons (National Maritime Museum) | https://commons.wikimedia.org/wiki/File:Captainjamescookportrait.jpg |
-| reindeer_sled | Reindeer sleigh ride, Kuusamo, Lapland | RukaKuusamo.com | CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/) | Flickr (via Openverse) | https://www.flickr.com/photos/rukakuusamo/5725564408 |
+| reindeer_sled | Reindeer sleigh ride Kuusamo Lapland | RukaKuusamo.com | CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/) | Flickr (via Openverse) | https://www.flickr.com/photos/48706019@N08/5725564408 |
 | reindeer_antlers | The Other 364 Days of the Year: The Real Lives of Wild Reindeer | U.S. Geological Survey | CC0 / Public domain (https://creativecommons.org/publicdomain/zero/1.0/) | Flickr (via Openverse) | https://www.flickr.com/photos/27784370@N05/15842503347 |
-| gifts | Presents Under the Tree | edenpictures | CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/) | Flickr (via Openverse) | https://www.flickr.com/photos/edenpictures/11790510795 |
+| gifts | Presents Under the Tree | edenpictures | CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/) | Flickr (via Openverse) | https://www.flickr.com/photos/10485077@N06/11790510795 |
 | tree | Presents under the tree on Christmas morning | Patrick Gillespie | CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/) | Flickr (via Openverse) | https://www.flickr.com/photos/40423570@N07/16114981585 |
 | norad | iss029e012564 — Aurora Borealis and city lights on the horizon  taken by the Expedition 29 crew | Mike Fossum | Public domain | NASA Image and Video Library | https://images.nasa.gov/details/iss029e012564 |
 | ship | MSC ASTRID Container Ship | Bernard Spragg | CC0 / Public domain (https://creativecommons.org/publicdomain/zero/1.0/) | Flickr (via Openverse) | https://www.flickr.com/photos/88123769@N02/34201586040 |
