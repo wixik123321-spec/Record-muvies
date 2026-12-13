@@ -459,7 +459,9 @@ def g_timeline(d, v, u, dur):
         if top:
             d.text((xi, y - 70 - dy), top, font=F("Black", 46), fill=(*CYAN, int(255 * e)), anchor="mm")
         fb = F("Bold", 38 if n <= 5 else 32)
-        d.text((xi, y + 72 + dy), bot, font=fb, fill=(*WHITE, int(255 * e)), anchor="mm")
+        hw = text_w(fb, bot) / 2   # подпись у края кадра сдвигаем внутрь, чтобы не липла к рамке
+        xb = min(max(xi, 90 + hw), W - 90 - hw)
+        d.text((xb, y + 72 + dy), bot, font=fb, fill=(*WHITE, int(255 * e)), anchor="mm")
 
 
 def _icon(d, kind, cx, cy, col, a):
