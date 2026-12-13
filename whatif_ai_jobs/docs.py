@@ -101,6 +101,9 @@ VOICE_NOTE = ("Озвучка: офлайн-синтез Vosk TTS 0.9 (моде�
 THUMB = {"top": "ЧТО ЕСЛИ ИИ ЗАМЕНИТ ВСЕХ?", "line1": ("ТЫ", 184, (255, 255, 255)),
          "line2": ("УВОЛЕН", 172, (255, 45, 75)), "bottom": "через 1 день · 1 год · 20 лет"}
 
+MUSIC_SECTION = None         # текст раздела «Музыка» в sources.md (None — процедурная музыка)
+MUSIC_CREDITS: list = []     # строки про музыку для закреплённого комментария
+
 _meta = ROOT / "project_meta.py"
 if _meta.exists():   # тексты конкретного ролика
     _ns: dict = {}
@@ -161,9 +164,10 @@ def sources_md():
         src = c.get("source", "Wikimedia Commons")
         lines.append(f"| {key} | {title} | {author} | {lic} | {src} | {c['page']} |")
     lines += ["", "## Музыка и звук", "",
+              MUSIC_SECTION or (
               "Оригинальная процедурная электронная/эмбиент-музыка, сгенерированная кодом для этого ролика "
               "(модуль `ai_shorts_ru/shorts_ru/audio.py`): своя тема на каждую главу. Сторонних треков нет — "
-              "авторских прав третьих лиц не затрагивает.", "",
+              "авторских прав третьих лиц не затрагивает."), "",
               "## Голос", "",
               VOICE_NOTE, "",
               "## Шрифт", "", "Inter (SIL Open Font License 1.1).", ""]
@@ -200,6 +204,8 @@ def youtube_md():
     for key, c in image_credits():
         author = re.sub(r"\s+", " ", c["author"])[:60]
         credits.append(f"• {author} — {c['license']} — {c['page']}")
+    if MUSIC_CREDITS:
+        credits += ["", "Музыка (Public Domain):"] + [f"• {m}" for m in MUSIC_CREDITS]
     pinned = ("Источники цифр:\n" + "\n".join(f"• {u}" for u in dict.fromkeys(u[0] for _, u in FACTS)) + "\n\n"
               + "\n".join(credits))
     md = ["# YouTube — пакет публикации", "", "## Варианты названия (≤ 60 символов)", ""]

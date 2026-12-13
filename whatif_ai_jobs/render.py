@@ -230,6 +230,39 @@ def graded(path: str, w: int = SRC_W, h: int = SRC_H, tint: str = "neon") -> np.
     return (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
+@lru_cache(maxsize=8)
+def graded_fit(path: str, tint: str = "neon", art: bool = False) -> np.ndarray:
+    """Фото/картина целиком (contain) поверх размытой копии — для портретов и полотен, которые нельзя резать.
+    art=True — мягкая цветокоррекция: краски картины почти не трогаем."""
+    w, h = SRC_W, SRC_H
+    bg = cv2.GaussianBlur(graded(path, w, h, tint), (0, 0), 38).astype(np.float32) * 0.42
+    im = Image.open(path).convert("RGB")
+    box_w, box_h = int(w * 0.80), int(h * 0.72)
+    sc = min(box_w / im.width, box_h / im.height)
+    nw, nh = max(2, round(im.width * sc)), max(2, round(im.height * sc))
+    im = im.resize((nw, nh), Image.LANCZOS)
+    a = np.asarray(im, np.float32) / 255.0
+    lum = a @ np.array([0.299, 0.587, 0.114], np.float32)
+    if art:
+        a = lum[..., None] * 0.10 + a * 0.90
+        a = np.clip((a - 0.5) * 1.06 + 0.5, 0, 1) * 0.94
+    else:
+        a = lum[..., None] * 0.25 + a * 0.75
+        a = np.clip((a - 0.5) * 1.12 + 0.5, 0, 1) ** 1.08 * 0.88
+    fg = (np.clip(a, 0, 1) * 255 + 0.5).astype(np.float32)
+    x0, y0 = (w - nw) // 2, int((h - nh) * 0.5)
+    # мягкая тень под картинкой
+    sh = np.zeros((h, w), np.float32)
+    sh[y0 + 18:y0 + nh + 18, x0 + 10:x0 + nw + 10] = 1
+    sh = cv2.GaussianBlur(sh, (0, 0), 22)[..., None]
+    bg = bg * (1 - 0.65 * sh)
+    bg[y0:y0 + nh, x0:x0 + nw] = fg
+    # тонкая светлая рамка
+    out = np.clip(bg, 0, 255).astype(np.uint8)
+    cv2.rectangle(out, (x0 - 3, y0 - 3), (x0 + nw + 2, y0 + nh + 2), (205, 215, 235), 2, cv2.LINE_AA)
+    return out
+
+
 def kenburns(src: np.ndarray, u: float, dur: float, seed: int, out_w: int = W, out_h: int = H) -> np.ndarray:
     r = np.random.default_rng(seed)
     sh, sw = src.shape[:2]
@@ -826,7 +859,10 @@ class Renderer:
             path = self.photo.get(i)
             if path:
                 tint = s.get("tint") or ("red" if sec == "newworld" and s["id"] in (79, 80) and "ai_jobs" in str(ROOT) else "neon")
-                fr = kenburns(graded(path, tint=tint), u, dur, seed)
+                if s.get("fit") in ("contain", "art"):
+                    fr = kenburns(graded_fit(path, tint, s["fit"] == "art"), u, dur, seed)
+                else:
+                    fr = kenburns(graded(path, tint=tint), u, dur, seed)
             else:  # нет подходящего фото — абстрактный фон с надписью
                 fr = tech_frame(t)
                 lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -990,6 +1026,57 @@ def talk_envelope(n_frames: int) -> np.ndarray:
     return out
 
 
+def _load_track(path, start, dur, SR):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(path),
+                          "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).astype(np.float64).reshape(-1, 2)
+
+
+def _track_level(x, SR):
+    """Громкость «звучащей» части трека: RMS по окнам 0,4 с, без тихих мест (выше 40-го перцентиля)."""
+    hop = int(0.4 * SR)
+    k = len(x) // hop
+    if k < 3:
+        return np.sqrt(np.mean(x ** 2)) + 1e-9
+    r = np.sqrt(np.mean(x[: k * hop].reshape(k, hop, 2) ** 2, axis=(1, 2)))
+    return float(np.sqrt(np.mean(r[r >= np.percentile(r, 40)] ** 2))) + 1e-9
+
+
+def real_music(plan, bounds, total, n, SR):
+    """Музыка из файлов: на каждую главу свой трек (или цепочка треков), переходы — кроссфейд 2,5 с.
+    plan["sections"][ключ] = {"files": [[файл, старт_с], ...], "gain_db": 0}; трек короче главы — по кругу."""
+    m = np.zeros((n, 2))
+    xf = int(2.5 * SR)
+    xc = int(2.0 * SR)                       # склейка треков внутри главы
+    for k, (st, _mood, _seed, sec) in enumerate(bounds):
+        en = bounds[k + 1][0] if k + 1 < len(bounds) else total
+        i0 = int(st * SR)
+        ln = min(n, int(en * SR) + xf) - i0
+        cfg = plan["sections"].get(sec) or plan["sections"]["default"]
+        files = cfg.get("files") or [[cfg["file"], cfg.get("start", 0.0)]]
+        seg = np.zeros((0, 2))
+        j = 0
+        while len(seg) < ln:
+            f, t0 = files[j % len(files)][:2]
+            need = (ln - len(seg)) / SR + 3.0
+            x = _load_track(ROOT / f, t0, need, SR)
+            x = x / _track_level(x, SR) * 0.1
+            if len(seg) >= xc and len(x) > xc:
+                ramp = np.linspace(0, 1, xc)[:, None]
+                seg[-xc:] = seg[-xc:] * (1 - ramp) + x[:xc] * ramp
+                x = x[xc:]
+            seg = np.concatenate([seg, x])
+            j += 1
+        seg = seg[:ln] * 10 ** (cfg.get("gain_db", 0) / 20)
+        if k > 0:
+            seg[:xf] *= np.linspace(0, 1, xf)[:, None]
+        fo = int((2.5 if k + 1 < len(bounds) else 3.0) * SR)
+        seg[-fo:] *= np.linspace(1, 0, fo)[:, None]
+        m[i0:i0 + len(seg)] += seg
+        print(f"музыка: {sec:<10} {st:7.1f}–{en:7.1f} с ← {', '.join(Path(f[0]).stem[:28] for f in files)}", flush=True)
+    return m
+
+
 def make_audio() -> Path:
     from shorts_ru import audio
     SR = audio.SR
@@ -1007,10 +1094,13 @@ def make_audio() -> Path:
     bounds = []
     for i, s in enumerate(data["shots"]):
         if i == 0 or s["section"] != data["shots"][i - 1]["section"]:
-            bounds.append((max(0.0, timing["lines"][i]["shot_start"] - 0.4), moods[s["section"]], 31 + len(bounds) * 13))
+            bounds.append((max(0.0, timing["lines"][i]["shot_start"] - 0.4), moods[s["section"]], 31 + len(bounds) * 13,
+                           s["section"]))
+    plan_p = ROOT / "music_plan.json"
+    plan = json.loads(plan_p.read_text(encoding="utf-8")) if plan_p.exists() else None
     m = np.zeros(n)
     xf = int(2.5 * SR)
-    for k, (st, mood, seed) in enumerate(bounds):
+    for k, (st, mood, seed, _sec) in enumerate(bounds if plan is None else []):
         en = bounds[k + 1][0] if k + 1 < len(bounds) else total
         i0 = int(st * SR)
         ln = min(n, int(en * SR) + xf) - i0
@@ -1019,7 +1109,11 @@ def make_audio() -> Path:
             f = min(xf, len(seg))
             seg[:f] *= np.linspace(0, 1, f)
         m[i0:i0 + len(seg)] += seg
-    m[: int(1.5 * SR)] *= np.linspace(0, 1, int(1.5 * SR))   # fade in
+    if plan is not None:                                      # настоящая музыка (стерео) по главам — music_plan.json
+        m = real_music(plan, bounds, total, n, SR)
+    else:
+        m = m[:, None]
+    m[: int(1.5 * SR)] *= np.linspace(0, 1, int(1.5 * SR))[:, None]   # fade in
     # уровень музыки: на ~20 дБ ниже голоса в речи, в паузах чуть громче (ducking)
     hop = 441
     c = np.cumsum(np.concatenate([[0.0], v ** 2]))
@@ -1036,24 +1130,25 @@ def make_audio() -> Path:
     speech = talk > 0.5
     v_rms = np.sqrt(np.mean(v[speech] ** 2)) if speech.any() else 0.1
     m_rms = np.sqrt(np.mean(m ** 2)) + 1e-9
-    base = v_rms / m_rms * 10 ** (-20 / 20)                   # −20 дБ под голосом
-    gain = base * 10 ** ((6 * (1 - sm)) / 20)                # в паузах +6 дБ
-    mix = v + m * gain
+    duck = (plan or {}).get("duck_db", -20)
+    base = v_rms / m_rms * 10 ** (duck / 20)                  # −20 дБ под голосом
+    gain = base * 10 ** (((plan or {}).get("pause_db", 6) * (1 - sm)) / 20)   # в паузах +6 дБ
+    mix = v[:, None] + m * gain[:, None]
     # звуковые акценты: «вжух» на заставках глав
     for i, s in enumerate(data["shots"]):
         if s["visual"] == "card":
             x = audio.sfx("whoosh")
             j = max(0, int((timing["lines"][i]["shot_start"] - 0.25) * SR))
-            mix[j:j + len(x)] += x[: n - j] * 0.28
+            mix[j:j + len(x)] += x[: n - j, None] * 0.28
     fo = int(2.0 * SR)
-    mix[-fo:] *= np.linspace(1, 0, fo)
+    mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
     peak = np.max(np.abs(mix))
     if peak > 0.98:
         mix = np.tanh(mix / peak * 1.2) / np.tanh(1.2) * 0.97
     wav = BUILD / "mix_raw.wav"
     import wave
     with wave.open(str(wav), "wb") as w:
-        w.setnchannels(1)
+        w.setnchannels(mix.shape[1])
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes((np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes())
@@ -1076,7 +1171,7 @@ def _chunk(job):
     cv2.setNumThreads(1)
     r = Renderer()
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
-           "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
+           "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", os.environ.get("RENDER_CRF", "19"), "-pix_fmt", "yuv420p",
            "-profile:v", "high", "-g", str(FPS * 2), "-threads", "2", job["out"]]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     for f in range(job["f0"], job["f1"]):
