@@ -1,0 +1,15 @@
+{
+ "note": "Фоновая музыка по главам: настоящие записи из Public Domain (оркестры ВВС и Морской пехоты США, Musopen, Laurens Goedhart). Читается render.py (real_music).",
+ "duck_db": -19,
+ "pause_db": 7,
+ "sections": {
+  "hook": {"files": [["assets/music/mercury_the_winged_messenger_concert_band_united_s.ogg", 0.0]]},
+  "speed": {"files": [["assets/music/danube_usmb.ogg", 60.0]]},
+  "stop": {"files": [["assets/music/mountain_king_musopen.ogg", 0.0]]},
+  "oceans": {"files": [["assets/music/clair_de_lune_goedhart.mp3", 0.0]]},
+  "day": {"files": [["assets/music/morning_musopen.ogg", 0.0]]},
+  "shield": {"files": [["assets/music/holst_the_planets_op_32_5_saturn_the_bringer_of_ol.mp3", 105.0]]},
+  "brake": {"files": [["assets/music/vivaldi_winter_mvt_1_allegro_non_molto_the_usaf_co.mp3", 0.0]]},
+  "end": {"files": [["assets/music/mercury_the_winged_messenger_concert_band_united_s.ogg", 95.0]]}
+ }
+}
