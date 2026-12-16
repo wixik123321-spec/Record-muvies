@@ -35,7 +35,7 @@ PICKS = {
     "night_lights": "GSFC_20171208_Archive_e001591",    # ночная Земля, Black Marble
     "antarctica": "GSFC_20171208_Archive_e000911",      # Антарктида
     "sea_ice": "GSFC_20171208_Archive_e001605",         # морской лёд
-    "pluto": "PIA20202",                                # азотные льды Плутона, «Новые горизонты»
+    "pluto": "PIA19952",                                # Плутон в усиленных цветах, «Новые горизонты»
     "forest": "iss074e0492148",                         # река среди лесов, МКС
     "enceladus": "PIA14599",                            # гейзеры Энцелада, «Кассини»
     "iceland": "cloud-free-view-of-iceland_17168825861_o",  # Исландия из космоса

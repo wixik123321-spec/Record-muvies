@@ -9,9 +9,8 @@ TITLES = [
 ]
 
 TAGS = ["что если солнце погаснет", "солнце погасло", "что будет если солнце погаснет", "если солнце исчезнет",
-        "земля без солнца", "жизнь без солнца", "свет от солнца 8 минут", "планета сирота", "планеты бродяги",
-        "гидротермальные источники", "хемосинтез", "красный гигант", "белый карлик", "будущее солнца", "что если",
-        "космос", "научпоп", "наука"]
+        "земля без солнца", "жизнь без солнца", "свет от солнца 8 минут", "планета сирота",
+        "гидротермальные источники", "красный гигант", "будущее солнца", "что если", "космос", "научпоп", "наука"]
 
 HASHTAGS = "#ЧтоЕсли #Солнце #Космос"
 
@@ -45,9 +44,10 @@ DESC_INTRO = (
     "Смотри также на канале: «Что если Земля перестанет вращаться?» — день длиной в год и ветер быстрее звука; "
     "«Что если исчезнет Луна?» — как Луна тормозит Землю.")
 
-SOURCES_LINE = ("NASA · NOAA · WHOI · LIGO · Nature Plants (2023) · Annals of the Entomological Society of America "
-                "(2018) · Ohio State University · Popular Science · ScienceAlert · Live Science · Space.com · Sky at "
-                "Night · EarthSky · Orkustofnun (Исландия) · Wikipedia. Полный список ссылок — в закреплённом комментарии.")
+SOURCES_LINE = ("NASA · NOAA · WHOI · Nature Plants (2023) · University of Missouri (Annals of the Entomological "
+                "Society of America, 2018) · Ohio State University · Johns Hopkins University · Popular Science · "
+                "ScienceAlert · Live Science · Space.com · Sky at Night · Scientific American · Orkustofnun (Исландия) · "
+                "Wikipedia. Полный список ссылок — в закреплённом комментарии.")
 
 PHOTO_LINE = ("Фото: NASA и NOAA (Public Domain) — список в закреплённом комментарии. Музыка: записи оркестров армии, "
               "ВВС и Морской пехоты США, Musopen и Л. Гудхарта (Public Domain). Кот Шрёди нарисован специально для "
