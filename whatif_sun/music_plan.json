@@ -1,0 +1,15 @@
+{
+ "note": "Фоновая музыка по главам: настоящие записи из Public Domain (оркестры армии, ВВС и Морской пехоты США, Musopen, Laurens Goedhart). Читается render.py (real_music).",
+ "duck_db": -19,
+ "pause_db": 7,
+ "sections": {
+  "hook": {"files": [["assets/music/mercury_the_winged_messenger_concert_band_united_s.ogg", 0.0]]},
+  "eight": {"files": [["assets/music/mountain_king_musopen.ogg", 0.0]]},
+  "dark": {"files": [["assets/music/clair_de_lune_goedhart.mp3", 0.0]]},
+  "cold": {"files": [["assets/music/vivaldi_winter_mvt_1_allegro_non_molto_the_usaf_co.mp3", 0.0]]},
+  "life": {"files": [["assets/music/p_i_tchaikovsky_s_waltz_of_the_flowers_performed_b.ogg", 68.0]]},
+  "survive": {"files": [["assets/music/danube_usmb.ogg", 60.0]]},
+  "real": {"files": [["assets/music/holst_the_planets_op_32_5_saturn_the_bringer_of_ol.mp3", 0.0]]},
+  "end": {"files": [["assets/music/morning_musopen.ogg", 0.0]]}
+ }
+}
