@@ -95,7 +95,7 @@ NASA · NOAA · WHOI · Nature Plants (2023) · University of Missouri (Annals o
 • NASA — Public domain — https://images.nasa.gov/details/GSFC_20171208_Archive_e001465
 • NASA — Public domain — https://images.nasa.gov/details/GSFC_20171208_Archive_e000675
 • NASA — Public domain — https://images.nasa.gov/details/iss073e0988954
-• NOAA Okeanos Explorer Program, Galapagos Rift Expedition 201 — Public domain — https://commons.wikimedia.org/wiki/File:Riftia_tube_worm_colony_Galapagos_2011.jpg
+• NOAA Okeanos Explorer, Galapagos Rift Expedition 2011 — Public domain — https://commons.wikimedia.org/wiki/File:Riftia_tube_worm_colony_Galapagos_2011.jpg
 • NASA — Public domain — https://images.nasa.gov/details/GSFC_20171208_Archive_e002035
 • NASA/Bill Ingalls — Public domain — https://images.nasa.gov/details/NHQ202608120205
 • NASA/Bill Ingalls — Public domain — https://images.nasa.gov/details/NHQ201808120017
