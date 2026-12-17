@@ -1,0 +1,39 @@
+{
+ "band_y": 560,
+ "title_y": 170,
+ "title_size": 78,
+ "title": [
+  [
+   [
+    "ПОЛЕТЕЛИ НА ",
+    false
+   ],
+   [
+    "8 ДНЕЙ",
+    true
+   ]
+  ],
+  [
+   [
+    "ВЕРНУЛИСЬ ЧЕРЕЗ ",
+    false
+   ],
+   [
+    "9 МЕСЯЦЕВ",
+    true
+   ]
+  ]
+ ],
+ "cap_y": 1500,
+ "cap_size": 108,
+ "credit": "Кадры: NASA",
+ "music": {
+  "file": "/home/user/Record-muvies/whatif_sun/assets/music/morning_musopen.ogg",
+  "from": 10.6,
+  "level_db": -20,
+  "under_voice_db": -12,
+  "free_db": -5,
+  "fade_in": 0.25,
+  "fade_out": 1.4
+ }
+}
