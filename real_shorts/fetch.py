@@ -1,4 +1,5 @@
 """python3 fetch.py PROJECT — вырезает нужные секунды из видео NASA (поиск по HTTP, без скачивания целиком) → src/cNN.mp4.
+Источник в clips.json: ["nasa_id", "orig"] или {"file": "/путь/к/локальному/видео"}.
 Исходники больше Full HD (4K) уменьшаются до ширины 1920."""
 import json, subprocess, sys, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -23,8 +24,9 @@ def main(proj):
         meta = out.with_suffix(".key")
         if out.exists() and meta.exists() and meta.read_text() == key:
             return i, "cached"
-        nid, v = cfg["sources"][c["src"]]
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-user_agent", UA, "-ss", str(c["t"]), "-i", url(nid, v),
+        s = cfg["sources"][c["src"]]
+        inp = ["-i", s["file"]] if isinstance(s, dict) else ["-user_agent", UA, "-i", url(*s)]
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(c["t"]), *inp,
                             "-t", f"{dur:.2f}", "-an", "-vf", "fps=30,scale='min(1920,iw)':-2:flags=lanczos", "-c:v", "libx264", "-crf", "14", "-preset", "fast",
                             str(out)], capture_output=True, text=True, timeout=900)
         if r.returncode:

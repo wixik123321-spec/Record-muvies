@@ -31,13 +31,19 @@ def build_base(proj, cfg, st):
     for i, c in enumerate(cl):
         f0, f1 = round(c["at"] * FPS), round(ends[i] * FPS)
         out = proj / "build" / f"seg{i:02d}.mp4"
-        ww = int(st.get("work_w", 1280)); wh = ww * 9 // 16   # рабочий размер кадра (1920 — для 4K/HD-исходников)
-        cw, ch = wh * 4 / 3 / c["z"], wh / c["z"]
+        if "src_wh" in st:   # нестандартный исходник (например, вертикальный 1080x1920)
+            ww, wh = map(int, st["src_wh"])
+        else:
+            ww = int(st.get("work_w", 1280)); wh = ww * 9 // 16   # рабочий размер кадра (1920 — для 4K/HD-исходников)
+        if ww * 3 >= wh * 4:
+            cw, ch = wh * 4 / 3 / c["z"], wh / c["z"]
+        else:
+            cw, ch = ww / c["z"], ww * 3 / 4 / c["z"]
         x0 = min(max(c["cx"] * ww - cw / 2, 0), ww - cw); y0 = min(max(c["cy"] * wh - ch / 2, 0), wh - ch)
         fc = (f"[0:v]scale={ww}:{wh}:flags=lanczos,setsar=1,split[a][b];"
               f"[a]crop={cw:.0f}:{ch:.0f}:{x0:.0f}:{y0:.0f},scale=1080:{bh}:flags=lanczos,"
               f"eq=contrast=1.04:saturation=1.08,unsharp=5:5:0.5[fg];"
-              f"[b]scale=3414:1920,crop=1080:1920,gblur=sigma=38,eq=brightness=-0.16:saturation=1.15[bg];"
+              f"[b]scale={max(1080, round(1920 * ww / wh))}:{max(1920, round(1080 * wh / ww))},crop=1080:1920,gblur=sigma=38,eq=brightness=-0.16:saturation=1.15[bg];"
               f"[bg][fg]overlay=0:{by},format=yuv420p")
         key = out.with_suffix(".key"); kv = f"{fc}|{f1 - f0}|{(proj / 'src' / f'c{i:02d}.key').read_text()}"
         if not (out.exists() and key.exists() and key.read_text() == kv):
