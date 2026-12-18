@@ -1,4 +1,5 @@
-"""python3 fetch.py PROJECT — вырезает нужные секунды из видео NASA (поиск по HTTP, без скачивания целиком) → src/cNN.mp4."""
+"""python3 fetch.py PROJECT — вырезает нужные секунды из видео NASA (поиск по HTTP, без скачивания целиком) → src/cNN.mp4.
+Исходники больше Full HD (4K) уменьшаются до ширины 1920."""
 import json, subprocess, sys, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -24,7 +25,7 @@ def main(proj):
             return i, "cached"
         nid, v = cfg["sources"][c["src"]]
         r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-user_agent", UA, "-ss", str(c["t"]), "-i", url(nid, v),
-                            "-t", f"{dur:.2f}", "-an", "-vf", "fps=30", "-c:v", "libx264", "-crf", "14", "-preset", "fast",
+                            "-t", f"{dur:.2f}", "-an", "-vf", "fps=30,scale='min(1920,iw)':-2:flags=lanczos", "-c:v", "libx264", "-crf", "14", "-preset", "fast",
                             str(out)], capture_output=True, text=True, timeout=900)
         if r.returncode:
             return i, "ERR " + r.stderr[-300:]

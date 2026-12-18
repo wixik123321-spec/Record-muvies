@@ -2,3 +2,4 @@ build/
 src/
 *.mp4
 *.wav
+.qwen_python

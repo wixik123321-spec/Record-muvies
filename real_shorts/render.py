@@ -31,9 +31,10 @@ def build_base(proj, cfg, st):
     for i, c in enumerate(cl):
         f0, f1 = round(c["at"] * FPS), round(ends[i] * FPS)
         out = proj / "build" / f"seg{i:02d}.mp4"
-        cw, ch = 960 / c["z"], 720 / c["z"]
-        x0 = min(max(c["cx"] * 1280 - cw / 2, 0), 1280 - cw); y0 = min(max(c["cy"] * 720 - ch / 2, 0), 720 - ch)
-        fc = (f"[0:v]scale=1280:720:flags=lanczos,setsar=1,split[a][b];"
+        ww = int(st.get("work_w", 1280)); wh = ww * 9 // 16   # рабочий размер кадра (1920 — для 4K/HD-исходников)
+        cw, ch = wh * 4 / 3 / c["z"], wh / c["z"]
+        x0 = min(max(c["cx"] * ww - cw / 2, 0), ww - cw); y0 = min(max(c["cy"] * wh - ch / 2, 0), wh - ch)
+        fc = (f"[0:v]scale={ww}:{wh}:flags=lanczos,setsar=1,split[a][b];"
               f"[a]crop={cw:.0f}:{ch:.0f}:{x0:.0f}:{y0:.0f},scale=1080:{bh}:flags=lanczos,"
               f"eq=contrast=1.04:saturation=1.08,unsharp=5:5:0.5[fg];"
               f"[b]scale=3414:1920,crop=1080:1920,gblur=sigma=38,eq=brightness=-0.16:saturation=1.15[bg];"
