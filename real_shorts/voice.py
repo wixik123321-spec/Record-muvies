@@ -102,22 +102,21 @@ def align_words(words_txt, x, sr):
     return out
 
 
-def qwen_main(proj, cfg, build):
-    """Весь текст одним вызовом Qwen3-TTS (единый голос), затем тайминги слов Whisper и паузы по предложениям."""
-    parsed = [parse(s) for s in cfg["sentences"]]
-    full = " ".join(t for t, _ in parsed)
-    job = {"text": full, "instruct": cfg["instruct"], "seed": int(cfg.get("seed", 7)), "out": str((build / "qwen_raw.wav").resolve())}
+def qwen_take(cfg, build, name, text, seed):
+    """Один вызов Qwen3-TTS (кэш по тексту/описанию/сиду) → обработка как у основного дубля: темп, 44.1 кГц, паузы, полировка."""
+    wav = build / f"{name}.wav"
+    job = {"text": text, "instruct": cfg["instruct"], "seed": int(seed), "out": str(wav.resolve())}
     key = hashlib.sha1(json.dumps(job, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
-    meta = build / "qwen_raw.key"
-    if not (build / "qwen_raw.wav").exists() or not meta.exists() or meta.read_text() != key:
-        (build / "qwen_job.json").write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
+    meta = build / f"{name}.key"
+    if not wav.exists() or not meta.exists() or meta.read_text() != key:
+        (build / f"{name}_job.json").write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
         py = os.environ.get("QWEN_PY") or QWEN_PY.read_text().strip()
-        subprocess.run([py, "-I", str(Path(__file__).resolve().parent / "qwen_gen.py"), str(build / "qwen_job.json")], check=True)
+        subprocess.run([py, "-I", str(Path(__file__).resolve().parent / "qwen_gen.py"), str(build / f"{name}_job.json")], check=True)
         meta.write_text(key)
-    x, sr = _read_wav(build / "qwen_raw.wav")
+    x, sr = _read_wav(wav)
     tempo = float(cfg.get("tempo", 1.0))
     if abs(tempo - 1) > 1e-3:
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(build / "qwen_raw.wav"), "-af", f"atempo={tempo}",
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(wav), "-af", f"atempo={tempo}",
                               "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout
         x = np.frombuffer(raw, np.float32).copy()
     x = _resample(x, sr, SR)
@@ -125,6 +124,16 @@ def qwen_main(proj, cfg, build):
         x = squeeze(x, SR, float(cfg["max_pause"]))
     if cfg.get("polish", True):
         x = polish(x)
+    return x
+
+
+def qwen_main(proj, cfg, build):
+    """Весь текст одним вызовом Qwen3-TTS (единый голос), затем тайминги слов Whisper и паузы по предложениям.
+    Отдельные предложения не переозвучиваются: VoiceDesign каждый раз создаёт голос заново (может выйти даже другой пол),
+    поэтому при ошибке в слове перегенерируется весь текст с другим "seed"."""
+    parsed = [parse(s) for s in cfg["sentences"]]
+    full = " ".join(t for t, _ in parsed)
+    x = qwen_take(cfg, build, "qwen_raw", full, cfg.get("seed", 7))
     words_txt = full.split()
     words = align_words(words_txt, x, SR)
     # границы предложений → режем по самой тихой точке между ними и задаём паузы
@@ -145,11 +154,11 @@ def qwen_main(proj, cfg, build):
     parts, out, t = [np.zeros(int(lead * SR), np.float32)], [], lead
     for i, (text, toks) in enumerate(parsed):
         seg = x[bounds[i]:bounds[i + 1]].copy()
+        shift = t - bounds[i] / SR
+        ws = words[spans[i][0]:spans[i][1]]
         f = min(len(seg) // 4, int(0.015 * SR))
         if f:
             seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
-        shift = t - bounds[i] / SR
-        ws = words[spans[i][0]:spans[i][1]]
         kk = 0
         for tk in toks:
             w = ws[kk:kk + tk["n"]]; kk += tk["n"]
