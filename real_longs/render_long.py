@@ -136,7 +136,8 @@ def stage_plan():
             t = end
         elif it["kind"] == "quote":
             d = it["t1"] - it["t0"]
-            shots.append({"src": it["src"], "t": it["t0"], "start": start, "dur": (t - start) + d + ST["pause_after_quote"], "item": it["id"]})
+            # vt: другой момент фильма для картинки (голос диктора за кадром — синхрон губ не нужен)
+            shots.append({"src": it["src"], "t": it.get("vt", it["t0"]), "start": start, "dur": (t - start) + d + ST["pause_after_quote"], "item": it["id"]})
             qs = t
             quotes.append({"id": it["id"], "src": it["src"], "t": qs, "ss": it["t0"], "dur": d})
             overlays.append({"kind": "quote", "text": it["ru"], "year": ST["years"][it["src"]], "t0": qs, "t1": qs + d + 0.25, "first": k == 0})
@@ -380,7 +381,7 @@ def stage_final():
     open(f"{B}/final_fc.txt", "w").write(";\n".join(fc))
     out = f"{B}/video_1080p_HQ.mp4"
     run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex_script", f"{B}/final_fc.txt", "-map", "[vout]", "-map", "1:a",
-         "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", "3000k", "-bufsize", "6000k", "-profile:v", "high",
+         "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", "2200k", "-bufsize", "4400k", "-profile:v", "high",
          "-pix_fmt", "yuv420p", "-r", "30", "-g", "60", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", out])
     lite = f"{B}/video_1080p_lite.mp4"
     run(["ffmpeg", "-v", "error", "-y", "-i", out, "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-maxrate", "1500k",
