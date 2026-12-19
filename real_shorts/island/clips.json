@@ -1,0 +1,189 @@
+{
+ "sources": {
+  "sos": {
+   "file": "/home/user/Record-muvies/real_shorts/island/src/sos2020.mp4"
+  },
+  "arnold": {
+   "file": "/home/user/Record-muvies/real_shorts/island/src/arnold.mp4"
+  },
+  "p_help": {
+   "file": "/home/user/Record-muvies/real_shorts/island/src/p_help.mp4"
+  },
+  "p_beach": {
+   "file": "/home/user/Record-muvies/real_shorts/island/src/p_beach.mp4"
+  },
+  "p_crew": {
+   "file": "/home/user/Record-muvies/real_shorts/island/src/p_crew.mp4"
+  },
+  "p_speed": {
+   "file": "/home/user/Record-muvies/real_shorts/island/src/p_speed.mp4"
+  },
+  "p_selfie": {
+   "file": "/home/user/Record-muvies/real_shorts/island/src/p_selfie.mp4"
+  }
+ },
+ "end": 61.9,
+ "clips": [
+  {
+   "at": 0.0,
+   "src": "sos",
+   "t": 7.0,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "атолл из иллюминатора"
+  },
+  {
+   "at": 2.54,
+   "src": "sos",
+   "t": 27.6,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "SOS крупно (2020)"
+  },
+  {
+   "at": 4.76,
+   "src": "p_help",
+   "t": 4.0,
+   "cx": 0.44,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "HELP (2024)"
+  },
+  {
+   "at": 6.768,
+   "src": "sos",
+   "t": 0.0,
+   "cx": 0.55,
+   "cy": 0.5,
+   "z": 1.0,
+   "speed": 0.8,
+   "note": "океан из самолёта"
+  },
+  {
+   "at": 14.905,
+   "src": "sos",
+   "t": 10.0,
+   "cx": 0.55,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "остров Пикелот"
+  },
+  {
+   "at": 18.173,
+   "src": "sos",
+   "t": 19.4,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "SOS на пляже"
+  },
+  {
+   "at": 21.878,
+   "src": "sos",
+   "t": 14.2,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "над островом"
+  },
+  {
+   "at": 25.698,
+   "src": "sos",
+   "t": 42.0,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "сброс груза с HC-130"
+  },
+  {
+   "at": 29.229,
+   "src": "sos",
+   "t": 48.3,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "остров, 4 года спустя"
+  },
+  {
+   "at": 31.831,
+   "src": "p_beach",
+   "t": 0.0,
+   "cx": 0.45,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "пляж, лодка рыбаков (2024)"
+  },
+  {
+   "at": 37.331,
+   "src": "p_help",
+   "t": 0.0,
+   "cx": 0.44,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "HELP из листьев"
+  },
+  {
+   "at": 41.542,
+   "src": "arnold",
+   "t": 38.755,
+   "cx": 0.5,
+   "cy": 0.42,
+   "z": 1.12,
+   "note": "пилот Кит Арнольд"
+  },
+  {
+   "at": 50.547,
+   "src": "p_crew",
+   "t": 0.0,
+   "cx": 0.6,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "катер идёт к острову"
+  },
+  {
+   "at": 53.064,
+   "src": "p_speed",
+   "t": 0.0,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "спасённые в лодке"
+  },
+  {
+   "at": 56.264,
+   "src": "p_selfie",
+   "t": 0.0,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "селфи со спасёнными"
+  },
+  {
+   "at": 59.188,
+   "src": "sos",
+   "t": 29.0,
+   "cx": 0.5,
+   "cy": 0.5,
+   "z": 1.0,
+   "note": "надпись на песке"
+  }
+ ],
+ "pills": [
+  {
+   "s": 6.768,
+   "e": 29.179,
+   "text": "2020",
+   "right": true,
+   "size": 46
+  },
+  {
+   "s": 29.229,
+   "e": 41.492000000000004,
+   "text": "2024",
+   "right": true,
+   "size": 46
+  }
+ ]
+}
