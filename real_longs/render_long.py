@@ -140,7 +140,7 @@ def stage_plan():
             shots.append({"src": it["src"], "t": it.get("vt", it["t0"]), "start": start, "dur": (t - start) + d + ST["pause_after_quote"], "item": it["id"]})
             qs = t
             quotes.append({"id": it["id"], "src": it["src"], "t": qs, "ss": it["t0"], "dur": d})
-            overlays.append({"kind": "quote", "text": it["ru"], "year": ST["years"][it["src"]], "t0": qs, "t1": qs + d + 0.25, "first": k == 0})
+            overlays.append({"kind": "quote", "text": it["ru"], "year": ST.get("years", {}).get(it["src"]), "label": it.get("label"), "t0": qs, "t1": qs + d + 0.25, "first": k == 0})
             t = qs + d + ST["pause_after_quote"]
         elif it["kind"] == "gap":
             n = len(it["shots"]); d = it["dur"]
@@ -237,7 +237,7 @@ def ov_quote(o, path):
     d.rounded_rectangle([W / 2 - bw / 2, y0, W / 2 + bw / 2, y0 + bh], 18, fill=(10, 10, 12, 175))
     for i, l in enumerate(lines):
         d.text((W / 2, y0 + 17 + i * lh + lh / 2), l, font=f, fill=(255, 255, 255, 255), anchor="mm")
-    lab = f"учебный фильм, {o['year']}" if o.get("first") else f"оригинальный звук · {o['year']}"
+    lab = o.get("label") or (f"учебный фильм, {o['year']}" if o.get("first") else f"оригинальный звук · {o['year']}")
     fl = font("Inter-Bold.otf", 26); lw = text_w(d, lab.upper(), fl) + 36
     d.rounded_rectangle([270, 34, 270 + lw, 82], 24, fill=(242, 196, 64, 235))
     d.text((270 + lw / 2, 58), lab.upper(), font=fl, fill=(25, 20, 10, 255), anchor="mm")
@@ -249,18 +249,22 @@ def ov_chapter(o, path):
     im.paste(Image.new("RGBA", (W, 380), (8, 8, 10, 255)), (0, H - 380), grad.resize((W, 380)))
     d = ImageDraw.Draw(im); x = 120
     if ch["n"] <= 9:
-        fl = font("Inter-Bold.otf", 30); lab = f"ГЛАВА {ch['n']}"; lw = text_w(d, lab, fl) + 34
+        fl = font("Inter-Bold.otf", 30); lab = f"{ST.get('chapter_word', 'ГЛАВА')} {ch['n']}"; lw = text_w(d, lab, fl) + 34
         d.rounded_rectangle([x, H - 300, x + lw, H - 254], 23, fill=(242, 196, 64, 240))
         d.text((x + lw / 2, H - 277), lab, font=fl, fill=(25, 20, 10, 255), anchor="mm")
     ft = font("InterDisplay-Black.otf", 84)
     d.text((x - 3, H - 160), ch["title"], font=ft, fill=(0, 0, 0, 120), anchor="ls")
     d.text((x, H - 164), ch["title"], font=ft, fill=(255, 255, 255, 255), anchor="ls")
+    if "sub" in ch:
+        fs = ImageFont.truetype(SERIF_I, 38)
+        d.text((x + 2, H - 96), ch["sub"], font=fs, fill=(235, 228, 210, 255), anchor="ls")
     if "film" in ch:
         fs = ImageFont.truetype(SERIF_I, 36)
         d.text((x + 2, H - 96), f"«{ch['film_ru']}» · {ch['film']}, {ch['year']}", font=fs, fill=(235, 228, 210, 255), anchor="ls")
     im.save(path)
 
 def ov_title(o, path):
+    if "title_ov" in ST: return ov_title_cfg(ST["title_ov"], path)
     im = Image.new("RGBA", (W, H), (0, 0, 0, 120)); d = ImageDraw.Draw(im)
     f1 = font("Inter-Bold.otf", 34); f2 = font("InterDisplay-Black.otf", 150); f3 = ImageFont.truetype(SERIF_I, 44)
     d.text((W / 2, 360), "ЧТО ЕСЛИ ЛАБ ПРЕДСТАВЛЯЕТ", font=f1, fill=(242, 196, 64, 255), anchor="mm")
@@ -270,7 +274,28 @@ def ov_title(o, path):
     d.text((W / 2, 800), "по настоящим учебным фильмам 1947–1957", font=f3, fill=(235, 228, 210, 255), anchor="mm")
     im.save(path)
 
+def ov_title_cfg(c, path):
+    """Заставка из style.json: {"kicker": "...", "lines": ["...", "..."], "sub": "..."}."""
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 120)); d = ImageDraw.Draw(im)
+    f1 = font("Inter-Bold.otf", 34); f3 = ImageFont.truetype(SERIF_I, 44)
+    size = 150
+    while size > 70 and max(text_w(d, l, font("InterDisplay-Black.otf", size)) for l in c["lines"]) > W - 160: size -= 6
+    f2 = font("InterDisplay-Black.otf", size); lh = int(size * 1.0); y0 = 540 - lh * (len(c["lines"]) - 1) / 2
+    d.text((W / 2, y0 - lh / 2 - 90), c.get("kicker", ""), font=f1, fill=(242, 196, 64, 255), anchor="mm")
+    for i, l in enumerate(c["lines"]):
+        col = (242, 196, 64, 255) if i in c.get("hl", []) else (255, 255, 255, 255)
+        for dy, cc in ((6, (0, 0, 0, 150)), (0, col)):
+            d.text((W / 2 + dy, y0 + i * lh + dy), l, font=f2, fill=cc, anchor="mm")
+    if c.get("sub"):
+        d.text((W / 2, y0 + (len(c["lines"]) - 1) * lh + lh / 2 + 70), c["sub"], font=f3, fill=(235, 228, 210, 255), anchor="mm")
+    im.save(path)
+
 def ov_endscreen(o, path):
+    if "end_ov" in ST:
+        c = ST["end_ov"]; im = Image.new("RGBA", (W, H), (6, 6, 8, 165)); d = ImageDraw.Draw(im)
+        d.text((W / 2, 150), c["h"], font=font("InterDisplay-Black.otf", 88), fill=(255, 255, 255, 255), anchor="mm")
+        d.text((W / 2, 245), c["sub"], font=font("Inter-Medium.otf", 40), fill=(242, 196, 64, 255), anchor="mm")
+        return im.save(path)
     im = Image.new("RGBA", (W, H), (6, 6, 8, 165)); d = ImageDraw.Draw(im)
     d.text((W / 2, 150), "Спасибо за просмотр!", font=font("InterDisplay-Black.otf", 88), fill=(255, 255, 255, 255), anchor="mm")
     d.text((W / 2, 245), "Какой совет из 50-х понравился вам? Пишите в комментариях", font=font("Inter-Medium.otf", 40),
@@ -287,8 +312,16 @@ VF = ("fps=30,hqdn3d=1.5:1.2:4:3,split[a][b];"
       "[a]scale=1440:1080:flags=lanczos,unsharp=5:5:0.45:5:5:0,setsar=1[fg];"
       "[b]scale=480:360,crop=480:270,boxblur=10:2,scale=1920:1080:flags=bicubic,eq=brightness=-0.10:saturation=0.75,setsar=1[bg];"
       "[bg][fg]overlay=240:0,format=yuv420p")
+def vf_for(src):
+    """Фильтр кадра: 4:3 (по умолчанию 1440 px по центру на размытом фоне) или широкий источник (fgw >= 1920)."""
+    fgw = ST.get("fgw", {}).get(src, 1440)
+    if fgw >= 1920:
+        return "fps=30,hqdn3d=1.2:1:3:2,scale=1920:1080:flags=lanczos,unsharp=5:5:0.35:5:5:0,setsar=1,format=yuv420p"
+    if fgw == 1440: return VF
+    x = (1920 - fgw) // 2
+    return VF.replace("scale=1440:1080", f"scale={fgw}:1080").replace("overlay=240:0", f"overlay={x}:0")
 def clip_path(s):
-    k = hashlib.sha1(f"{s['src']}|{s['t']:.3f}|{s['nf']}|{VF}".encode()).hexdigest()[:12]
+    k = hashlib.sha1(f"{s['src']}|{s['t']:.3f}|{s['nf']}|{vf_for(s['src'])}".encode()).hexdigest()[:12]
     return f"{B}/clips/{k}.mp4"
 def stage_clips():
     plan = json.load(open(f"{B}/plan.json", encoding="utf-8"))
@@ -298,7 +331,7 @@ def stage_clips():
         if os.path.exists(out): return
         nf = s["nf"]
         run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s['t']:.3f}", "-i", f"{FILMS}/{s['src']}.mp4", "-t", f"{s['dur'] + 0.5:.3f}",
-             "-an", "-filter_complex", f"[0:v]{VF}", "-frames:v", str(nf), "-c:v", "libx264", "-preset", "veryfast", "-crf", "15",
+             "-an", "-filter_complex", f"[0:v]{vf_for(s['src'])}", "-frames:v", str(nf), "-c:v", "libx264", "-preset", "veryfast", "-crf", "15",
              "-threads", "2", out + ".tmp.mp4"]); os.replace(out + ".tmp.mp4", out)
     with ThreadPoolExecutor(2) as ex: list(ex.map(one, plan["shots"]))
     # кадры по числу кадров: накопленная ошибка округления компенсируется
