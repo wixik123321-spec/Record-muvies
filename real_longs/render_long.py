@@ -25,10 +25,18 @@ SERIF_I = "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf"
 for d in ("align", "clips", "ov", "aud"): os.makedirs(f"{B}/{d}", exist_ok=True)
 
 def run(cmd, **kw): return subprocess.run(cmd, check=True, **kw)
+UA = "WhatIfLabBot/1.0 (educational video research)"
+def film(src):
+    """Путь к источнику: файл FILMS/src.mp4 или прямая ссылка из style.json (src_url) — тогда ffmpeg читает по HTTP с поиском."""
+    return ST.get("src_url", {}).get(src) or f"{FILMS}/{src}.mp4"
+def inp(src):
+    f = film(src)
+    return (["-user_agent", UA] if f.startswith("http") else []) + ["-i", f]
 def dur_of(f): return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f],
                                            capture_output=True, text=True).stdout)
 def load(f, sr=SR, ch=1, ss=None, t=None, af=None):
-    cmd = ["ffmpeg", "-v", "error"] + (["-ss", str(ss)] if ss is not None else []) + ["-i", f] + (["-t", str(t)] if t else [])
+    cmd = ["ffmpeg", "-v", "error"] + (["-ss", str(ss)] if ss is not None else []) + \
+          (["-user_agent", "WhatIfLabBot/1.0 (educational video research)"] if f.startswith("http") else []) + ["-i", f] + (["-t", str(t)] if t else [])
     cmd += (["-af", af] if af else []) + ["-ac", str(ch), "-ar", str(sr), "-f", "f32le", "-"]
     x = np.frombuffer(run(cmd, capture_output=True).stdout, np.float32)
     return x.reshape(-1, ch) if ch > 1 else x
@@ -93,7 +101,7 @@ def trim_bounds(wav):
 def stage_plan():
     films_dur = {}
     def fdur(src):
-        if src not in films_dur: films_dur[src] = dur_of(f"{FILMS}/{src}.mp4")
+        if src not in films_dur: films_dur[src] = dur_of(film(src))
         return films_dur[src]
     items = S["items"]; t = 0.0; item_t = {}; shots = []; voice = []; quotes = []; overlays = []; chapters = []; subs = []
     for k, it in enumerate(items):
@@ -314,6 +322,9 @@ VF = ("fps=30,hqdn3d=1.5:1.2:4:3,split[a][b];"
       "[bg][fg]overlay=240:0,format=yuv420p")
 def vf_for(src):
     """Фильтр кадра: 4:3 (по умолчанию 1440 px по центру на размытом фоне) или широкий источник (fgw >= 1920)."""
+    pre = ST.get("pre", {}).get(src, "")
+    return pre + vf_base(src)
+def vf_base(src):
     fgw = ST.get("fgw", {}).get(src, 1440)
     if fgw >= 1920:
         return "fps=30,hqdn3d=1.2:1:3:2,scale=1920:1080:flags=lanczos,unsharp=5:5:0.35:5:5:0,setsar=1,format=yuv420p"
@@ -330,7 +341,7 @@ def stage_clips():
         out = clip_path(s)
         if os.path.exists(out): return
         nf = s["nf"]
-        run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s['t']:.3f}", "-i", f"{FILMS}/{s['src']}.mp4", "-t", f"{s['dur'] + 0.5:.3f}",
+        run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s['t']:.3f}", *inp(s['src']), "-t", f"{s['dur'] + 0.5:.3f}",
              "-an", "-filter_complex", f"[0:v]{vf_for(s['src'])}", "-frames:v", str(nf), "-c:v", "libx264", "-preset", "veryfast", "-crf", "15",
              "-threads", "2", out + ".tmp.mp4"]); os.replace(out + ".tmp.mp4", out)
     with ThreadPoolExecutor(2) as ex: list(ex.map(one, plan["shots"]))
@@ -357,7 +368,7 @@ def stage_audio():
         fade = int(0.02 * SR); x[:fade] *= np.linspace(0, 1, fade); x[-fade:] *= np.linspace(1, 0, fade)
         place(vo, x, int(v["t"] * SR), act, 1)
     for q in plan["quotes"]:
-        x = load(f"{FILMS}/{q['src']}.mp4", SR, ss=q["ss"] - 0.05, t=q["dur"] + 0.1,
+        x = load(ST.get("audio_src", {}).get(q["src"]) or film(q["src"]), SR, ss=q["ss"] - 0.05, t=q["dur"] + 0.1,
                  af="highpass=f=90,lowpass=f=8000,afftdn=nf=-30")
         x = x * 10 ** ((ST["quote_lufs"] - lufs(x)) / 20)
         fade = int(0.06 * SR); x[:fade] *= np.linspace(0, 1, fade); x[-fade:] *= np.linspace(1, 0, fade)
@@ -425,7 +436,7 @@ def stage_sheet():
     """Первый кадр каждого кадра плана с подписью — проверить, что выбраны нужные моменты."""
     plan = json.load(open(f"{B}/plan.json", encoding="utf-8")); th = []
     for s in plan["shots"]:
-        raw = run(["ffmpeg", "-v", "error", "-ss", f"{s['t'] + min(0.4, s['dur'] / 2):.2f}", "-i", f"{FILMS}/{s['src']}.mp4", "-frames:v", "1",
+        raw = run(["ffmpeg", "-v", "error", "-ss", f"{s['t'] + min(0.4, s['dur'] / 2):.2f}", *inp(s['src']), "-frames:v", "1",
                    "-vf", "scale=240:180", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
         im = Image.frombytes("RGB", (240, 180), raw); d = ImageDraw.Draw(im)
         d.rectangle([0, 0, 240, 22], fill=(0, 0, 0)); d.text((3, 3), f"{s['item']} {s['src'][:8]}@{s['t']:.0f} {s['dur']:.1f}s",
