@@ -128,7 +128,7 @@ def stage_plan():
             end = ve + pause
             for j, (src, st0, *rest) in enumerate(it["shots"]):
                 c0 = cuts[j]; c1 = cuts[j + 1] if j + 1 < len(cuts) else end
-                shots.append({"src": src, "t": st0, "start": c0, "dur": c1 - c0, "item": it["id"]})
+                shots.append({"src": src, "t": st0, "start": c0, "dur": c1 - c0, "item": it["id"], **({"sp": rest[0]} if rest else {})})
             # субтитры: предложения → куски ≤ 84 символов
             plain = re.sub(r"\s*\|\s*", " ", it["text"]).strip()
             for sent in re.findall(r"[^.!?…]+[.!?…]*[»]?", plain):
@@ -162,13 +162,13 @@ def stage_plan():
     for s in shots:
         s["dur"] = round(s["dur"], 3); s["start"] = round(s["start"], 3)
         lim = fdur(s["src"]) - 0.2
-        if s["t"] + s["dur"] > lim:
+        if s["t"] + s["dur"] * s.get("sp", 1) > lim:
             print("WARN shot past film end, shifting", s); s["t"] = max(0, lim - s["dur"])
         if s["dur"] < 0.9 and not s["item"].startswith("q"): print("WARN short shot", s["item"], s["src"], s["t"], round(s["dur"], 2))
     # склейка: следующий кадр того же фильма, продолжающий предыдущий — объединяем в один
     merged = []
     for s in shots:
-        if merged and merged[-1]["src"] == s["src"] and abs(merged[-1]["t"] + merged[-1]["dur"] - s["t"]) < 0.05:
+        if merged and merged[-1]["src"] == s["src"] and "sp" not in s and "sp" not in merged[-1] and abs(merged[-1]["t"] + merged[-1]["dur"] - s["t"]) < 0.05:
             merged[-1]["dur"] = round(merged[-1]["dur"] + s["dur"], 3); continue
         merged.append(dict(s))
     # границы в кадрах — без накопления ошибки округления
@@ -220,7 +220,8 @@ def write_srt(subs, path):
     for i, s in enumerate(subs):
         t1 = s["t1"] + 0.25
         if i + 1 < len(subs): t1 = min(t1, subs[i + 1]["t0"] - 0.04)
-        out.append(f"{i + 1}\n{fmt_t(s['t0'])} --> {fmt_t(max(t1, s['t0'] + 0.8))}\n{wrap2(s['text'])}\n")
+        t0 = max(0.0, s["t0"])
+        out.append(f"{i + 1}\n{fmt_t(t0)} --> {fmt_t(max(t1, t0 + 0.8))}\n{wrap2(s['text'])}\n")
     open(path, "w", encoding="utf-8").write("\n".join(out))
 
 # ---------- overlays (PNG) ----------
@@ -332,7 +333,7 @@ def vf_base(src):
     x = (1920 - fgw) // 2
     return VF.replace("scale=1440:1080", f"scale={fgw}:1080").replace("overlay=240:0", f"overlay={x}:0")
 def clip_path(s):
-    k = hashlib.sha1(f"{s['src']}|{s['t']:.3f}|{s['nf']}|{vf_for(s['src'])}".encode()).hexdigest()[:12]
+    k = hashlib.sha1(f"{s['src']}|{s['t']:.3f}|{s['nf']}|{vf_for(s['src'])}{'|sp%s' % s['sp'] if 'sp' in s else ''}".encode()).hexdigest()[:12]
     return f"{B}/clips/{k}.mp4"
 def stage_clips():
     plan = json.load(open(f"{B}/plan.json", encoding="utf-8"))
@@ -341,8 +342,9 @@ def stage_clips():
         out = clip_path(s)
         if os.path.exists(out): return
         nf = s["nf"]
+        sp = s.get("sp", 1)  # sp < 1 — замедление (кадр короче, чем нужно по озвучке)
         run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s['t']:.3f}", *inp(s['src']), "-t", f"{s['dur'] + 0.5:.3f}",
-             "-an", "-filter_complex", f"[0:v]{vf_for(s['src'])}", "-frames:v", str(nf), "-c:v", "libx264", "-preset", "veryfast", "-crf", "15",
+             "-an", "-filter_complex", f"[0:v]{'' if sp == 1 else f'setpts=PTS/{sp},'}{vf_for(s['src'])}", "-frames:v", str(nf), "-c:v", "libx264", "-preset", "veryfast", "-crf", str(ST.get("clip_crf", 15)),
              "-threads", "2", out + ".tmp.mp4"]); os.replace(out + ".tmp.mp4", out)
     with ThreadPoolExecutor(2) as ex: list(ex.map(one, plan["shots"]))
     # кадры по числу кадров: накопленная ошибка округления компенсируется
@@ -425,7 +427,7 @@ def stage_final():
     open(f"{B}/final_fc.txt", "w").write(";\n".join(fc))
     out = f"{B}/video_1080p_HQ.mp4"
     run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex_script", f"{B}/final_fc.txt", "-map", "[vout]", "-map", "1:a",
-         "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", "2200k", "-bufsize", "4400k", "-profile:v", "high",
+         "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-maxrate", ST.get("hq_maxrate", "2200k"), "-bufsize", ST.get("hq_bufsize", "4400k"), "-profile:v", "high",
          "-pix_fmt", "yuv420p", "-r", "30", "-g", "60", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", out])
     lite = f"{B}/video_1080p_lite.mp4"
     run(["ffmpeg", "-v", "error", "-y", "-i", out, "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-maxrate", "1500k",

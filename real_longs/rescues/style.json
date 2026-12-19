@@ -98,5 +98,8 @@
  },
  "audio_src": {
   "hoefle": "https://d34w7g4gy10iej.cloudfront.net/video/2303/DOD_109493894/DOD_109493894.mp4"
- }
+ },
+ "clip_crf": 19,
+ "hq_maxrate": "3500k",
+ "hq_bufsize": "7000k"
 }
