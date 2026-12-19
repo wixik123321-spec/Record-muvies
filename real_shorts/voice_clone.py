@@ -47,7 +47,7 @@ def trim(x, thr=0.006):
     return x[a:z]
 
 
-def build(proj, cfg):
+def build(proj, cfg, vdir="voice"):
     b = proj / "build"
     pause = float(cfg.get("pause", 0.3)); gaps = cfg.get("gaps", {})
     lead = 0.12
@@ -63,10 +63,11 @@ def build(proj, cfg):
             parts.append(np.zeros(int((d + g) * SR), np.float32)); t += d + g
             print(f"{it['id']}: {quotes[-1]['t']:6.2f}–{t - g:6.2f}  [цитата] {it['sub']}")
             continue
-        x, sr = _read_wav(b / "voice" / f"{it['id']}.wav")
+        x, sr = _read_wav(b / vdir / f"{it['id']}.wav")
         x = _resample(x, sr, SR)
         x = trim(squeeze(x, SR, float(cfg.get("max_pause", 0.35))))
-        x = polish(x)
+        if cfg.get("polish", True):
+            x = polish(x)
         spoken, toks = parse(it["text"])
         wt = spoken.split()
         ws = align_words(wt, x, SR)
