@@ -11,7 +11,7 @@ proj = Path(sys.argv[1]); cfg = json.loads((proj / "script.json").read_text(enco
 for it in cfg["items"]:
     if it.get("kind") != "quote":
         continue
-    raw = proj / "build" / "kids" / f"{it['id']}_raw.wav"
+    raw = (proj / it["src"]).with_name(f"{it['id']}_raw.wav")
     x, sr = _read_wav(raw); x = trim(_resample(x, sr, SR), .01)
     x = x / (np.abs(x).max() + 1e-9) * .9
     _write_wav(proj / it["src"], x.astype(np.float32)); it["dur"] = round(len(x) / SR, 3)

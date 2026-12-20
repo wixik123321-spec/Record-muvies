@@ -258,6 +258,24 @@ const CH2 = (() => {
     x.beginPath(); x.moveTo(fx - .1 * R, .0 * R); x.quadraticCurveTo(fx, -.05 * R, fx + .1 * R, .0 * R); stroke(.05 * R);
   }
 
+
+  function beanie(p, R, col, dy, fx) {
+    x.save(); x.translate(fx * .3, dy || 0);
+    const dome = () => { x.beginPath(); x.moveTo(-1.06 * R, -.32 * R); x.bezierCurveTo(-1.12 * R, -1.42 * R, 1.12 * R, -1.42 * R, 1.06 * R, -.32 * R); x.closePath(); };
+    solid(dome, col, true, [-8, -10]);
+    x.save(); dome(); x.clip(); x.strokeStyle = dk(col, .2); x.lineWidth = .07 * R; for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(i * .24 * R, -.3 * R); x.lineTo(i * .2 * R, -1.3 * R); x.stroke(); } x.restore();
+    solid(() => { x.beginPath(); x.roundRect(-1.12 * R, -.52 * R, 2.24 * R, .3 * R, .14 * R); }, '#ffffff', true, [-4, -5]);
+    solid(() => ell(0, -1.2 * R, .2 * R, .2 * R), lt(col, .35), true, [-4, -4]);
+    x.restore();
+  }
+  function scarf(p, col, turn, t) {
+    const tY = p.neckY, w = p.tw * .62, zx = turn * p.tw * .15;
+    solid(() => { x.beginPath(); x.ellipse(zx, tY + 6, w, 30, 0, 0, TAU); }, col, true, [-5, -6]);
+    const sw = Math.sin(t * 3) * 6;
+    solid(() => { x.beginPath(); x.moveTo(zx + w * .35, tY + 18); x.lineTo(zx + w * .75, tY + 18); x.lineTo(zx + w * .7 + sw, tY + 120); x.lineTo(zx + w * .38 + sw, tY + 118); x.closePath(); }, col, true, [-4, -5]);
+    x.save(); x.beginPath(); x.moveTo(zx + w * .35, tY + 18); x.lineTo(zx + w * .75, tY + 18); x.lineTo(zx + w * .7 + sw, tY + 120); x.lineTo(zx + w * .38 + sw, tY + 118); x.closePath(); x.clip();
+    x.fillStyle = '#ffffff'; for (const yy of [50, 80]) x.fillRect(zx + w * .3, tY + yy, w * .6, 10); x.restore();
+  }
   function torso(p, who, turn, t) {
     const tY = p.neckY, bY = p.hipY + 18, tw = p.tw / 2, bw = p.bw / 2, zx = turn * tw * .3;
     const path = () => { x.beginPath(); x.moveTo(-tw + 10, tY); x.quadraticCurveTo(0, tY - 14, tw - 10, tY); x.quadraticCurveTo(tw + 12, tY + 4, tw + 6, tY + 42);
@@ -353,6 +371,7 @@ const CH2 = (() => {
     mouth(p, f, R, fx * 1.15, (who === 'prof' ? .5 : .5) * R, t);
     if (f.bubble) { const r = f.bubble * R; ell(fx * 1.15, .5 * R + .55 * r, r, r * .95); fill('rgba(255,111,181,.93)'); stroke(.05 * R); ell(fx * 1.15 - r * .35, .5 * R + .2 * r, r * .2, r * .12, -.6); fill('rgba(255,255,255,.7)'); }
     hairFront(p, who, R, t, o, fx);
+    if (o.beanie) beanie(p, R, o.beanie, o.beanieY, fx);
     if (who === 'prof') glasses(R, fx, turn, false);
     if (who === 'zina') glasses(R, fx, turn, true);
     x.restore();
@@ -404,12 +423,21 @@ const CH2 = (() => {
     if (!front.l) arms(p, who, o, turn, t, 'l');
     if (!front.r) arms(p, who, o, turn, t, 'r');
     torso(p, who, turn, t);
+    if (o.scarf) scarf(p, o.scarf, turn, t);
     head(p, who, o, t);
     if (front.l) arms(p, who, o, turn, t, 'l');
     if (front.r) arms(p, who, o, turn, t, 'r');
     x.restore();
   }
 
+
+  function mouthPos(o) {
+    const p = C[o.who], sq = o.squash || 0, turn = o.turn || 0;
+    let m = new DOMMatrix().translate(o.x, o.y + (o.bob || 0)).scale(o.s * (o.flip || 1) * (1 + sq * .6), o.s * (1 - sq)).rotate((o.lean || 0) * 180 / Math.PI);
+    if (o.who === 'kolbik') m = m.translate(0, -205); else m = m.translate(0, p.headY).rotate((o.tilt || 0) * 180 / Math.PI);
+    const R = o.who === 'kolbik' ? 95 : p.R, q = m.transformPoint({ x: turn * R * .3 * 1.15, y: (o.who === 'kolbik' ? .55 : .52) * R + (o.who === 'kolbik' ? 0 : 0) });
+    return [q.x, q.y];
+  }
   // ---------- липсинк: слова [{w,s,e}] + огибающая (30 к/с) → {mouth, open} ----------
   const VIS = { 'а': 'A', 'я': 'A', 'о': 'O', 'ё': 'O', 'у': 'U', 'ю': 'U', 'и': 'E', 'ы': 'E', 'е': 'E', 'э': 'E', 'м': 'M', 'б': 'M', 'п': 'M', 'в': 'F', 'ф': 'F' };
   function lips(words, env, tt) {
@@ -427,5 +455,5 @@ const CH2 = (() => {
     const f = sd => { const q = ph + (sd > 0 ? Math.PI : 0); return [sd * legX * 1.05 + Math.sin(q) * stride, -Math.max(0, Math.cos(q)) * lift]; };
     return { feet: { l: f(-1), r: f(1) }, bob: -Math.abs(Math.sin(ph)) * 8 };
   }
-  return { draw, lips, blink, walk, C, INK };
+  return { draw, lips, blink, walk, mouthPos, C, INK };
 })();
