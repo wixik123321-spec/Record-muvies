@@ -30,6 +30,9 @@ if "--schedule-min" in sys.argv:
     n = int(sys.argv[sys.argv.index("--schedule-min") + 1])
     at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=n)
     meta["status"].update(privacyStatus="private", publishAt=at.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+# --publish-at 2026-12-20T18:00:00Z: загрузить приватным и опубликовать в указанное время (UTC)
+if "--publish-at" in sys.argv:
+    meta["status"].update(privacyStatus="private", publishAt=sys.argv[sys.argv.index("--publish-at") + 1])
 print("title:", title, len(title)); print("desc chars:", len(desc), "bytes:", len(desc.encode()))
 print("tags:", len(tags), "of", len(tags_all), "len", used)
 if dry: print(json.dumps(meta, ensure_ascii=False)[:600]); sys.exit()
