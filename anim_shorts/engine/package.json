@@ -1,0 +1,17 @@
+{
+  "name": "anim",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/caveat": "^5.0.17",
+    "@fontsource/rubik": "^5.0.20",
+    "three": "^0.160.0"
+  }
+}
