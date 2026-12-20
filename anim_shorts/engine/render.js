@@ -14,6 +14,7 @@ const [, , pagePath, out, wordsFile, durS, fpsS] = process.argv;
   await p.goto('file://' + path.resolve(pagePath));
   await p.waitForFunction(() => window.READY === true, null, { timeout: 180000 });
   await p.evaluate(([w, d]) => window.setWords(w, d), [words.words, dur]);
+  if (process.env.DATA) await p.evaluate(d => window.setData(d), JSON.parse(fs.readFileSync(process.env.DATA, 'utf8')));
   const grab = t => p.evaluate(t => { window.renderFrame(t); return document.getElementById('out').toDataURL('image/jpeg', 0.96); }, t)
     .then(d => Buffer.from(d.slice(d.indexOf(',') + 1), 'base64'));
   if (process.env.STILLS) {

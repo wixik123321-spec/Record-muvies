@@ -41,7 +41,7 @@ function drawCaption(ctx, t, o) {
   if (!c) return;
   ctx.save();
   ctx.font = `${o.weight || 900} ${o.size}px ${o.font}`;
-  ctx.textBaseline = 'middle';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const words = c.ws.map(w => ({ ...w, txt: o.upper ? w.w.toUpperCase() : w.w }));
   const sp = ctx.measureText(' ').width;
   words.forEach(w => w.wd = ctx.measureText(w.txt).width);
