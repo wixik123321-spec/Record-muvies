@@ -7,12 +7,14 @@ video, texts = sys.argv[1], sys.argv[2]; dry = "--dry" in sys.argv
 T = open(texts, encoding="utf-8").read()
 
 
-def block(name):  # текст раздела до следующего заголовка из заглавных букв
-    m = re.search(rf"^{name}\n(.*?)(?=\n[А-ЯЁ /]{{6,}}\n|\Z)", T, re.S | re.M)
+def block(name):  # текст раздела до следующего заголовка из заглавных букв (у заголовка может быть пояснение в скобках)
+    m = re.search(rf"^{name}(?: \(.*?\))?\n(.*?)(?=\n[А-ЯЁ /]{{4,}}(?: \(.*?\))?\n|\Z)", T, re.S | re.M)
     return m.group(1).strip()
 
 
-title = block("НАЗВАНИЕ").split("\n")[0].strip()
+tb = block("НАЗВАНИЕ")  # шорт: первая строка; лонг: строка «Рекомендую: …»
+rec = re.search(r"^Рекомендую:\s*(.+)$", tb, re.M)
+title = (rec.group(1) if rec else re.sub(r"^\d+\.\s*", "", tb.split("\n")[0])).strip()
 desc = block("ОПИСАНИЕ")
 tags_all = [t.strip() for t in block(r"ТЕГИ \(поле.*?\)").split(",") if t.strip()]
 tags, used = [], 0
@@ -56,4 +58,4 @@ except urllib.error.HTTPError as e:
     print("UPLOAD ERROR", e.code, e.read().decode()[:1500]); sys.exit(1)
 print("CHANNEL", res.get("snippet", {}).get("channelTitle"), res.get("snippet", {}).get("channelId"))
 print("VIDEO_ID", res["id"]); print("status", json.dumps(res.get("status"), ensure_ascii=False))
-print("https://youtube.com/shorts/" + res["id"])
+print("https://youtu.be/" + res["id"])

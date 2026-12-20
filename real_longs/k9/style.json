@@ -1,0 +1,125 @@
+{
+ "films_dir": "/tmp/claude-0/-home-user-Record-muvies/8aa72292-0a31-50de-b1a1-6a44f8aad31c/scratchpad/k9/films",
+ "music_dir": "/home/user/Record-muvies/whatif_sun/assets/music",
+ "src_url": {
+  "pup": "https://d34w7g4gy10iej.cloudfront.net/video/2309/DOD_109890067/DOD_109890067.mp4",
+  "cert": "https://d34w7g4gy10iej.cloudfront.net/video/2408/DOD_110536772/DOD_110536772.mp4",
+  "bobba": "https://d34w7g4gy10iej.cloudfront.net/video/2212/DOD_109348538/DOD_109348538.mp4",
+  "kennel": "https://d34w7g4gy10iej.cloudfront.net/video/2107/DOD_108442372/DOD_108442372-1024x576-1769k.mp4",
+  "bogi": "https://d34w7g4gy10iej.cloudfront.net/video/2103/DOD_108218614/DOD_108218614-1024x576-1769k.mp4",
+  "sirius": "https://d34w7g4gy10iej.cloudfront.net/video/1602/DOD_103077173/DOD_103077173-1024x576-1769k.mp4",
+  "jolly": "https://d34w7g4gy10iej.cloudfront.net/video/2203/DOD_108841869/DOD_108841869.mp4",
+  "vet": "https://d34w7g4gy10iej.cloudfront.net/video/2508/DOD_111239807/DOD_111239807.mp4",
+  "medic": "https://d34w7g4gy10iej.cloudfront.net/video/2301/DOD_109397582/DOD_109397582.mp4",
+  "bite24": "https://d34w7g4gy10iej.cloudfront.net/video/2408/DOD_110488599/DOD_110488599.mp4",
+  "tyn24": "https://d34w7g4gy10iej.cloudfront.net/video/2403/DOD_110196517/DOD_110196517.mp4",
+  "huey": "https://d34w7g4gy10iej.cloudfront.net/video/2210/DOD_109296146/DOD_109296146.mp4",
+  "b82": "https://d34w7g4gy10iej.cloudfront.net/video/2212/DOD_109373278/DOD_109373278.mp4",
+  "few": "https://d34w7g4gy10iej.cloudfront.net/video/2304/DOD_109557011/DOD_109557011.mp4",
+  "arif": "https://d34w7g4gy10iej.cloudfront.net/video/1910/DOD_107340700/DOD_107340700-1024x576-1769k.mp4",
+  "gold": "https://d34w7g4gy10iej.cloudfront.net/video/2301/DOD_109399279/DOD_109399279.mp4",
+  "grad": "https://d34w7g4gy10iej.cloudfront.net/video/2409/DOD_110579243/DOD_110579243.mp4"
+ },
+ "fgw": {
+  "pup": 1920,
+  "cert": 1920,
+  "bobba": 1920,
+  "kennel": 1920,
+  "bogi": 1920,
+  "sirius": 1920,
+  "jolly": 1920,
+  "vet": 1920,
+  "medic": 1920,
+  "bite24": 1920,
+  "tyn24": 1920,
+  "huey": 1920,
+  "b82": 1920,
+  "few": 1920,
+  "arif": 1920,
+  "gold": 1920,
+  "grad": 1920,
+  "ph_hole": 1920,
+  "ph_collar": 1920,
+  "ph_sniff": 1920,
+  "ph_hoop": 1920,
+  "ph_close": 1920,
+  "ph_stand": 1920
+ },
+ "chapter_word": "ЭТАП",
+ "title_ov": {
+  "kicker": "ЧТО ЕСЛИ ЛАБ ПРЕДСТАВЛЯЕТ",
+  "lines": [
+   "ОТ ЩЕНКА",
+   "ДО ГЕРОЯ"
+  ],
+  "hl": [
+   1
+  ],
+  "sub": "как растят служебных собак · настоящие съёмки армии США"
+ },
+ "end_ov": {
+  "h": "Спасибо за просмотр!",
+  "sub": "Хотели бы вы такую собаку? Пишите в комментариях"
+ },
+ "preroll": 1.4,
+ "pause": 0.4,
+ "pause_before_quote": 0.3,
+ "pause_after_quote": 0.4,
+ "pause_chapter_end": 0.8,
+ "music": [
+  {
+   "from": "n00a",
+   "track": "mercury_the_winged_messenger_concert_band_united_s.ogg",
+   "offset": 0
+  },
+  {
+   "from": "n01a",
+   "track": "morning_musopen.ogg",
+   "offset": 0
+  },
+  {
+   "from": "n02a",
+   "track": "mercury_the_winged_messenger_concert_band_united_s.ogg",
+   "offset": 60
+  },
+  {
+   "from": "n03a",
+   "track": "mountain_king_musopen.ogg",
+   "offset": 20
+  },
+  {
+   "from": "n04a",
+   "track": "mountain_king_musopen.ogg",
+   "offset": 95
+  },
+  {
+   "from": "n05a",
+   "track": "vivaldi_winter_mvt_1_allegro_non_molto_the_usaf_co.mp3",
+   "offset": 0
+  },
+  {
+   "from": "n06a",
+   "track": "p_i_tchaikovsky_s_waltz_of_the_flowers_performed_b.ogg",
+   "offset": 82
+  },
+  {
+   "from": "n07a",
+   "track": "clair_de_lune_goedhart.mp3",
+   "offset": 0
+  },
+  {
+   "from": "n07d",
+   "track": "morning_musopen.ogg",
+   "offset": 75
+  }
+ ],
+ "music_lufs": -23,
+ "duck_narr_db": -9,
+ "duck_quote_db": -16,
+ "voice_lufs": -18,
+ "quote_lufs": -19,
+ "final_lufs": -16,
+ "clip_crf": 19,
+ "hq_maxrate": "3500k",
+ "hq_bufsize": "7000k"
+}
