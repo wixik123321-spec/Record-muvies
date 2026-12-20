@@ -23,6 +23,13 @@ for t in tags_all:  # лимит YouTube: 500 символов, теги с пр
 meta = {"snippet": {"title": title, "description": desc, "tags": tags, "categoryId": "27",
                     "defaultLanguage": "ru", "defaultAudioLanguage": "ru"},
         "status": {"privacyStatus": "public", "embeddable": True, "license": "youtube"}}
+# --schedule-min N: загрузить приватным и опубликовать автоматически через N минут
+# (успеть проверить канал в ответе и удалить, если он не тот)
+if "--schedule-min" in sys.argv:
+    import datetime
+    n = int(sys.argv[sys.argv.index("--schedule-min") + 1])
+    at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=n)
+    meta["status"].update(privacyStatus="private", publishAt=at.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
 print("title:", title, len(title)); print("desc chars:", len(desc), "bytes:", len(desc.encode()))
 print("tags:", len(tags), "of", len(tags_all), "len", used)
 if dry: print(json.dumps(meta, ensure_ascii=False)[:600]); sys.exit()
@@ -44,5 +51,6 @@ try:
     r = urllib.request.urlopen(up, timeout=900); res = json.loads(r.read())
 except urllib.error.HTTPError as e:
     print("UPLOAD ERROR", e.code, e.read().decode()[:1500]); sys.exit(1)
+print("CHANNEL", res.get("snippet", {}).get("channelTitle"), res.get("snippet", {}).get("channelId"))
 print("VIDEO_ID", res["id"]); print("status", json.dumps(res.get("status"), ensure_ascii=False))
 print("https://youtube.com/shorts/" + res["id"])
