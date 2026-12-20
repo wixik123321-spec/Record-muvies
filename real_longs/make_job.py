@@ -5,7 +5,7 @@ build = sys.argv[2]
 def tts_text(t):
     t = t.replace("|", " ").replace("«", "").replace("»", "").replace("…", "...")
     return re.sub(r"\s+", " ", t).strip()
-items = [{"text": tts_text(it["text"]), "out": f"{build}/voice/{it['id']}.wav", **({"seed": it["seed"]} if "seed" in it else {})}
+items = [{"text": tts_text(it.get("tts", it["text"])), "out": f"{build}/voice/{it['id']}.wav", **({"seed": it["seed"]} if "seed" in it else {})}
          for it in d["items"] if it["kind"] == "narr"]
 job = {"ref_audio": f"{build}/ref.wav",
        "ref_text": "Внизу — узкий пляж, куда просто так не спуститься. Пожарные уже готовились лезть вниз на верёвках, но начинало темнеть. И тогда прилетел вертолёт береговой охраны.",

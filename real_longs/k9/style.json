@@ -119,7 +119,7 @@
  "voice_lufs": -18,
  "quote_lufs": -19,
  "final_lufs": -16,
- "clip_crf": 19,
+ "clip_crf": 21,
  "hq_maxrate": "3500k",
  "hq_bufsize": "7000k"
 }
