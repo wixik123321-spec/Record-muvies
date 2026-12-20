@@ -1,0 +1,174 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/caveat/700.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+// Стиль 3 — «нарисовано от руки»: тетрадь в клетку, дрожащие линии (12 кадров/с), маркер, штриховка, рукописные надписи.
+const c = document.getElementById('out'), x = c.getContext('2d');
+const INK = '#1f1d2b', RED = '#e0342b', EX = 540, EY = 1110, ER = 240;
+const D = (() => { const v = [0.55, -1]; const l = Math.hypot(...v); return [v[0] / l, v[1] / l]; })();
+const DIST0 = 940, DIST1 = 520, MR0 = 50, MR1 = 100;
+let T = { m0: .2, m1: 2.44, tide: 2.86, x8: 3.66 };
+window.onWords = () => { T = { m0: .2, m1: wt(/ближе/, 2.44, 'e'), tide: wt(/прилив/, 2.86), x8: wt(/восемь/, 3.66) }; };
+
+const paper = (() => {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  g.fillStyle = '#f7f2e6'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(110,150,205,.26)'; g.lineWidth = 2;
+  for (let y = 40; y < H; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  for (let xx = 28; xx < W; xx += 64) { g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, H); g.stroke(); }
+  g.strokeStyle = 'rgba(220,70,70,.38)'; g.lineWidth = 3; g.beginPath(); g.moveTo(92, 0); g.lineTo(92, H); g.stroke();
+  const r = rng(4); for (let i = 0; i < 90000; i++) { g.fillStyle = `rgba(60,50,30,${.02 + r() * .05})`; g.fillRect(r() * W, r() * H, 1.5, 1.5); }
+  const v = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(120,90,40,0)'); v.addColorStop(1, 'rgba(120,90,40,.22)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  return cv;
+})();
+
+let BOIL = 0;
+function rCircle(cx_, cy, r, seed, frac = 1, amp = 1, sx = 1, sy = 1, rot = 0) {
+  const R = rng(seed * 97 + BOIL * 13 + 1), p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU, a0 = R() * TAU;
+  const n = Math.max(48, r / 3 | 0), tot = frac * 1.07;
+  x.beginPath();
+  for (let i = 0; i <= n * tot; i++) {
+    const a = a0 + i / n * TAU, rr = r * (1 + amp * (.022 * Math.sin(2 * a + p1) + .012 * Math.sin(5 * a + p2))) + amp * 1.5 * Math.sin(13 * a + p3) + i / n * r * .012;
+    const px = Math.cos(a) * rr * sx, py = Math.sin(a) * rr * sy;
+    const qx = cx_ + px * Math.cos(rot) - py * Math.sin(rot), qy = cy + px * Math.sin(rot) + py * Math.cos(rot);
+    i ? x.lineTo(qx, qy) : x.moveTo(qx, qy);
+  }
+}
+function ink(w = 6, col = INK) { x.lineWidth = w; x.strokeStyle = col; x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke(); }
+function rLine(x1, y1, x2, y2, seed, w = 5, col = INK) {
+  const R = rng(seed * 31 + BOIL * 7 + 3), mx = (x1 + x2) / 2 + (R() - .5) * 9, my = (y1 + y2) / 2 + (R() - .5) * 9;
+  x.beginPath(); x.moveTo(x1 + (R() - .5) * 3, y1 + (R() - .5) * 3); x.quadraticCurveTo(mx, my, x2 + (R() - .5) * 3, y2 + (R() - .5) * 3); ink(w, col);
+}
+function arrowHead(px, py, ang, seed, w = 5, col = INK, s = 24) {
+  rLine(px, py, px - Math.cos(ang - .45) * s, py - Math.sin(ang - .45) * s, seed, w, col);
+  rLine(px, py, px - Math.cos(ang + .45) * s, py - Math.sin(ang + .45) * s, seed + 1, w, col);
+}
+function hatch(seed, sp, ang, col, w, cx_, cy, L) {
+  const R = rng(seed * 11 + BOIL * 5), cs = Math.cos(ang), sn = Math.sin(ang);
+  x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round';
+  for (let d = -L; d < L; d += sp) { const ox = cx_ - sn * d + (R() - .5) * 4, oy = cy + cs * d + (R() - .5) * 4; x.beginPath(); x.moveTo(ox - cs * L, oy - sn * L); x.lineTo(ox + cs * L, oy + sn * L); x.stroke(); }
+}
+function marker(col, seed, cx_, cy, L) { // полосы маркера внутри текущего clip
+  const R = rng(seed + BOIL);
+  x.strokeStyle = col; x.lineCap = 'round';
+  for (let d = -L; d < L; d += 26) { x.lineWidth = 34 + R() * 6; x.beginPath(); x.moveTo(cx_ - L, cy + d - L * .35 + (R() - .5) * 6); x.lineTo(cx_ + L, cy + d + L * .35 + (R() - .5) * 6); x.stroke(); }
+}
+function hand(txt, px, py, size, col, k, seed, rot = 0) {
+  if (k <= 0) return;
+  const R = rng(seed + BOIL * 3);
+  x.save(); x.translate(px + (R() - .5) * 2, py + (R() - .5) * 2); x.rotate(rot + (R() - .5) * .015);
+  x.font = `700 ${size}px Caveat`; const w = x.measureText(txt).width;
+  x.beginPath(); x.rect(-w / 2 - 10, -size, (w + 20) * k, size * 2); x.clip();
+  x.fillStyle = col; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(txt, 0, 0);
+  x.restore(); return w;
+}
+
+function moonPos(tq) {
+  const k = E.io(seg(tq, T.m0, T.m1)), d = mix(DIST0, DIST1, k), r = mix(MR0, MR1, k);
+  return { x: EX + D[0] * d, y: EY + D[1] * d, r, d, k, mv: seg(tq, T.m0, T.m1) > 0 && seg(tq, T.m0, T.m1) < 1 };
+}
+
+function water(t, tq) {
+  const k = seg(tq, T.tide, T.tide + .5); if (k <= 0) return;
+  const b = E.elastic(seg(tq, T.tide, T.tide + 1.2)), ang = Math.atan2(D[1], D[0]);
+  const sx = 1.04 + .34 * b, sy = .97;
+  x.save();
+  rCircle(EX, EY, ER, 40, 1, 1.4, sx, sy, ang); x.save(); x.clip(); marker('rgba(95,180,255,.55)', 41, EX, EY, ER * 1.6); x.restore();
+  rCircle(EX, EY, ER, 40, E.out(k), 1.4, sx, sy, ang); ink(6, '#2a6fd6');
+  // волны-закорючки у горбов
+  for (const sd of [1, -1]) {
+    const tipx = EX + D[0] * sd * ER * (sx + .08), tipy = EY + D[1] * sd * ER * (sx + .08);
+    for (let j = 0; j < 3; j++) {
+      const off = (j - 1) * 46, bx = tipx - D[1] * off, by = tipy + D[0] * off;
+      x.beginPath();
+      for (let i = 0; i <= 12; i++) { const u = (i / 12 - .5) * 54, v = Math.sin(i / 12 * TAU * 1.5 + t * 6 + j) * 7; const px = bx - D[1] * u + D[0] * sd * v, py = by + D[0] * u + D[1] * sd * v; i ? x.lineTo(px, py) : x.moveTo(px, py); }
+      x.globalAlpha = cl(k * 2); ink(4, '#2a6fd6'); x.globalAlpha = 1;
+    }
+    // стрелки «тянет»
+    const a0 = ER * .55, a1 = ER * (sx - .12);
+    if (k > .3) { rLine(EX + D[0] * sd * a0, EY + D[1] * sd * a0, EX + D[0] * sd * a1, EY + D[1] * sd * a1, 50 + sd, 6, RED); arrowHead(EX + D[0] * sd * a1, EY + D[1] * sd * a1, Math.atan2(D[1] * sd, D[0] * sd), 52 + sd, 6, RED); }
+  }
+  x.restore();
+}
+
+function earth(t) {
+  const fr = .25 + .75 * E.out(seg(t, 0, .4)), fill = seg(t, .15, .4);
+  x.save();
+  rCircle(EX + 6, EY + 4, ER * .985, 2, 1, 1.2); x.save(); x.clip();
+  x.globalAlpha = fill; marker('rgba(77,160,255,.62)', 3, EX, EY, ER * 1.5);
+  for (const [lx, ly, s, sd] of [[-.45, -.35, .34, 5], [-.1, -.55, .22, 6], [.35, .05, .3, 7], [.15, .45, .22, 8], [-.5, .35, .2, 9], [.55, -.45, .16, 10]]) {
+    rCircle(EX + lx * ER, EY + ly * ER, ER * s, sd, 1, 2.2, 1.25, .85, .4);
+    x.fillStyle = 'rgba(88,190,100,.75)'; x.fill(); ink(3.5, '#2f7d3a');
+  }
+  x.globalAlpha = 1; x.restore();
+  // штриховка тени (справа снизу)
+  x.save(); x.beginPath(); x.arc(EX, EY, ER, 0, TAU); x.clip(); x.beginPath(); x.arc(EX, EY, ER * 1.1, 0, TAU); x.arc(EX - ER * .28, EY - ER * .3, ER * 1.04, 0, TAU, true); x.clip('evenodd');
+  x.globalAlpha = fill; hatch(12, 13, -.9, 'rgba(31,29,43,.55)', 2.6, EX, EY, ER * 1.4); x.restore();
+  rCircle(EX, EY, ER, 1, fr, 1); ink(7);
+  if (fr >= 1) { rCircle(EX, EY, ER * 1.005, 11, 1, .8); ink(3); }
+  x.restore();
+  // подпись «Земля»
+  const k = seg(t, .35, .75);
+  if (k > 0) { hand('Земля', 205, 1395, 88, INK, k, 20, -.08); if (k > .6) { rLine(250, 1350, 330, 1290, 21, 5); arrowHead(330, 1290, Math.atan2(-60, 80), 22, 5); } }
+}
+
+function moon(t, m) {
+  if (m.mv) for (let i = -1; i <= 1; i++) { // штрихи скорости
+    const ox = -D[1] * i * m.r * .5, oy = D[0] * i * m.r * .5, s = m.r * 1.25;
+    rLine(m.x + D[0] * s + ox, m.y + D[1] * s + oy, m.x + D[0] * (s + 70 + 30 * (i & 1)) + ox, m.y + D[1] * (s + 70 + 30 * (i & 1)) + oy, 60 + i, 4);
+  }
+  rCircle(m.x + 4, m.y + 3, m.r * .97, 30, 1, 1.3); x.save(); x.clip();
+  x.fillStyle = 'rgba(205,200,190,.75)'; x.fillRect(m.x - m.r * 1.2, m.y - m.r * 1.2, m.r * 2.4, m.r * 2.4);
+  x.beginPath(); x.arc(m.x, m.y, m.r, 0, TAU); x.arc(m.x - m.r * .28, m.y - m.r * .3, m.r * 1.04, 0, TAU, true); x.save(); x.clip('evenodd');
+  hatch(31, 10, -.9, 'rgba(31,29,43,.6)', 2.2, m.x, m.y, m.r * 1.4); x.restore(); x.restore();
+  for (const [cx_, cy_, cr, sd] of [[.35, .3, .2, 32], [-.4, .25, .14, 33], [.25, -.45, .13, 34], [-.15, -.15, .1, 35]]) { rCircle(m.x + cx_ * m.r, m.y + cy_ * m.r, m.r * cr, sd, 1, 1.5); ink(3); }
+  rCircle(m.x, m.y, m.r, 36, 1, 1); ink(6);
+  const k = seg(t, .4, .8);
+  if (k > 0) hand('Луна', Math.min(W - 105, m.x + 10), m.y + m.r + 48, 76, INK, k, 37, .04);
+}
+
+function distance(t, m) {
+  const a = 1 - seg(t, T.tide + .25, T.tide + .5); if (a <= 0 || t < .3) return;
+  x.save(); x.globalAlpha = a;
+  const px = -D[1], py = D[0], off = -120;
+  const s0 = [EX + D[0] * (ER + 22) + px * off, EY + D[1] * (ER + 22) + py * off];
+  const s1 = [EX + D[0] * (m.d - m.r - 22) + px * off, EY + D[1] * (m.d - m.r - 22) + py * off];
+  const ang = Math.atan2(s1[1] - s0[1], s1[0] - s0[0]);
+  rLine(...s0, ...s1, 70, 5); arrowHead(...s1, ang, 71, 5); arrowHead(...s0, ang + Math.PI, 73, 5);
+  // подпись слева от линии
+  const lx = Math.max(235, (s0[0] + s1[0]) / 2 - 215), ly = (s0[1] + s1[1]) / 2;
+  hand('384 400 км', lx, ly, 80, INK, seg(t, .45, .85), 74, -.06);
+  const ks = seg(t, T.m1 - .45, T.m1 - .25);
+  if (ks > 0) { // зачёркиваем каракулей
+    x.beginPath(); const R = rng(75 + BOIL);
+    for (let i = 0; i <= 10 * ks; i++) { const u = (i / 10 - .5) * 330, v = (i % 2 ? -1 : 1) * 16 + (R() - .5) * 4; i ? x.lineTo(lx + u, ly + v) : x.moveTo(lx + u, ly + v); }
+    ink(6, RED);
+  }
+  hand('192 200 км', lx + 10, ly + 92, 86, RED, seg(t, T.m1 - .25, T.m1 + .1), 76, -.06);
+  x.restore();
+}
+
+function x8(t) {
+  const k = seg(t, T.x8, T.x8 + .35); if (k <= 0) return;
+  const px = 250, py = 760;
+  x.save(); x.translate(px, py); x.rotate(-.12);
+  x.fillStyle = 'rgba(255,225,40,.62)'; x.beginPath(); x.moveTo(-130, -55); x.lineTo(-130 + 270 * k, -64); x.lineTo(-125 + 265 * k, 60); x.lineTo(-136, 52); x.fill();
+  x.restore();
+  hand('×8!', px, py, 190, RED, k, 80, -.12);
+  const kc = seg(t, T.x8 + .25, T.x8 + .6); if (kc > 0) { rCircle(px + 5, py, 150, 81, kc, 1.6, 1.15, .78, -.12); ink(7, RED); }
+}
+
+function renderFrame(t) {
+  BOIL = Math.floor(t * 12); const tq = BOIL / 12;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(paper, 0, 0);
+  const m = moonPos(tq);
+  water(t, tq); earth(tq); distance(tq, m); moon(tq, m); x8(tq);
+  drawCaption(x, tq, { font: 'Caveat', weight: 700, size: 118, y: 1610, maxW: 900, fill: INK, hl: INK, dim: 1, lh: 1.0,
+    enter: (ctx, k) => { ctx.beginPath(); ctx.rect(-W / 2, -400, W * E.out(k), 800); ctx.clip(); },
+    before: (ctx, w, xx, yy, ww, hh) => { if (!w.hl) return; const R = rng(w.s * 1000 | 0); ctx.fillStyle = 'rgba(255,222,40,.7)'; ctx.beginPath(); ctx.moveTo(xx - 12, yy - hh * .22 + R() * 6); ctx.lineTo(xx + ww + 12, yy - hh * .28 + R() * 6); ctx.lineTo(xx + ww + 8, yy + hh * .3); ctx.lineTo(xx - 8, yy + hh * .34); ctx.fill(); } });
+}
+window.renderFrame = renderFrame;
+document.fonts.load('700 100px Caveat', 'АБВ 123').then(() => { window.READY = true; });
+</script></body></html>
