@@ -16,6 +16,8 @@ const HEADY = {}; for (const k in C) { poseChar(C[k], { x: 0, z: 0, t: 0 }); con
 HEADY.kolbik += .85;
 function hideAll() { OBJ.lab.visible = false; for (const k in SETS) SETS[k].g.visible = false; ALLC.forEach(c => c.visible = false); PHONE.visible = false; }
 const hp = c => { const v = V(); (C[c] || c).userData.head.U.getWorldPosition(v); return v; };
+let KOLH = null;  // высота головы Колбика над его корнем в нейтральной позе: камера крупного плана не «падает» вместе с ним
+function kolHead() { const k = C.kolbik; if (KOLH === null) { const q = k.rotation.clone(), y = k.position.y; k.rotation.set(0, 0, 0); k.updateMatrixWorld(true); KOLH = hp(k).y - k.position.y; k.rotation.copy(q); k.updateMatrixWorld(true); } return V(k.position.x, k.position.y + KOLH, k.position.z); }
 function handW(ch, side = 'R', fwd = .4) { const a = ch.userData.arms[side === 'R' ? 1 : 0], r = ch.userData.o.handR || .07; ch.updateMatrixWorld(true); return a.hand.localToWorld(V(0, -r * .8, r * fwd)); }
 // ---------- данные ----------
 let NIRIS = 0, D = null, IT = [], SEG = [], BY = {}, EV = {}, SCORE = [], SCR = [], FE = 24;
@@ -201,13 +203,14 @@ function labState(t) {
 function labScreen(t) { const st = labState(t); if (st.proj < .5) { screenPhoto(null, 0); return; } let e = null; for (const s of SCR) if (s[0] <= t + .05) e = s; if (!e) { screenPhoto(null, 0); return; }
   const [id, c1, c2] = e[1]; screenPhoto(id, cl((t - e[0]) / .45) * st.proj, c1 || null, c2 || '', (t - e[0]) * .006); }
 // ---------- камеры лаборатории ----------
-function camCU(c, side, dist, fov, t) { const h = hp(c), ch = C[c], ry = basePos(c, CURL, t)[2] + (c === 'kolbik' ? 0 : ch.userData.neck.rotation.y * .6), a = ry + side * .42;
+function camCU(c, side, dist, fov, t) { const h = c === 'kolbik' ? kolHead() : hp(c), ch = C[c], ry = basePos(c, CURL, t)[2] + (c === 'kolbik' ? 0 : ch.userData.neck.rotation.y * .6), a = ry + side * .42;
   const pos = V(h.x + Math.sin(a) * dist, h.y + .05 * dist, h.z + Math.cos(a) * dist), rt = V(Math.cos(a), 0, -Math.sin(a));
   const look = h.clone().addScaledVector(rt, -side * dist * .085).add(V(0, -.035 * dist, 0)); pos.add(drift(t, .012 * dist, .4, c.length)); setCam(pos, look, fov); }
-const SIDE = { tema: 1, anya: -1, prof: -1, zina: -1, kolbik: 1 };
+const SIDE = { tema: 1, anya: -1, prof: -1, zina: -1, kolbik: -1 };
 function labCam(name, t, lt) {
   const [kind, who] = name.split(':');
-  if (kind === 'cu') return who === 'kolbik' ? camCU('kolbik', 1, 2.3, 32, t) : camCU(who, SIDE[who], who === 'prof' ? 2.5 : 2.3, 30, t);
+  if (kind === 'cu') return who === 'kolbik' ? camCU('kolbik', SIDE.kolbik, 2.4, 32, t) : camCU(who, SIDE[who], who === 'prof' ? 2.5 : 2.3, 30, t);
+  if (kind === 'cuB') return camCU(who, -SIDE[who], who === 'kolbik' ? 2.4 : 2.4, who === 'kolbik' ? 32 : 30, t);
   if (kind === 'ms') return camCU(who, who === 'prof' ? SIDE[who] * 1.3 : -SIDE[who], 3.6, 32, t);
   if (kind === 'front') return camCU(who, 0, 2.6, 30, t);
   if (kind === 'two') { const m = hp('tema').lerp(hp('anya'), .5); return setCam(m.clone().add(V(0, .28, 3.9)).add(drift(t, .04)), m.clone().add(V(0, -.12, 0)), 38); }

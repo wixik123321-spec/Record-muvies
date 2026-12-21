@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../engine/node_modules/three/build/three.min.js"></script>
+<script src="lib.js"></script><script src="chars3d.js"></script><script src="props.js"></script><script src="lab.js"></script>
+<script src="photos.js"></script><script src="overlays.js"></script>
+<script>
+// Обложка: Тёма и Аня спорят в лаборатории, портреты Теслы и Эдисона, крупный заголовок.
+const PHI = {}; const LOAD = Promise.all(Object.entries(PH).map(([k, s]) => new Promise(r => { const im = new Image(); im.onload = () => { PHI[k] = im; r(); }; im.src = s; })));
+buildLab(); drawBoard([4.5, 4.5], -1);
+const T = makeChar('tema'), An = makeChar('anya'), K = makeKolbik(); scene.add(T, An, K);
+window.setData = () => {}; window.setWords = () => {};
+window.renderFrame = t => {
+  labLights({ dark: .25, cand: 1, lan: 1, proj: .35, phone: 1 }, 1.2);
+  poseChar(T, { x: -.72, z: 1.45, ry: .32, t: 1, armR: 'point', armL: 'fist', lean: .06, look: V(.5, 1.3, 3.2), face: { emo: 'shout', lvl: .9 } });
+  poseChar(An, { x: .72, z: 1.45, ry: -.32, t: 1, armR: 'hips', armL: 'hips', look: V(-.5, 1.3, 3.2), face: { emo: 'smug', lvl: .5, vow: 2 } });
+  poseChar(K, { x: .05, y: .85, z: -.55, ry: 0, t: 1, armR: 'cheeks', armL: 'cheeks', look: V(0, 1.3, 1.6), face: { emo: 'surprised' } });
+  setCam(V(0, 1.38, 4.7), V(0, 1.16, .8), 38); R3.render(scene, camera); x.drawImage(GL, 0, 0);
+  // вспышка-молния между спорщиками
+  x.save(); x.globalCompositeOperation = 'lighter'; const r = x.createRadialGradient(W / 2, H * .52, 20, W / 2, H * .52, 420); r.addColorStop(0, 'rgba(255,230,120,.75)'); r.addColorStop(1, 'rgba(255,200,60,0)'); x.fillStyle = r; x.fillRect(0, 0, W, H); x.restore();
+  x.save(); x.translate(W / 2 - 30, H * .2); x.rotate(.1); boltPath(x, 0, 0, 1.45); x.fillStyle = YEL; x.fill(); x.lineWidth = 16; x.strokeStyle = INK; x.stroke(); x.restore();
+  portrait(x, 'tesla', 250, 300, 190, 1, '#ffe8a0'); portrait(x, 'edison', W - 250, 300, 190, 1, '#bfe3ff');
+  txt(x, 'ТЕСЛА', 250, 560, 86, '#ffe8a0', { stroke: 20, sc: INK }); txt(x, 'ЭДИСОН', W - 250, 560, 86, '#bfe3ff', { stroke: 20, sc: INK });
+  x.save(); x.translate(W / 2, H - 150); x.rotate(-.03); txt(x, 'КТО ПРАВ?', 0, 0, 190, '#fff', { stroke: 36, sc: INK }); x.restore();
+  x.save(); x.translate(W / 2, 92); txt(x, 'ВОЙНА ТОКОВ', 0, 0, 96, YEL, { stroke: 22, sc: INK }); x.restore();
+};
+Promise.all([LOAD, document.fonts.load('900 60px Rubik', 'АБВ')]).then(() => { window.READY = true; });
+</script></body></html>
