@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../engine/node_modules/three/build/three.min.js"></script>
+<script src="lib.js"></script><script src="chars3d.js"></script>
+<script>
+window.setWords = () => {}; window.setData = () => {};
+scene.background = new THREE.Color(0x8a7cf0);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8070c0, 1.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 6, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03;
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
+const fl = mesh(new THREE.CircleGeometry(20, 48), M(0xb3a8ff), [0, 0, 0], scene, { rot: [-Math.PI / 2, 0, 0], ol: 0 });
+const KINDS = ['tema', 'anya', 'prof', 'zina', 'kolbik', 'edison', 'tesla', 'westing', 'worker'];
+const C = {}; KINDS.forEach((k, i) => { C[k] = k === 'kolbik' ? makeKolbik() : makeChar(k); scene.add(C[k]); });
+const XS = { tema: -4, anya: -3, prof: -1.9, zina: -.6, kolbik: .5, edison: 1.6, tesla: 2.7, westing: 3.9, worker: 5.0 };
+const EMOS = ['happy', 'talk', 'smug', 'angry', 'surprised', 'scared', 'sad', 'think', 'shout'];
+window.renderFrame = t => {
+  const mode = Math.round(t);
+  const pose = (emo, lvl, i) => KINDS.forEach((k, j) => {
+    const arms = { happy: ['open', 'rest'], talk: ['beat', 'rest'], smug: ['cross', 'cross'], angry: ['hips', 'hips'], surprised: ['cheeks', 'cheeks'], scared: ['cheeks', 'cheeks'], sad: ['rest', 'rest'], think: ['chin', 'rest'], shout: ['fist', 'fist'] }[emo];
+    poseChar(C[k], { x: XS[k], z: 0, ry: 0, t: 1.3, armR: arms[0], armL: arms[1], look: V(XS[k] + (j % 2 ? .4 : -.4), 1.5, 6), face: { emo, lvl } }); });
+  if (mode === 0) { pose('happy', 0); KINDS.forEach((k, i) => { const e = ['happy', 'smug', 'talk', 'happy', 'happy', 'think', 'talk', 'smug', 'talk'][i];
+      poseChar(C[k], { x: XS[k], z: 0, t: 1.3, armR: ['wave', 'hips', 'open', 'hips', 'open2', 'chin', 'beat', 'hold', 'rest'][i], armL: ['rest', 'hips', 'rest', 'hips', 'open2', 'rest', 'rest', 'rest', 'rest'][i], look: V(.5, 1.5, 9), face: { emo: e } }); });
+    setCam(V(.5, 1.5, 9.5), V(.5, .95, 0), 42); R3.render(scene, camera); x.drawImage(GL, 0, 0); return; }
+  const emo = EMOS[(mode - 1) % EMOS.length], lvl = mode > 9 ? .55 : 0; pose(emo, lvl);
+  x.fillStyle = '#222'; x.fillRect(0, 0, W, H);
+  KINDS.forEach((k, i) => { const ch = C[k]; ch.updateMatrixWorld(true); const hp = new THREE.Vector3(); ch.userData.head.U.getWorldPosition(hp);
+    const R = ch.userData.head.R; setCam(V(hp.x + .25 * R, hp.y + .15 * R, hp.z + R * 7.5), V(hp.x, hp.y - .1 * R, hp.z), 30);
+    R3.render(scene, camera); const tx = (i % 3) * 640, ty = Math.floor(i / 3) * 360; x.drawImage(GL, 420, 236, 1080, 608, tx, ty, 640, 360);
+    x.fillStyle = '#fff'; x.font = '900 26px Rubik'; x.fillText(k + ' · ' + emo + (lvl ? ' talk' : ''), tx + 14, ty + 34); });
+};
+document.fonts.load('900 60px Rubik', 'АБВ').then(() => { window.READY = true; });
+</script></body></html>
