@@ -97,7 +97,7 @@ def amb(kind, d):
     if kind == "ratchet": return norm(bp(n, 2000, 7000) * (np.sin(2 * np.pi * 8 * t) > .9))
     if kind == "beeps": return norm(tone(d, 1250, 1250, 99) * ((t % 1.2) < .08))
     return np.zeros(len(n), np.float32)
-AMB = {"train": ("chug", .2), "nia_falls": ("water", .22), "nia_line": ("water", .07), "stage": ("crackle", .16), "colo_bolts": ("crackle", .3), "colo_double": ("crackle", .14),
+AMB = {"train": ("chug", .2), "nia_falls": ("water", .22), "nia_line": ("water", .07), "stage": ("crackle", .1), "colo_bolts": ("crackle", .18), "colo_double": ("crackle", .09),
        "ship": ("sea", .16), "nyc_street": ("wind", .2), "c31_win": ("wind", .08), "phono_0": ("ratchet", .1), "phono_1": ("ratchet", .07), "chi_west": ("crowd", .07),
        "chi_wide": ("crowd", .04), "chi_egg": ("crowd", .05), "pool": ("beeps", .06), "exp_mind": ("hum", .03), "exp_motor": ("hum", .06), "exp_tf": ("hum", .04), "exp_tf2": ("hum", .04)}
 for e in EV:
@@ -107,7 +107,7 @@ for e in EV:
     elif ty in ("tr_flash", "tr_screen"): put(fx, shimmer(1.1), t - .2, .18); put(fx, whoosh(.6, 300, 2000), t - .3, .1)
     elif ty == "card": put(fx, whoosh(.8, 300, 3000), t - .15, .3); put(fx, zap(.35), t + .35, .2); put(fx, ding(1046, .9), t + .5, .2)
     elif ty == "spark": put(fx, zap(.5), t, .55)
-    elif ty == "blackout": put(fx, power(1.1, 240, 35), t - .1, .4); put(fx, thud(.5), t, .35)
+    elif ty == "blackout": put(fx, power(1.1, 240, 35), t - .1, .3); put(fx, thud(.5), t, .26)
     elif ty == "match": put(fx, bp(noise(.3), 800, 5000) * env(.3, .005, .2) , t - .3, .25); put(fx, whoosh(.5, 200, 900), t - .1, .12)
     elif ty == "click": put(fx, click(), t, .3)
     elif ty == "projector": put(fx, click(), t - .1, .3); put(fx, fade(amb("hum", 2.2) * .6 + bp(noise(2.2), 300, 2000) * .3, .3, .8), t, .1)
