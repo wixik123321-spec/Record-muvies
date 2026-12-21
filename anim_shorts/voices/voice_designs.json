@@ -1,0 +1,32 @@
+{
+ "text": "У вас есть две курицы и забор. Больше ничего. Куры гуляют, клюют зерно и почти каждый день несут по яйцу. Поздравляю! Вы построили куриную ферму!",
+ "voices": [
+  {
+   "id": "v1_teplyi_rasskazchik",
+   "ins": "Warm, deep male narrator in his 40s. Calm, friendly storytelling with a gentle smile in the voice. Clear Russian diction, medium pace, rich low timbre, like a popular science documentary host.",
+   "seed": 7
+  },
+  {
+   "id": "v2_energichnyi_bloger",
+   "seed": 5,
+   "ins": "男声。年轻男性，约28岁，男中音，音调中低，声音结实有力。语速较快，热情、有活力，像YouTube科普博主，重点词有强调，结尾很兴奋。"
+  },
+  {
+   "id": "v3_veselaya_vedushchaya",
+   "ins": "Cheerful young female narrator, about 28 years old. Bright, warm and lively voice, expressive like a kids' science show host, friendly smile, medium-fast pace.",
+   "seed": 7
+  },
+  {
+   "id": "v4_skazochnik",
+   "ins": "Elderly male storyteller, about 65 years old. Soft, slightly husky, very warm and cozy voice, slow relaxed pace, kind grandfather telling a fairy tale, gentle pauses.",
+   "seed": 7
+  },
+  {
+   "id": "v5_multyashnyi",
+   "ins": "Playful animated cartoon narrator, young female voice with slightly higher pitch, very expressive and bouncy, exaggerated surprise and joy, fun comedic timing.",
+   "seed": 7
+  }
+ ],
+ "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign (локально), language=Russian, torch.manual_seed(seed) перед каждой генерацией",
+ "note": "Выбранный голос сохраняется как ref.wav и дальше озвучивает весь ролик через клон (Qwen3-TTS Base), чтобы тембр не плавал между фразами."
+}
