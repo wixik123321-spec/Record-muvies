@@ -29,10 +29,11 @@ function polaroid(id, cap, lt, d, a = .2, b = .92, side = 1) {
   x.font = '700 50px Caveat'; x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(cap, 0, fh / 2 - 58); x.restore(); }
 // подпись со стрелкой к 3D-точке
 function tag(s, wp, lt, a = 0, col = YEL, dx = 0, dy = -150) { const k = eb(seg(lt, a, a + .45)); if (k <= 0) return; const p = wp.clone().project(camera); if (p.z > 1) return;
-  const sx = (p.x + 1) / 2 * W, sy = (1 - p.y) / 2 * H, tx = sx + dx, ty = sy + dy; x.save(); x.globalAlpha = cl(k);
+  x.font = '900 52px Rubik'; const w = x.measureText(s).width + 56, sx = (p.x + 1) / 2 * W, sy = (1 - p.y) / 2 * H;
+  const tx = Math.min(W - w / 2 - 30, Math.max(w / 2 + 30, sx + dx)), ty = Math.min(H - 70, Math.max(70, sy + dy)); x.save(); x.globalAlpha = cl(k);
   x.strokeStyle = INK; x.lineWidth = 10; x.lineCap = 'round'; x.beginPath(); x.moveTo(sx, sy); x.lineTo(mix(sx, tx, k), mix(sy, ty, k) + 30); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 5; x.stroke();
   x.fillStyle = '#fff'; x.beginPath(); x.arc(sx, sy, 9, 0, TAU); x.fill(); x.strokeStyle = INK; x.lineWidth = 4; x.stroke();
-  x.font = '900 52px Rubik'; const w = x.measureText(s).width + 56; x.translate(tx, ty); x.scale(k, k); shade(x, 18, 8, .35); x.fillStyle = col; rrect(x, -w / 2, -38, w, 76, 24); x.fill(); noShade(x);
+  x.font = '900 52px Rubik'; x.translate(tx, ty); x.scale(k, k); shade(x, 18, 8, .35); x.fillStyle = col; rrect(x, -w / 2, -38, w, 76, 24); x.fill(); noShade(x);
   x.lineWidth = 6; x.strokeStyle = INK; x.stroke(); x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 0, 3); x.restore(); }
 // крупная цифра/надпись по центру-снизу (с «выпрыгиванием»)
 function bigText(s, sub, lt, d, a = .2, pos = [W / 2, H * .78], col = YEL, fs = 150) { const k = eb(seg(lt, a, a + .5)), ko = seg(lt, d - .45, d - .05); if (k <= 0 || ko >= 1) return;
@@ -57,9 +58,10 @@ const NEWS_CV = NEWS.map(([a, b], i) => { const c = document.createElement('canv
 function news(lt, d) { NEWS_CV.forEach((c, i) => { const a = d * (.08 + i * .25), k = seg(lt, a, a + .6), ko = seg(lt, d - .4, d); if (k <= 0 || ko >= 1) return; const ke = E.out(k);
   x.save(); x.translate(W * (.3 + i * .2), H * (.45 + (i % 2) * .08)); x.rotate((1 - ke) * 9 + (i - 1) * .12); x.scale(ke * .9, ke * .9); x.globalAlpha = 1 - ko; shade(x, 40, 18, .5); x.drawImage(c, -450, -300); x.restore(); }); }
 // цитата
-function quote(s, who, lt, d) { const k = eo(seg(lt, .2, .8)), ko = seg(lt, d - .4, d); if (k <= 0 || ko >= 1) return; x.save(); x.globalAlpha = (1 - ko); const pw = 1300, ph = 330, px = W / 2 - pw / 2, py = H - ph - 70 + (1 - k) * 80;
+function quote(s, who, lt, d) { const k = eo(seg(lt, .2, .8)), ko = seg(lt, d - .4, d); if (k <= 0 || ko >= 1) return; x.save(); x.globalAlpha = (1 - ko); const pw = 1500, ph = 330, px = W / 2 - pw / 2, py = H - ph - 70 + (1 - k) * 80;
   shade(x, 40, 16, .45); x.fillStyle = 'rgba(29,19,64,.93)'; rrect(x, px, py, pw, ph, 40); x.fill(); noShade(x); txt(x, '«', px + 80, py + 90, 200, YEL, { w: 900 });
-  const lines = s.split('\n'); lines.forEach((ln, i) => txt(x, ln, W / 2 + 30, py + 95 + i * 76, 60, '#fff', { w: 800 })); txt(x, '— ' + who, W / 2 + 30, py + ph - 52, 46, YEL, { w: 700 }); x.restore(); }
+  const lines = s.split('\n'); x.font = '800 60px Rubik'; const mw = Math.max(...lines.map(l => x.measureText(l).width)), fs = Math.min(60, 60 * (pw - 290) / mw), cx = px + 200 + (pw - 260) / 2;
+  lines.forEach((ln, i) => txt(x, ln, cx, py + 95 + i * 76, fs, '#fff', { w: 800 })); txt(x, '— ' + who, cx, py + ph - 52, 46, YEL, { w: 700 }); x.restore(); }
 // всплывающее «+1» у доски
 function scorePop(s, lt, a, col) { const k = seg(lt, a, a + 1.6); if (k <= 0 || k >= 1) return; const ke = eb(cl(k * 3)); x.save(); x.translate(W * .5, H * .3 - k * 90); x.scale(ke, ke); x.globalAlpha = 1 - seg(k, .7, 1);
   txt(x, s, 0, 0, 120, col, { stroke: 20, sc: INK }); x.restore(); }

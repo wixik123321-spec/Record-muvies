@@ -50,7 +50,7 @@ const SHOT = {
   p025: { set: 'exp', v: 'tug', y: '1888 – 1893' }, a022: { cam: 'cu:anya' }, t023: { cam: 'cu:tema', ov: 'news' }, t024: { cam: 'cu:tema' }, p026: { cam: 'ms:prof', ov: 'myth' },
   a023: { cam: 'cu:anya' }, z008: { cam: 'cu:zina' }, p027: { cam: 'wide' }, p028: { set: 'nyc', v: 'street', y: '1888 · НЬЮ-ЙОРК', pol: ['blizzard', 'Нью-Йорк после метели, 1888', .08, .56, 1] },
   t025: { set: 'chi', v: 'wide', y: '1893 · ЧИКАГО' }, t026: { set: 'chi', v: 'west', y: '1893 · ЧИКАГО' }, t027: { set: 'chi', v: 'lights', y: '1893 · ЧИКАГО', ov: 'lamps' },
-  t028: { set: 'chi', v: 'egg', y: '1893 · ЧИКАГО' }, k007: { cam: 'cu:kolbik' }, t029: { set: 'nia', v: 'falls', y: '1896 · НИАГАРА', pol: ['niagara', 'Генераторы на Ниагаре', .52, .98, 1] },
+  t028: { set: 'chi', v: 'egg' }, k007: { cam: 'cu:kolbik' }, t029: { set: 'nia', v: 'falls', y: '1896 · НИАГАРА', pol: ['niagara', 'Генераторы на Ниагаре', .52, .98, 1] },
   t030: { set: 'nia', v: 'line', y: '1896 · НИАГАРА', ov: 'km30' }, a024: { cam: 'cu:anya' }, t031: { cam: 'scr', photo: ['slide_ge', '', ''] }, a025: { cam: 'cu:anya' }, p029: { cam: 'board' },
   t032: { cam: 'wide' }, a026: { cam: 'cu:anya' }, t033: { set: 'stage', y: '1891 · ЛЕКЦИЯ ТЕСЛЫ' }, t034: { cam: 'wideR' }, a027: { cam: 'cu:anya' }, z009: { cam: 'cu:zina', ov: 'warn' },
   p030: { cam: 'cu:prof' }, t035: { cam: 'cu:tema' }, t036: { cam: 'scr', photo: ['colorado', 'КОЛОРАДО-СПРИНГС', '1899'] }, a028: { cam: 'cu:anya' },
@@ -363,7 +363,7 @@ F.chi = (k, lt, d, v, t) => { const S = SETS.chi; S.g.visible = true; S.beams.fo
   if (v === 'lights') camM(S, [[0, 2.3, 12.5], [0, 3.2, -30], 44], [[0, 5.2, 8], [0, 3.2, -30], 44], k, t);
   if (v === 'egg') { S.egg.rotation.order = 'YXZ'; const up = E.io(seg(k, .25, .7)), tilt = (1 - up) * Math.PI / 2; S.egg.rotation.set(tilt, t * mix(5, 14, up), 0); S.egg.position.y = .955 + mix(.17, .235, up);
     S.eggRings.forEach((r, i) => { r.material.opacity = (.3 + Math.sin(t * 6 - i) * .3) * seg(k, .1, .25); r.rotation.z = t * 3 + i; });
-    P(S, A.tesla, { x: 4.2, z: 8.9, ry: -1.0, t, armR: 'open', armL: 'rest', look: V(3, 1.1, 8), face: { emo: 'happy' } }); camM(S, [[1.4, 1.62, 10.9], [3.1, 1.08, 8], 30], [[1.8, 1.45, 10.3], [3.1, 1.08, 8], 27], k, t); } };
+    P(S, A.tesla, { x: 4.2, z: 8.9, ry: -1.0, t, armR: 'open', armL: 'rest', look: V(3, 1.1, 8), face: { emo: 'happy' } }); camM(S, [[1.4, 1.5, 10.9], [3.1, 1.12, 8], 30], [[1.8, 1.36, 10.3], [3.1, 1.12, 8], 27], k, t); } };
 F.nia = (k, lt, d, v, t) => { const S = SETS.nia; S.g.visible = true; S.ft.offset.y = t * .9; S.mist.forEach((m, i) => { m.position.x = (hh(i) - .5) * 24 + Math.sin(t * .3 + i) * 1.5; m.material.opacity = .35 + Math.sin(t * .7 + i) * .15; });
   S.rotors.forEach((r, i) => r.rotation.y = t * 4 + i); S.cityH.forEach(h => h.userData.lit(v === 'line' && k > .55 + h.userData.d * .35 ? 1 : 0));
   const tops = S.towers.map(tw => tw.position.clone().add(V(0, 5.65, 0))); tops.unshift(V(10, 4.5, -6)); tops.push(V(86, 3, 46));
@@ -496,4 +496,4 @@ function frameInner(t) {
 }
 window.renderFrame = t => { if (Math.abs(t - LAST_T) > .2) frameInner(t); frameInner(t); LAST_T = t; };
 window.READY = false;
-Promise.all([LOAD, document.fonts.load('900 60px Rubik', 'АБВ'), document.fonts.load('800 60px Rubik', 'АБВ'), document.fonts.load('700 50px Caveat', 'АБВ')]).then(() => { window.READY = true; });
+Promise.all([LOAD, document.fonts.load('900 60px Rubik', 'АБВ'), document.fonts.load('800 60px Rubik', 'АБВ'), document.fonts.load('700 50px Rubik', 'АБВ–1234'), document.fonts.load('400 50px Rubik', 'АБВ'), document.fonts.load('700 50px Caveat', 'АБВ')]).then(() => { window.READY = true; });
