@@ -47,8 +47,8 @@ const SHOT = {
   t020: { cam: 'cu:tema' }, p017: { set: 'exp', v: 'lamp' }, a020: { cam: 'cu:anya' }, p018: { set: 'exp', v: 'heat' }, p019: { set: 'exp', v: 'km', ov: 'v110' },
   z007: { set: 'nyc', v: 'more', y: '1880-е · НЬЮ-ЙОРК' }, p020: { set: 'exp', v: 'tf' }, k006: { cam: 'cu:kolbik' }, p021: { set: 'exp', v: 'tf2' }, p022: { set: 'exp', v: 'tfdc' },
   t021: { cam: 'cu:tema' }, a021: { cam: 'cu:anya' }, p023: { cam: 'ms:prof' }, t022: { set: 'exp', v: 'motor' }, p024: { cam: 'board' },
-  p025: { set: 'exp', v: 'tug', y: '1888 – 1893' }, a022: { cam: 'cu:anya' }, t023: { cam: 'cu:tema', ov: 'news' }, t024: { cam: 'cu:tema' }, p026: { cam: 'ms:prof', ov: 'myth' },
-  a023: { cam: 'cu:anya' }, z008: { cam: 'cu:zina' }, p027: { cam: 'wide' }, p028: { set: 'nyc', v: 'street', y: '1888 · НЬЮ-ЙОРК', pol: ['blizzard', 'Нью-Йорк после метели, 1888', .08, .56, 1] },
+  p025: { set: 'exp', v: 'tug', y: '1888 – 1893' }, a022: { cam: 'cu:anya' }, t023: { cam: 'cu:tema', ov: 'news' }, t024: { cam: 'cu:tema' }, p026: { cam: 'ms:prof', ov: 'myth', photo: ['slide_topsy', '', ''] },
+  a023: { cam: 'cu:anya' }, z008: { cam: 'cu:zina' }, p027: { cam: 'wide' }, p028: { set: 'nyc', v: 'street', y: '1888 · НЬЮ-ЙОРК', photo: ['tesla', 'НИКОЛА ТЕСЛА', '1856 – 1943'], pol: ['blizzard', 'Нью-Йорк после метели, 1888', .08, .56, 1] },
   t025: { set: 'chi', v: 'wide', y: '1893 · ЧИКАГО' }, t026: { set: 'chi', v: 'west', y: '1893 · ЧИКАГО' }, t027: { set: 'chi', v: 'lights', y: '1893 · ЧИКАГО', ov: 'lamps' },
   t028: { set: 'chi', v: 'egg' }, k007: { cam: 'cu:kolbik' }, t029: { set: 'nia', v: 'falls', y: '1896 · НИАГАРА', pol: ['niagara', 'Генераторы на Ниагаре', .52, .98, 1] },
   t030: { set: 'nia', v: 'line', y: '1896 · НИАГАРА', ov: 'km30' }, a024: { cam: 'cu:anya' }, t031: { cam: 'scr', photo: ['slide_ge', '', ''] }, a025: { cam: 'cu:anya' }, p029: { cam: 'board' },
@@ -74,7 +74,7 @@ const SCORE_AT = { p010: [[0, 1], 1, '+1 ЭДИСОНУ', '#bfe3ff'], p013: [[1,
 function build() {
   IT = D.items; IT.forEach((it, i) => { it.i = i; BY[it.id] = it; });
   PHI.slide_ge = slideCanvas('ЭДИСОН + ТОМСОН-ХЬЮСТОН', '= «ДЖЕНЕРАЛ ЭЛЕКТРИК»', '1892');
-  PHI.slide_buda = slideCanvas('ИНЖЕНЕРЫ ИЗ БУДАПЕШТА', 'ТРАНСФОРМАТОР', '1885'); PHI.slide_many = slideCanvas('И ТЫСЯЧИ МАСТЕРОВ', 'по всему миру');
+  PHI.slide_buda = slideCanvas('ИНЖЕНЕРЫ ИЗ БУДАПЕШТА', 'ТРАНСФОРМАТОР', '1885'); PHI.slide_many = slideCanvas('И ТЫСЯЧИ МАСТЕРОВ', 'по всему миру'); PHI.slide_topsy = slideCanvas('СЛОНИХА ТОПСИ · 1903', '«ЭДИСОН УБИЛ ТОКОМ»', 'правда или миф?');
   SEG = []; let profIdx = 0, kidIdx = 0;
   IT.forEach((it, i) => {
     const pv = IT[i - 1], nx = IT[i + 1];

@@ -97,7 +97,7 @@ def amb(kind, d):
     if kind == "ratchet": return norm(bp(n, 2000, 7000) * (np.sin(2 * np.pi * 8 * t) > .9))
     if kind == "beeps": return norm(tone(d, 1250, 1250, 99) * ((t % 1.2) < .08))
     return np.zeros(len(n), np.float32)
-AMB = {"train": ("chug", .2), "nia_falls": ("water", .22), "nia_line": ("water", .07), "stage": ("crackle", .1), "colo_bolts": ("crackle", .18), "colo_double": ("crackle", .09),
+AMB = {"train": ("chug", .2), "nia_falls": ("water", .22), "nia_line": ("water", .07), "stage": ("crackle", .1), "colo_bolts": ("crackle", .12), "colo_double": ("crackle", .06),
        "ship": ("sea", .16), "nyc_street": ("wind", .2), "c31_win": ("wind", .08), "phono_0": ("ratchet", .1), "phono_1": ("ratchet", .07), "chi_west": ("crowd", .07),
        "chi_wide": ("crowd", .04), "chi_egg": ("crowd", .05), "pool": ("beeps", .06), "exp_mind": ("hum", .03), "exp_motor": ("hum", .06), "exp_tf": ("hum", .04), "exp_tf2": ("hum", .04)}
 for e in EV:
@@ -111,8 +111,8 @@ for e in EV:
     elif ty == "match": put(fx, bp(noise(.3), 800, 5000) * env(.3, .005, .2) , t - .3, .25); put(fx, whoosh(.5, 200, 900), t - .1, .12)
     elif ty == "click": put(fx, click(), t, .3)
     elif ty == "projector": put(fx, click(), t - .1, .3); put(fx, fade(amb("hum", 2.2) * .6 + bp(noise(2.2), 300, 2000) * .3, .3, .8), t, .1)
-    elif ty == "lightson": put(fx, power(.9, 40, 260), t - .2, .35); put(fx, ding(1568, .8), t + .55, .25)
-    elif ty == "score": put(fx, chalk(.7), t - .7, .25); put(fx, ding(1568, .7), t, .3)
+    elif ty == "lightson": put(fx, power(.9, 40, 260), t - .3, .11); put(fx, ding(1568, .8), t + .05, .1)
+    elif ty == "score": put(fx, chalk(.7), t - .7, .18); put(fx, ding(1568, .7), t, .3)
     elif ty == "photo": put(fx, shutter(), t, .22)
     elif ty.startswith("set_"):
         k = ty[4:]
@@ -129,18 +129,20 @@ for e in EV:
             d = e["t1"] - t
             for kk in (.34, .67): put(fx, shutter(), t + d * kk, .25)
         if k == "c31_off":
-            d = e["t1"] - t; put(fx, power(1.2, 200, 40), t + d * .26, .2); put(fx, power(.9, 40, 200), t + d * .9, .16)
+            d = e["t1"] - t; put(fx, power(1.2, 200, 40), t + d * .26, .12); put(fx, power(.9, 40, 200), t + d * .9, .1)
         if k in ("nyc_lit", "chi_lights"): put(fx, shimmer(1.4), t + (e["t1"] - t) * .3, .14)
         if k == "chi_egg": put(fx, fade(tone(3.0, 300, 520, 99, vib=.05, vf=9), .3, .8), t + 1.0, .06)
 def at(lid, frac=0.0): it = IT[lid]; return it["t0"] + (it["t1"] - it["t0"]) * frac
 k7 = IT["k007"]; d7 = k7["t1"] - k7["t0"]; put(fx, slide_whistle(1.1, 380, 1500), k7["t0"] + .2, .22); put(fx, thud(.5), k7["t0"] + d7 * .55 + .3, .35)
-put(fx, buzzer(.35), at("z009") - .05, .2); put(fx, buzzer(.35), at("z009") + .45, .2)
+put(fx, buzzer(.35), at("z009", 1.0) + .12, .15); put(fx, buzzer(.35), at("z009", 1.0) + .55, .15)
 put(fx, thud(.5), at("p026") - .12 + .5, .38)
 d23 = IT["t023"]["t1"] - IT["t023"]["t0"]
 for i in range(3): put(fx, whoosh(.45, 500, 3000), IT["t023"]["t0"] - .12 + d23 * (.08 + i * .25), .2)
 for j in range(int((IT["k006"]["t1"] - IT["k006"]["t0"]) * 4)): put(fx, beep(1100 if j % 2 else 880, .06), IT["k006"]["t0"] + j * .25, .06)
-put(fx, zap(.4), at("t034", .9), .12)
+put(fx, zap(.4), at("t034", .9), .06)
 
+import os
+if os.environ.get("STEMS"): np.save(B / "stem_music.npy", music); np.save(B / "stem_fx.npy", fx * .9)
 mix = voice * 1.0 + music + fx * .9
 pk = np.abs(mix).max(); mix = (mix / max(pk, 1e-6) * .95).astype(np.float32)
 import wave
