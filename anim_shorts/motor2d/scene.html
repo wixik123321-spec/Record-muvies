@@ -1,0 +1,341 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="../engine/common.js"></script>
+<script src="../engine/chars2.js"></script>
+<script src="../engine/kit.js"></script>
+<script src="car2d.js"></script>
+<script>
+// «Строим машину» 2D для TikTok: та же озвучка, вид сбоку, оформление с учётом интерфейса TikTok
+// (сверху шапка и инвентарь деталей, карточки «ПРОБЛЕМА → РЕШЕНИЕ», субтитры выше нижней подписи и левее правых кнопок).
+let TM = null;
+function T() {
+  if (TM) return TM; const A = (rx, id, d = 0) => NWA(rx, S(id) - .05, S(id) + d);
+  TM = { motor: A(/мотор/, 'n01', .5), board: A(/доска/, 'n01', 1.3), none: A(/ничего/, 'n01', 2),
+    put: A(/ставите/, 'n02', .3), wheels: A(/колеса|колёса/, 'n02', 2.5),
+    start: A(/заводится/, 'n03', .5), straight: A(/прямо/, 'n03', 1.6), fence: A(/забор/, 'n03', 3),
+    steer: A(/руль/, 'n04', .8), turn: A(/поворачивают/, 'n04', 2.5),
+    bump: A(/кочке/, 'n05', 1), teeth: A(/зубы/, 'n05', 2.8),
+    springs: A(/пружины/, 'n06', .8), smooth: A(/почти/, 'n06', 3.4),
+    fast: A(/быстрее/, 'n07', 1.2), stop: A(/остановиться/, 'n07', 4),
+    brakes: A(/тормоза/, 'n09', .5), pedal: A(/педаль/, 'n09', 1.6), pads: A(/колодки/, 'n09', 2.4), stopped: A(/останавливаетесь/, 'n09', 4),
+    hill: A(/горке/, 'n10', 1), weak: A(/тянет/, 'n10', 1.8), stall: A(/глохнет/, 'n10', 2.4),
+    gear: A(/коробку/, 'n11', .6), low: A(/низкой/, 'n11', 2), slow: A(/медленнее/, 'n11', 3.4), strong: A(/сильнее/, 'n11', 4.2), over: A(/позади/, 'n11', 5.6),
+    rain: A(/дождь/, 'n12', .5), roof: A(/крышу/, 'n12', 1.8), glass: A(/стекло/, 'n12', 2.6),
+    water: A(/заливает/, 'n13', .8), blind: A(/видно/, 'n13', 1.8), wipers: A(/дворники/, 'n13', 3),
+    dark: A(/темнеет/, 'n14', .1), lights: A(/фары/, 'n14', 1.2),
+    smoke: A(/дымит/, 'n15', .6), face: A(/лицо/, 'n15', 1.4), pipe: A(/трубу/, 'n15', 3), muff: A(/глушитель/, 'n15', 4.4),
+    hard: A(/торможении/, 'n16', 1.2), fly: A(/вылететь/, 'n16', 2), belt: A(/ремень/, 'n16', 3),
+    friends: A(/друзья/, 'n17', .2), ride: A(/прокатиться/, 'n17', 1.2), longer: A(/удлиняете/, 'n17', 2.2), seats: A(/сиденья/, 'n17', 3.6),
+    zina: A(/зина/, 'n18', .6), seed: A(/рассаду/, 'n18', 1.8), trunk: A(/багажник/, 'n18', 3.4),
+    congrats: S('n19'), car: A(/автомобиль/, 'n19', 2) };
+  return TM;
+}
+const aft = (t, id) => t >= S(id) - .15;
+// ---------- детали машины по времени ----------
+function parts(t) {
+  const q = T(), p = (a, d = .45) => seg(t, a - .1, a - .1 + d);
+  return { stack: 1 - seg(t, q.pipe - .1, q.pipe + .3), seat: p(q.put), wheels: seg(t, q.wheels - .3, q.wheels + .9), steer: p(q.steer), springs: p(q.springs), brakes: p(q.brakes),
+    gear: p(q.gear), roof: p(q.roof), wipers: p(q.wipers), lights: p(q.lights), exhaust: p(q.pipe, .7), belt: p(q.belt), bench: p(q.seats), trunk: p(q.trunk), shell: seg(t, q.car - .5, q.car + .9) };
+}
+function env(t) {
+  const q = T(); let rain = 0, night = 0, grey = 0;
+  if (aft(t, 'n12') && !aft(t, 'n14')) { grey = seg(t, S('n12') - .1, q.rain + .3); rain = seg(t, q.rain - .2, q.rain + .5); }
+  if (aft(t, 'n14') && !aft(t, 'n15')) night = seg(t, q.dark - .3, q.dark + .6);
+  return { rain, night, grey, gold: aft(t, 'n19') ? seg(t, S('n19'), Ee('n19')) * .6 : 0 };
+}
+// ---------- камера (центр кадра смещён левее и выше — под интерфейс TikTok) ----------
+const CX = 480, CY = 830;
+let CAM = [1, 0, 0];
+function cam2(z, cx, cy) { CAM = [z, cx, cy]; x.translate(CX, CY); x.scale(z, z); x.translate(-cx, -cy); }
+const toScr = (wx, wy) => [CX + (wx - CAM[1]) * CAM[0], CY + (wy - CAM[2]) * CAM[0]];
+// ---------- персонажи ----------
+const HOLD = { l: [190, -282], r: [205, -290] }, KNEE = { l: [104, -158], r: [118, -164] };
+function temaSeat(t, o = {}) {
+  CH2.draw(x, { who: 'tema', x: -78 + (o.dx || 0), y: -102 + (o.dy || 0), s: .45, turn: .75, lean: o.lean || 0, tilt: o.tilt || 0,
+    hands: o.hands || (o.steer ? HOLD : KNEE), hs: o.hs || { l: 'hold', r: 'hold' }, face: face(o.face || { eyes: 'happy', brows: 'up', mouth: 'smile' }, null, t, 1),
+    armsFront: { l: true, r: true }, feet: { l: [124, -24], r: [134, -30] } }, t);
+  if (o.straw) { x.save(); x.translate(-58 + (o.dx || 0), -300 + (o.dy || 0)); for (let i = 0; i < 7; i++) { x.save(); x.rotate(hh(i) * 2 - 1); line(-26, -8 - i * 2, 26, -8 - i * 2, 6, '#f2c94c'); x.restore(); } x.restore(); }
+}
+function anyaSeat(t, o = {}) { CH2.draw(x, { who: 'anya', x: o.x ?? -278, y: -101, s: .44, turn: .7, hands: o.hands || { l: [110, -170], r: [120, -180] }, hs: o.hs || {}, face: face(o.face || { eyes: 'happy', brows: 'up', mouth: 'smile' }, null, t, 2), armsFront: { l: true, r: true }, feet: { l: [118, -20], r: [128, -26] } }, t); }
+function zinaSeat(t, o = {}) { CH2.draw(x, { who: 'zina', x: o.x ?? -318, y: -58, s: .38, turn: .6, hands: o.hands || { l: [110, -250], r: [130, -260] }, hs: o.hs || {}, face: face(o.face || { eyes: 'happy', brows: 'up', mouth: 'smile' }, null, t, 4), armsFront: { l: true, r: true }, feet: { l: [150, -30], r: [160, -36] } }, t); }
+function stander(who, t, wx, o = {}) { CH2.draw(x, Object.assign({ who, x: wx, y: gY(wx) - 4, s: who === 'zina' ? .44 : .5, turn: -.4 }, o, { face: face(o.face || { eyes: 'happy', brows: 'up', mouth: 'smile' }, null, t, who.length) }), t); }
+// ---------- общий кадр мира ----------
+function world(t, z, cx, cy, carX, st, o, people, extra = {}) {
+  const ev = env(t); sky(ev, t);
+  x.save(); cam2(z, cx, cy);
+  backdrop(cx, cy, z, ev);
+  for (let i = 0; i < 80; i++) { const wx = -1500 + i * 260 + hh(i) * 120; if (Math.abs(wx - cx) > 540 / z + 300 || Math.abs(wx - TREE_X) < 200 || Math.abs(wx - HAY_X) < 400 || Math.abs(wx - DACHA_X) < 400 || (wx > -800 && wx < 200)) continue;
+    tree2(wx, gY(wx) - 28, .7 + hh(i + 2) * .4, ['#3fa34d', '#56b35a', '#2e8b57'][i % 3]); }
+  ground(cx, z, ev); posts(cx, z);
+  if (Math.abs(cx + 400) < 1500) shed(-460);
+  if (Math.abs(cx - DACHA_X) < 1600) dacha(DACHA_X + 160);
+  if (Math.abs(cx - FENCE_X) < 1200) fence(FENCE_X, extra.fenceHit || 0);
+  if (Math.abs(cx - HAY_X) < 1300) hay(HAY_X, extra.hayBurst || 0);
+  if (extra.skid) { const [a, b] = extra.skid; line(a, gY(a) - 4, b, gY(b) - 4, 10, 'rgba(29,19,64,.55)'); }
+  if (extra.behind) extra.behind();
+  if (Math.abs(cx - TREE_X) < 1200 && !extra.treeFront) tree2(TREE_X, gY(TREE_X) - 20, 1.25, '#2e8b57');
+  if (carX != null) { const pose = carPose(carX, o.ext || 0); if (o.depth) pose.y -= 26 * o.depth; if (o.roll) pose.ang += o.roll; drawCar(pose, st, o, t, people); extra.pose = pose; }
+  if (Math.abs(cx - TREE_X) < 1200 && extra.treeFront) tree2(TREE_X, gY(TREE_X) - 20, 1.25, '#2e8b57');
+  if (extra.front) extra.front();
+  x.restore();
+  // ночь: затемнение, фары — светом
+  if (ev.night > 0) { x.fillStyle = `rgba(10,16,60,${.5 * ev.night})`; x.fillRect(0, 0, W, H); if (extra.beam) extra.beam(); }
+  if (ev.rain > 0) { x.save(); x.strokeStyle = 'rgba(220,235,255,.75)'; x.lineWidth = 4; x.lineCap = 'round';
+    for (let i = 0; i < 160 * ev.rain; i++) { const sp = 1400 + hh(i) * 500, px = (hh(i + 3) * 1300 + t * 260) % 1300 - 100, py = (hh(i + 7) * 2100 + t * sp) % 2100 - 100; x.beginPath(); x.moveTo(px, py); x.lineTo(px - 12, py + 50); x.stroke(); } x.restore(); }
+  return extra.pose;
+}
+const carScr = (pose, lx, ly) => { const c = Math.cos(pose.ang), s2 = Math.sin(pose.ang); return toScr(pose.x + lx * c - ly * s2, pose.y + lx * s2 + ly * c); };
+// ---------- оформление TikTok ----------
+const UPG = () => { const q = T(); return [['wheels', q.wheels], ['steer', q.steer], ['springs', q.springs], ['brakes', q.brakes], ['gear', q.gear], ['roof', q.roof], ['wipers', q.wipers], ['lights', q.lights], ['exhaust', q.pipe], ['belt', q.belt], ['bench', q.seats], ['trunk', q.trunk]]; };
+function icon(k, s) { x.save(); x.scale(s, s); x.lineJoin = 'round'; x.lineCap = 'round';
+  const st = (c, w = 5) => { x.lineWidth = w; x.strokeStyle = c; x.stroke(); };
+  if (k === 'wheels') { circ(0, 0, 22); fillS('#2b2b36', 4); circ(0, 0, 10); fillS('#ffd23f', 3); }
+  else if (k === 'steer') { circ(0, 0, 20); st(INK, 8); line(-18, 0, 18, 0, 6); line(0, 0, 0, 18, 6); }
+  else if (k === 'springs') { x.beginPath(); x.moveTo(0, -22); for (let i = 1; i <= 8; i++) x.lineTo(i % 2 ? 14 : -14, -22 + i * 5.5); st(INK, 9); x.beginPath(); x.moveTo(0, -22); for (let i = 1; i <= 8; i++) x.lineTo(i % 2 ? 14 : -14, -22 + i * 5.5); st('#ffd23f', 4); }
+  else if (k === 'brakes') { x.beginPath(); x.arc(4, 6, 20, Math.PI * .9, Math.PI * 2.1); st('#2b2b36', 9); x.save(); x.translate(-12, -12); x.rotate(.7); R(-12, -7, 24, 14, 4); fillS('#e63946', 4); x.restore(); }
+  else if (k === 'gear') { x.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 16 : 22, a = i / 16 * TAU; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); fillS('#9aa3b5', 4); circ(0, 0, 6); fillS('#fff', 3); }
+  else if (k === 'roof') { x.beginPath(); x.moveTo(-24, -2); x.lineTo(24, -2); x.lineTo(18, -14); x.lineTo(-18, -14); x.closePath(); fillS('#ff5a4e', 4); line(-18, -2, -18, 22, 5); line(18, -2, 18, 22, 5); R(-14, 2, 28, 18, 3); x.fillStyle = 'rgba(170,225,255,.9)'; x.fill(); }
+  else if (k === 'wipers') { x.beginPath(); x.arc(0, 18, 26, Math.PI * 1.15, Math.PI * 1.85); st('rgba(29,19,64,.35)', 4); line(0, 18, 14, -12, 6); line(10, -14, 18, -6, 5); }
+  else if (k === 'lights') { circ(-6, 0, 14); fillS('#fff3a0', 4); for (let i = -1; i <= 1; i++) line(12, i * 12, 26, i * 16, 4, '#ffb000'); }
+  else if (k === 'exhaust') { line(-22, 8, 12, 8, 10); line(-22, 8, 12, 8, 5, '#9aa3b5'); circ(20, -2, 7); x.fillStyle = '#9aa3b5'; x.fill(); circ(14, -14, 6); x.fill(); }
+  else if (k === 'belt') { line(-16, -20, 14, 20, 12); line(-16, -20, 14, 20, 6, '#e63946'); R(-6, -6, 12, 12, 3); fillS('#d9dde6', 3); }
+  else if (k === 'bench') { R(-20, -2, 40, 18, 6); fillS('#3d63d8', 4); R(-22, -22, 10, 40, 4); fillS('#3d63d8', 4); }
+  else if (k === 'trunk') { R(-20, -4, 40, 24, 4); fillS(WOOD_D, 4); line(-8, -4, -8, -18, 4, '#2e8b57'); circ(-12, -18, 6); fillS('#56c35a', 3); line(8, -4, 8, -16, 4, '#2e8b57'); circ(12, -16, 6); fillS('#56c35a', 3); }
+  x.restore(); }
+function pill(px, py, w, h, bg, k = 1) { x.beginPath(); x.roundRect(px - w / 2 + 6, py - h / 2 + 8, w, h, h / 2); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(px - w / 2, py - h / 2, w, h, h / 2); x.fillStyle = bg; x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke(); }
+function carIcon(px, py, s) { x.save(); x.translate(px, py); x.scale(s, s); R(-30, -14, 60, 18, 7); fillS('#e63946', 4); R(-14, -28, 30, 16, 6); fillS('#e63946', 4); for (const a of [-17, 17]) { circ(a, 6, 9); fillS('#2b2b36', 3); } x.restore(); }
+function hud(t) {
+  const q = T(), U = UPG(), n = U.filter(u => t >= u[1] - .1).length, hookK = seg(t, 1.5, 2.1), hk = seg(t, 0, .25);
+  // шапка
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+  const hy = 232, hA = hookK; if (hA > 0) { x.globalAlpha = hA; pill(268, hy, 440, 80, '#ffffff'); carIcon(104, hy + 4, 1.0); x.font = '900 36px Rubik'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = INK; x.fillText('СТРОИМ МАШИНУ', 142, hy + 3);
+    const done = t > q.car - .3, lab = done ? 'ГОТОВО!' : `АПГРЕЙД ${n}/12`, bump = U.some(u => t > u[1] - .1 && t < u[1] + .25) ? 1.12 : 1;
+    x.save(); x.translate(660 + (done ? 0 : 20), hy); x.scale(bump, bump); pill(0, 0, done ? 230 : 290, 80, done ? '#2ec27e' : '#ffd23f'); x.font = '900 34px Rubik'; x.textAlign = 'center'; x.fillStyle = done ? '#fff' : INK; x.fillText(lab, 0, 3); x.restore();
+    // инвентарь
+    const sy = 336; for (let i = 0; i < 12; i++) { const sx = 92 + i * 66, got = seg(t, U[i][1] - .1, U[i][1] + .25);
+      x.beginPath(); x.roundRect(sx - 29, sy - 29, 58, 58, 14); x.fillStyle = got > 0 ? '#ffffff' : 'rgba(29,19,64,.35)'; x.fill(); x.lineWidth = 5; x.strokeStyle = INK; x.stroke();
+      if (got > 0) { x.save(); x.translate(sx, sy); icon(U[i][0], E.back(got) * .95); x.restore(); if (got < 1) sparkleAt(sx, sy, got, 40); }
+      else { x.font = '900 28px Rubik'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText('?', sx, sy + 2); } }
+    x.globalAlpha = 1; }
+  // крючок в начале: большой заголовок
+  if (t < 2.1) { const k = E.back(hk) * (1 - E.in(hookK)); x.save(); x.translate(480, 520 - 200 * E.in(hookK)); x.scale(k, k); x.rotate(-.04);
+    x.beginPath(); x.roundRect(-430 + 12, -140 + 14, 860, 280, 46); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-430, -140, 860, 280, 46); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 86px Rubik'; x.fillStyle = INK; x.fillText('МОТОР + ДОСКА', 0, -50); x.fillStyle = '#e63946'; x.font = '900 96px Rubik'; x.fillText('= МАШИНА?', 0, 56); x.restore(); }
+  x.restore();
+}
+// карточки «проблема → решение»
+const PS = () => { const q = T(); return [
+  [null, null, 'КОЛЁСА', q.wheels, Ee('n02')], ['ЕДЕТ ТОЛЬКО ПРЯМО', q.straight, 'РУЛЬ', q.steer, Ee('n04')], ['ТРЯСЁТ НА КОЧКАХ', q.bump, 'ПРУЖИНЫ', q.springs, Ee('n06')],
+  ['НЕ МОЖЕТ ОСТАНОВИТЬСЯ', q.stop, 'ТОРМОЗА', q.brakes, Ee('n09')], ['НЕ ТЯНЕТ В ГОРКУ', q.weak, 'КОРОБКА ПЕРЕДАЧ', q.gear, Ee('n11')], ['ДОЖДЬ', q.rain, 'КРЫША И СТЕКЛО', q.roof, Ee('n12')],
+  ['НИЧЕГО НЕ ВИДНО', q.blind, 'ДВОРНИКИ', q.wipers, Ee('n13')], ['ТЕМНО', q.dark, 'ФАРЫ', q.lights, Ee('n14')], ['ДЫМ В ЛИЦО', q.smoke, 'ВЫХЛОПНАЯ ТРУБА', q.pipe, Ee('n15')],
+  ['РЕЗКИЙ ТОРМОЗ', q.hard, 'РЕМЕНЬ', q.belt, Ee('n16')], ['ДРУЗЬЯ', q.friends, 'ЗАДНИЕ СИДЕНЬЯ', q.seats, Ee('n17')], ['РАССАДА', q.seed, 'БАГАЖНИК', q.trunk, Ee('n18')]]; };
+function psCard(tag, txt, bg, k, y, mark) { if (k <= 0) return; const s = E.back(cl(k)); x.save(); x.translate(480, y); x.scale(s, s); x.rotate(-.02);
+  x.font = '900 54px Rubik'; let fs = 54; while (x.measureText(txt).width > 640 && fs > 36) { fs -= 2; x.font = `900 ${fs}px Rubik`; } const w = Math.max(420, x.measureText(txt).width + 120);
+  x.beginPath(); x.roundRect(-w / 2 + 10, -50 + 12, w, 100, 30); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-w / 2, -50, w, 100, 30); x.fillStyle = bg; x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.lineWidth = 10; x.lineJoin = 'round'; x.strokeStyle = INK; x.strokeText(txt, 0, 4); x.fillText(txt, 0, 4);
+  x.save(); x.translate(-w / 2 + 30, -50); x.rotate(-.06); x.beginPath(); x.roundRect(-8, -26, tag.length * 22 + 26, 44, 12); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 5; x.stroke(); x.font = '900 30px Rubik'; x.textAlign = 'left'; x.fillStyle = INK; x.fillText(tag, 5, -3); x.restore();
+  if (mark === 'x') cross(w / 2 - 10, -40, 26, 1); if (mark === 'v') check(w / 2 - 10, -40, 26, 1);
+  x.restore(); }
+function problems(t) { if (t > S('n08') - .4 && t < S('n09') - .15) return; for (const [p, pt, s, st2, e] of PS()) {
+  if (p && t > pt - .1 && t < st2 - .05) psCard('ПРОБЛЕМА', p, '#ff3b5c', seg(t, pt - .1, pt + .15), 470, t > st2 - .6 ? 'x' : null);
+  if (t > st2 - .1 && t < e + .25) psCard('РЕШЕНИЕ', s, '#2ec27e', seg(t, st2 - .1, st2 + .15) * (1 - seg(t, e + .05, e + .25)), 470, 'v'); } }
+// субтитры в стиле TikTok: выше подписи и левее кнопок
+let CHK = null;
+function captionsTT(t) {
+  if (!CHK) { CHK = []; let cur = []; D.cap.forEach((w, i) => { const nx = D.cap[i + 1]; cur.push(w); if (cur.length === 3 || /[.!?,:—…]$/.test(w.w) || !nx || nx.line !== w.line || nx.s - w.e > .35) { CHK.push(cur); cur = []; } }); }
+  const cc = CHK.find(c => t >= c[0].s - .08 && t < c[c.length - 1].e + .3); if (!cc) return;
+  const txt = cc.map(w => w.w.toUpperCase()); let fs = 80, sp, wd, tot;
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.textBaseline = 'middle'; x.textAlign = 'left'; x.lineJoin = 'round';
+  for (;;) { x.font = `900 ${fs}px Rubik`; sp = x.measureText(' ').width + fs * .45; wd = txt.map(s => x.measureText(s).width); tot = wd.reduce((a, b) => a + b, 0) + sp * (txt.length - 1); if (tot < 800 || fs < 50) break; fs -= 4; }
+  const k = cl((t - cc[0].s + .08) / .14), py = 1290; let px = 480 - tot / 2;
+  x.translate(480, py); x.scale(.8 + .2 * E.back(k), .8 + .2 * E.back(k)); x.rotate(-.015); x.translate(-480, -py);
+  txt.forEach((s, i) => { const w = cc[i], nx = cc[i + 1], on = t >= w.s - .03, act = on && t < (nx ? nx.s - .03 : w.e + .25);
+    if (act) { x.beginPath(); x.roundRect(px - fs * .2, py - fs * .62, wd[i] + fs * .4, fs * 1.22, fs * .28); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(px - fs * .2 - 4, py - fs * .62 - 6, wd[i] + fs * .4, fs * 1.22, fs * .28); x.fillStyle = '#ffd23f'; x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke();
+      x.fillStyle = INK; x.fillText(s, px - 4, py - 4); }
+    else { x.lineWidth = fs * .24; x.strokeStyle = INK; x.strokeText(s, px, py); x.fillStyle = on ? (w.hl ? '#ffd23f' : '#ffffff') : 'rgba(255,255,255,.55)'; x.fillText(s, px, py); }
+    px += wd[i] + sp; });
+  x.restore();
+}
+function ring(p, k, col = '#ff3b5c', r = 60) { if (k <= 0) return; x.save(); x.translate(p.x, p.y); x.scale(E.back(cl(k)), E.back(cl(k))); circ(0, 0, r); x.lineWidth = 16; x.strokeStyle = INK; x.stroke(); x.lineWidth = 8; x.strokeStyle = col; x.stroke(); x.restore(); }
+function warn2(k, y = 760) { if (k <= 0) return; const s = E.back(cl(k)); x.save(); x.translate(480, y); x.rotate(-.04); x.scale(s, s);
+  x.beginPath(); x.roundRect(-430 + 12, -140 + 14, 860, 280, 46); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-430, -140, 860, 280, 46); x.fillStyle = '#ff3b5c'; x.fill(); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.roundRect(-410, -120, 820, 240, 34); x.lineWidth = 6; x.strokeStyle = '#ffffff'; x.setLineDash([22, 14]); x.stroke(); x.setLineDash([]);
+  x.font = '900 80px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = INK;
+  for (const [s2, yy] of [['НЕ ПОВТОРЯЙТЕ', -46], ['ЭТО ДОМА!', 54]]) { x.strokeText(s2, 0, yy); x.fillStyle = yy < 0 ? '#ffffff' : '#ffd23f'; x.fillText(s2, 0, yy); } x.restore(); }
+function speedo(px, py, v, k) { if (k <= 0) return; const s = E.back(cl(k)); x.save(); x.translate(px, py); x.scale(s, s);
+  x.beginPath(); x.arc(0, 0, 110, Math.PI, 0); x.lineTo(110, 26); x.lineTo(-110, 26); x.closePath(); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke();
+  for (let i = 0; i <= 8; i++) { const a = Math.PI + i / 8 * Math.PI; line(Math.cos(a) * 84, Math.sin(a) * 84, Math.cos(a) * 100, Math.sin(a) * 100, 6, i > 5 ? '#ff3b5c' : INK); }
+  const a = Math.PI + cl(v) * Math.PI; line(0, 0, Math.cos(a) * 80, Math.sin(a) * 80, 11, '#ff3b5c'); circ(0, 0, 14); x.fillStyle = INK; x.fill(); x.restore(); }
+function speedLines(t, k) { if (k <= 0) return; x.save(); x.globalAlpha = .6 * k; x.strokeStyle = '#ffffff'; x.lineCap = 'round';
+  for (let i = 0; i < 24; i++) { const y = 420 + hh(i + 40) * 820, ph = (t * (2.5 + hh(i + 41) * 2) + hh(i + 42)) % 1, len = 120 + hh(i + 43) * 200; x.lineWidth = 6 + hh(i) * 6; x.beginPath(); x.moveTo(1180 - ph * 1500, y); x.lineTo(1180 - ph * 1500 + len, y); x.stroke(); } x.restore(); }
+function gear2(px, py, r, n, a, col) { x.save(); x.translate(px, py); x.rotate(a); x.beginPath();
+  for (let i = 0; i < n * 2; i++) { const rr = i % 2 ? r : r * 1.16, a0 = i / (n * 2) * TAU, a1 = (i + 1) / (n * 2) * TAU; x.lineTo(Math.cos(a0) * rr, Math.sin(a0) * rr); x.lineTo(Math.cos(a1) * rr, Math.sin(a1) * rr); }
+  x.closePath(); x.fillStyle = col; x.fill(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke(); circ(0, 0, r * .28); x.fillStyle = '#fff'; x.fill(); x.stroke(); x.restore(); }
+function gearPanel(px, py, t, k) { if (k <= 0) return; const s = E.back(cl(k)) * .7; x.save(); x.translate(px, py); x.scale(s, s);
+  x.beginPath(); x.roundRect(-300 + 10, -170 + 12, 600, 340, 40); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-300, -170, 600, 340, 40); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke();
+  const a = t * 4; gear2(-130, -20, 58, 9, a, '#ff7a1a'); gear2(96, -20, 110, 17, -a * 9 / 17 + .18, '#3d63d8');
+  x.font = '900 36px Rubik'; x.textAlign = 'center'; x.fillStyle = INK; x.fillText('МОТОР', -130, 120); x.fillText('КОЛЁСА', 96, 130);
+  x.restore(); }
+const CONF2 = Array.from({ length: 80 }, (_, i) => ({ x: hh(i + 700) * 1080, v: 420 + hh(i + 701) * 500, w: hh(i + 702) * 6, d: hh(i + 703) * .5, c: ['#ff3b5c', '#ffd23f', '#3d8bff', '#2ec27e', '#ff7ac8'][i % 5] }));
+function confetti2(t, t0) { for (const f of CONF2) { const tt = t - t0 - f.d; if (tt < 0) continue; const yy = -30 + tt * f.v; if (yy > H) continue; x.save(); x.translate(f.x + Math.sin(t * 3 + f.w) * 30, yy); x.rotate(t * 5 + f.w); x.fillStyle = f.c; x.fillRect(-13, -7, 26, 14); x.restore(); } }
+// ---------- кадры ----------
+const run = (t, a, b, x0, x1, p = 1) => mix(x0, x1, Math.pow(seg(t, a, b), p));
+const shake = (t, a = 1) => Math.sin(t * 40) * 3 * a;
+const SH = {
+  n01(t) { const q = T(), k = E.io(seg(t, 0, Ee('n01'))), st = { wheels: 0, stack: 1 };
+    world(t, mix(1.25, 1.6, k), mix(110, 90, k), GY - 230, null, st, {}, null, { front: () => {
+      x.save(); x.translate(-80, GY - 4); R(-190, -14, 380, 16, 6); fillS(WOOD, 6); x.restore();
+      x.save(); x.translate(150, GY - 4); x.rotate(.15); x.translate(-116, 112); R(60, -210, 112, 98, 8); fillS('#4a4f5c'); for (let i = 0; i < 4; i++) line(72, -188 + i * 18, 160, -188 + i * 18, 4, '#9aa3b5'); R(56, -222, 120, 24, 8); fillS('#ff7a1a', 6); circ(116, -160, 26); fillS('#9aa3b5', 5); line(130, -222, 118, -282, 16); line(130, -222, 118, -282, 8, '#4a4f5c'); x.restore();
+      stander('tema', t, 290, { turn: -.5, hands: t > q.none ? { l: [-150, -300], r: [150, -300] } : { l: [-60, -170], r: [-170, -250] }, hs: { l: 'open', r: 'open' }, face: { eyes: t > q.none ? 'half' : 'happy', brows: t > q.none ? 'worried' : 'up', mouth: t > q.none ? 'wavy' : 'grin', look: [-1, .4] } }); } });
+    const pm = toScr(150, GY - 210), pb = toScr(-120, GY - 40);
+    chip('МОТОР', pm[0], pm[1] - 40, seg(t, q.motor - .1, q.motor + .2), '#ff7a1a', INK, 52, -.04); chip('+ ДОСКА', pb[0], pb[1] + 70, seg(t, q.board - .1, q.board + .2), '#e0a35e', INK, 50, .04); },
+  n02(t) { const q = T(), up = E.io(seg(t, q.put - .2, q.put + .5)), st = Object.assign(parts(t), { stack: 1 });
+    world(t, 1.55, 70, GY - 230, 0, st, { run: false }, null, { behind: () => {}, front: () => {
+      stander('tema', t, 280, { turn: -.6, hands: { l: [-150, -240 + Math.sin(t * 14) * 30], r: [-120, -200] }, hs: { l: 'fist', r: 'open' }, face: { eyes: 'happy', brows: 'up', mouth: 'grin', look: [-1, .5] } }); } });
+    chip('4 КОЛЕСА', 480, 640, seg(t, q.wheels - .1, q.wheels + .2) * 0, '#ffd23f', INK, 56, -.03); },
+  n03(t) { const q = T(), cr = q.fence + .05, start = q.start + .3, px = t < cr ? run(t, start, cr, 0, FENCE_X - 196, 2) : FENCE_X - 196 - E.out(seg(t, cr, cr + .4)) * 70;
+    const hit = seg(t, cr, cr + .8), st = parts(t), lurch = E.out(seg(t, cr, cr + .12)) * (1 - seg(t, cr + .3, cr + .9));
+    world(t, 1.45, px + 140, gY(px) - 250, px, st, { spin: px / WR, run: t > q.start, bounce: t > q.start ? shake(t, .6) : 0 }, L => {
+      if (L === 'driver') temaSeat(t, { dx: lurch * 40, lean: lurch * .35, face: t > q.straight ? { eyes: 'wide', brows: 'worried', mouth: 'O' } : { eyes: 'happy', brows: 'up', mouth: 'grin' }, hands: t > q.straight ? { l: [120, -420], r: [150, -440] } : KNEE, hs: { l: 'open', r: 'open' } }); },
+      { fenceHit: hit, front: () => { if (t > q.start - .1 && t < cr) smokePuffs(px + 118, gY(px) - 290, t, 4, 26, 'rgba(70,70,80,.75)'); } });
+    comic('БАМ!', 640, 590, 150, seg(t, cr, cr + .15) * (1 - seg(t, cr + 1, cr + 1.3)), .08, '#ffd23f'); },
+  n04(t) { const q = T(), px = run(t, q.steer + .2, Ee('n04') + .4, TREE_X - 900, TREE_X + 650), d = Math.sin(Math.PI * seg(px, TREE_X - 520, TREE_X + 380)), dd = Math.cos(Math.PI * seg(px, TREE_X - 520, TREE_X + 380));
+    const st = parts(t), steer = (t > q.steer + .2 ? dd * .9 : 0);
+    world(t, 1.35, px + 120, GY - 260, px, st, { spin: px / WR, run: true, depth: d, steer, steerW: steer * 2, bounce: shake(t, .5) }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, face: { eyes: 'happy', brows: 'up', mouth: 'grin' } }); }, { treeFront: d > .5 });
+    if (t < q.steer + .6) { const p = toScr(px + 16, gY(px) - 234); ring({ x: p[0], y: p[1] }, seg(t, q.steer, q.steer + .2), '#ffd23f', 70); } },
+  n05(t) { const q = T(), px = run(t, S('n05') - .15, Ee('n05') + .3, BUMPS[0] - 420, BUMPS[3] + 260), on = BUMPS.some(c => Math.abs(px + WBF - c) < 70 || Math.abs(px - WBF - c) < 70);
+    const st = parts(t), b = on ? -Math.abs(Math.sin(t * 26)) * 30 : shake(t, .6);
+    world(t, 1.75, px + 60, GY - 230, px, st, { spin: px / WR, run: true, bounce: b, roll: on ? Math.sin(t * 22) * .04 : 0 }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, dy: b * .8, face: { eyes: 'wide', brows: 'worried', mouth: t > q.teeth - .2 ? (Math.sin(t * 50) > 0 ? 'grin' : 'E') : 'O', open: .6 } }); });
+    comic('ДЫР-ДЫР-ДЫР!', 540, 575, 88, seg(t, q.teeth, q.teeth + .2), -.06, '#ffffff'); },
+  n06(t) { const q = T(), sp = q.springs, go = sp + .8, px = t < go ? BUMPS[0] - 420 : run(t, go, Ee('n06') + .3, BUMPS[0] - 420, BUMPS[3] + 260), st = parts(t);
+    const z = t < go ? 2.3 : 1.6, cx = t < go ? px - 60 : px + 60, cy = t < go ? GY - 150 : GY - 230;
+    world(t, z, cx, cy, px, st, { spin: px / WR, run: true, bounce: shake(t, .3) }, L => { if (L === 'driver') temaSeat(t, { steer: true, face: { eyes: 'happy', brows: 'up', mouth: t > q.smooth ? 'grin' : 'smile' } }); });
+    if (t < go) { const p = toScr(px - WBF, GY - 110); ring({ x: p[0], y: p[1] }, seg(t, sp + .1, sp + .3), '#ffd23f', 80); }
+    if (t > q.smooth - .1) comic('МЯГКО!', 600, 580, 100, seg(t, q.smooth, q.smooth + .2), -.05, '#2ec27e'); },
+  n07(t) { const q = T(), a = S('n07') - .15, k = seg(t, a, Ee('n07') + .3), px = 4300 + 2000 * k * k, st = parts(t);
+    world(t, 1.5, px + 80, GY - 240, px, st, { spin: px / WR, run: true, bounce: shake(t, 1 + k) }, L => {
+      if (L === 'driver') temaSeat(t, { steer: t < q.stop, lean: -.1 * k, hands: t > q.stop ? { l: [60, -380], r: [80, -380] } : undefined, hs: t > q.stop ? { l: 'open', r: 'open' } : undefined,
+        face: t > q.stop - .3 ? { eyes: 'wide', brows: 'worried', mouth: 'O' } : { eyes: 'happy', brows: 'up', mouth: 'grin' } }); });
+    speedLines(t, k); speedo(790, 600, .2 + k * .8, seg(t, q.fast - .4, q.fast));
+    if (t > q.stop - .1) comic('КАК?!', 620, 585, 110, seg(t, q.stop, q.stop + .2), -.08, '#ff5a36'); },
+  n08(t) { const q = T(), a = S('n08') - .35, hitT = a + .25, px = mix(HAY_X - 1100, HAY_X - 460, seg(t, a, hitT)) + E.out(seg(t, hitT, hitT + .3)) * 40, st = parts(t), burst = seg(t, hitT, hitT + 1.2);
+    world(t, 1.3, HAY_X - 320, GY - 260, px, st, { spin: px / WR, run: false }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, straw: t > hitT, dx: t > hitT ? 20 * (1 - seg(t, hitT + .2, hitT + .6)) : 0, face: { eyes: t > hitT + .2 ? 'half' : 'wide', brows: 'worried', mouth: t > hitT + .2 ? 'wavy' : 'O' } }); }, { hayBurst: burst });
+    comic('БУХ!', 700, 600, 130, seg(t, hitT, hitT + .15) * (1 - seg(t, hitT + .8, hitT + 1)), .08, '#ffd23f'); warn2(seg(t, S('n08') + .05, S('n08') + .35), 560); },
+  n09(t) { const q = T(), br = q.pedal + .1, a = S('n09') - .15, px = t < br ? run(t, a, br, 7000, 7420) : 7420 + 300 * E.out(seg(t, br, br + 1.3)), st = parts(t), press = seg(t, br - .2, br + .1), sl = t > br && t < br + 1.3;
+    world(t, 1.55, px + 60, GY - 230, px, st, { spin: px / WR, run: true, pedal: press, glow: sl, bounce: shake(t, .4), roll: sl ? -.03 * (1 - seg(t, br + 1, br + 1.3)) : 0 }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, face: t > q.stopped ? { eyes: 'happy', brows: 'up', mouth: 'grin' } : { eyes: 'open', brows: 'angry', mouth: 'wavy' } }); }, { skid: t > br ? [7420 - WBF - 20, px - WBF] : null });
+    if (t > q.pads - .1 && t < q.stopped) { const p = toScr(px - WBF - 34, GY - 82); ring({ x: p[0], y: p[1] }, seg(t, q.pads - .1, q.pads + .2), '#ffd23f', 60); }
+    if (t > q.stopped - .1) comic('СТОП!', 640, 630, 120, seg(t, q.stopped, q.stopped + .2), -.06, '#2ec27e'); },
+  n10(t) { const q = T(), a = S('n10') - .15, k = seg(t, a, q.stall), px = HILL[0] - 350 + 640 * E.out(k) - E.io(seg(t, q.stall + .2, Ee('n10') + .3)) * 90, st = parts(t), pose = carPose(px, 0);
+    world(t, 1.45, px + 40, pose.y - 230, px, st, { spin: px / WR, run: t < q.stall, bounce: t < q.stall ? shake(t, 1.5) : 0 }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, face: t > q.stall ? { eyes: 'half', brows: 'sad', mouth: 'frown' } : { eyes: 'open', brows: 'worried', mouth: 'wavy' } }); },
+      { front: () => { if (t > q.weak - .3 && t < q.stall + .8) { const p = carScr(pose, 118, -290); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); smokePuffs(p[0], p[1], t * 1.5, 5, 40, 'rgba(60,60,70,.8)'); x.restore(); } } });
+    comic('ПЫХ… ПЫХ…', 540, 580, 86, seg(t, q.weak, q.weak + .2) * (1 - seg(t, q.stall, q.stall + .2)), -.06, '#ffffff');
+    if (t > q.stall + .1) chip('ЗАГЛОХ', 600, 590, seg(t, q.stall + .15, q.stall + .35), '#ff3b5c', '#fff', 62, .04); },
+  n11(t) { const q = T(), k = seg(t, q.slow - .2, q.over + .2), px = mix(HILL[0] + 200, HILL[2] + 200, E.io(k)), st = parts(t), pose = carPose(px, 0);
+    world(t, 1.2, px + 60, pose.y - 290, px, st, { spin: px / WR, run: t > q.low - .2, lever: seg(t, q.low - .3, q.low), bounce: shake(t) }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, hands: t < q.slow ? { l: [190, -282], r: [160, -200] } : undefined, face: t > q.over - .3 ? { eyes: 'happy', brows: 'up', mouth: 'grin' } : { eyes: 'open', brows: 'up', mouth: 'smile' } }); });
+    gearPanel(480, 625, t, seg(t, q.low - .2, q.low + .1) * (1 - seg(t, q.over - .3, q.over)));
+    if (t > q.over - .1) comic('УРА!', 640, 590, 130, seg(t, q.over, q.over + .2), -.06, '#ffd23f'); },
+  n12(t) { const q = T(), px = run(t, S('n12') - .15, Ee('n12') + .3, 10000, 10380), st = parts(t), dry = t > q.roof + .2;
+    world(t, 1.55, px + 60, GY - 260, px, st, { spin: px / WR, run: true, bounce: shake(t, .5), glass: t > q.glass - .1 }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, face: dry ? { eyes: 'happy', brows: 'up', mouth: 'smile' } : { eyes: 'half', brows: 'sad', mouth: 'frown', sweat: 1 } }); });
+    if (t > q.glass - .1) chip('+ СТЕКЛО', 660, 590, seg(t, q.glass - .1, q.glass + .2), '#bfe9ff', INK, 52, .04); },
+  n13(t) { const q = T(), tw = q.wipers, half = .55, ev = env(t);
+    // вид изнутри через лобовое стекло
+    sky(ev, t); x.save(); x.fillStyle = '#7f9a86'; x.fillRect(0, 760, W, 500); x.beginPath(); x.moveTo(380, 760); x.lineTo(600, 760); x.lineTo(1200, 1500); x.lineTo(-200, 1500); x.closePath(); x.fillStyle = '#a08a6a'; x.fill();
+    for (let i = 0; i < 8; i++) { const ph = (t * .6 + i / 8) % 1, sc = .3 + ph * 1.6, sx = 490 + (i % 2 ? 1 : -1) * (160 + ph * 700); tree2(sx, 760 + ph * 500, sc * .7, '#4d7a55'); }
+    x.restore();
+    const wa = tt => { if (tt < tw) return 0; const n = (tt - tw) / half; return Math.floor(n) % 2 ? 1 - n % 1 : n % 1; }, ang = a => mix(-1.35, 1.35, a);
+    // капли: стираются, когда дворник проходит
+    const amount = seg(t, S('n13') - .3, q.blind);
+    for (let i = 0; i < 150; i++) { if (hh(i + 300) > amount) continue; const dx0 = 60 + hh(i + 301) * 900, dy0 = 380 + hh(i + 302) * 860, r = 10 + hh(i + 303) * 24;
+      let born = S('n13') - 1 + hh(i + 304) * 1.2; if (t > tw) { const a0 = Math.atan2(dx0 - 480, -(dy0 - 1330)) / 1.35 * .5 + .5, n = Math.floor((t - tw) / half); for (let m = n; m >= 0; m--) { const tc = tw + (m + (m % 2 ? 1 - a0 : a0)) * half; if (tc <= t) { born = tc + .25 + hh(i + m) * .8; break; } } }
+      const kk = cl((t - born) * 2); if (kk <= 0) continue; const rr = r * kk; x.beginPath(); x.ellipse(dx0, dy0 + ((t - born) % 2) * 10, rr * .8, rr, 0, 0, TAU); x.fillStyle = 'rgba(210,235,255,.6)'; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(29,19,64,.45)'; x.stroke();
+      circ(dx0 - rr * .3, dy0 - rr * .35 + ((t - born) % 2) * 10, rr * .22); x.fillStyle = 'rgba(255,255,255,.9)'; x.fill(); }
+    if (t > tw) { x.save(); x.translate(480, 1330); x.rotate(ang(wa(t))); line(0, 0, 0, -800, 30); line(0, 0, 0, -800, 14, '#4a4f5c'); x.restore(); }
+    // рамка окна и руль
+    x.fillStyle = '#2b2b36'; x.beginPath(); x.rect(0, 0, W, H); x.roundRect(50, 400, 860, 860, 60); x.fill('evenodd'); x.beginPath(); x.roundRect(50, 400, 860, 860, 60); x.lineWidth = 12; x.strokeStyle = INK; x.stroke();
+    x.save(); x.translate(480, 1460); circ(0, 0, 300); x.lineWidth = 70; x.strokeStyle = INK; x.stroke(); x.lineWidth = 50; x.strokeStyle = '#3a3a48'; x.stroke(); x.restore();
+    for (const sd of [-1, 1]) { circ(480 + sd * 250, 1230, 56); fillS('#ffcf9e', 8); }
+  },
+  n14(t) { const q = T(), px = run(t, S('n14') - .15, Ee('n14') + .3, 10800, 11200), on = seg(t, q.lights, q.lights + .25), st = parts(t); let pose;
+    pose = world(t, 1.5, px + 90, GY - 240, px, st, { spin: px / WR, run: true, lights: on > .5, bounce: shake(t, .5) }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, face: t > q.lights + .3 ? { eyes: 'happy', brows: 'up', mouth: 'grin' } : { eyes: 'wide', brows: 'worried', mouth: 'wavy' } }); },
+      { beam: () => { if (on <= 0) return; const p = carScr(pose || carPose(px, 0), 182, -168); x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(p[0], p[1], 10, p[0], p[1], 900); g.addColorStop(0, `rgba(255,240,170,${.75 * on})`); g.addColorStop(1, 'rgba(255,240,170,0)');
+        x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[0] + 950, p[1] - 160); x.lineTo(p[0] + 950, p[1] + 260); x.closePath(); x.fillStyle = g; x.fill(); circ(p[0], p[1], 40 * on); x.fillStyle = `rgba(255,250,200,${on})`; x.fill(); x.restore(); } });
+  },
+  n15(t) { const q = T(), px = run(t, S('n15') - .15, Ee('n15') + .3, 11500, 12000), fixed = t > q.pipe + .3, st = parts(t), z = fixed ? 1.45 : 1.9, pose = carPose(px, 0);
+    world(t, z, fixed ? px - 40 : px + 20, GY - (fixed ? 230 : 280), px, st, { spin: px / WR, run: true, bounce: shake(t, .5) }, L => {
+      if (L === 'driver') temaSeat(t, { steer: true, hands: !fixed && t > q.face ? { l: [140, -330], r: [190, -290] } : undefined, face: fixed ? { eyes: 'happy', brows: 'up', mouth: 'smile' } : { eyes: 'closed', brows: 'worried', mouth: t > q.face ? 'O' : 'wavy' } }); },
+      { front: () => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); if (!fixed) { const p = carScr(pose, 118, -290); for (let i = 0; i < 7; i++) { const ph = (t * 1.2 + i / 7) % 1; x.globalAlpha = Math.sin(ph * Math.PI) * .85; circ(p[0] - ph * 300, p[1] - 40 + Math.sin(ph * 6 + i) * 30, 30 + ph * 60); x.fillStyle = '#4d4d5a'; x.fill(); } x.globalAlpha = 1; }
+        else { const p = carScr(pose, -200, -86); smokePuffs(p[0], p[1], t * 1.6, 5, 22, 'rgba(150,150,160,.6)', -1, .4); } x.restore(); } });
+    if (!fixed) comic('КХЕ-КХЕ!', 660, 585, 88, seg(t, q.face, q.face + .2), .06, '#cfcfd8');
+    if (t > q.muff - .2) chip('+ ГЛУШИТЕЛЬ', 560, 590, seg(t, q.muff - .1, q.muff + .2), '#9aa3b5', INK, 52, .03); },
+  n16(t) { const q = T(), h1 = q.hard + .1, px0 = run(t, S('n16') - .15, h1, 12200, 12520, .7), h2 = q.belt + .9, px = t > q.belt + .2 ? px0 + 200 * E.out(seg(t, q.belt + .2, h2)) : px0;
+    const jolt = seg(t, h1, h1 + .2) * (1 - seg(t, h1 + .6, q.belt - .1)), j2 = seg(t, h2, h2 + .15) * (1 - seg(t, h2 + .25, h2 + .6)), st = parts(t);
+    world(t, 1.7, px + 30, GY - 250, px, st, { spin: px / WR, run: true, lurch: j2 * 8, roll: -.04 * (jolt + j2) }, L => {
+      if (L === 'driver') temaSeat(t, { steer: jolt < .3, dx: jolt * 70 + j2 * 8, dy: -jolt * 10, lean: jolt * .45 + j2 * .06, hands: jolt > .3 ? { l: [250, -380], r: [270, -360] } : undefined, hs: jolt > .3 ? { l: 'open', r: 'open' } : undefined,
+        face: jolt > .3 ? { eyes: 'wide', brows: 'worried', mouth: 'O' } : { eyes: 'happy', brows: 'up', mouth: 'smile' } }); });
+    comic('ОЙ!', 720, 590, 120, seg(t, h1, h1 + .15) * (1 - seg(t, q.belt - .3, q.belt)), .08, '#ffd23f'); if (t > h2) check(780, 590, 40, seg(t, h2 + .2, h2 + .5)); },
+  n17(t) { const q = T(), px = run(t, S('n17') - .15, q.friends + .8, ANYA_X - 900, ANYA_X - 260, .5), ext = E.io(seg(t, q.longer - .1, q.longer + .8)), st = parts(t), sat = t > q.seats + .25;
+    const w = seg(t, q.ride - .2, q.seats - .2), ax = mix(ANYA_X, ANYA_X - 160, E.out(w));
+    world(t, 1.3, px - 80, GY - 260, px, st, { spin: px / WR, run: true, ext }, L => {
+      if (L === 'back' && sat) anyaSeat(t, { hands: { l: [-60, -400], r: [-40, -380] }, hs: { l: 'wave', r: 'wave' } });
+      if (L === 'driver') temaSeat(t, { steer: true, face: { eyes: 'happy', brows: 'up', mouth: 'grin', look: [-1, 0] } }); },
+      { behind: () => { const bx = ANYA_X + 130; R(bx - 8, GY - 320, 16, 310, 4); fillS('#9aa3b5', 5); R(bx - 90, GY - 380, 180, 70, 12); fillS('#3d63d8', 6); x.font = '900 30px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('ОСТАНОВКА', bx, GY - 344); },
+        front: () => { if (!sat) stander('anya', t, ax, { turn: -.5, bob: w > 0 && w < 1 ? -Math.abs(Math.sin(t * 9)) * 8 : 0, hands: t > q.ride - .3 ? { l: [-170, -420 + Math.sin(t * 10) * 25], r: [60, -250] } : { l: [-80, -230], r: [80, -230] }, hs: { l: 'wave', r: 'open' }, face: { eyes: 'happy', brows: 'up', mouth: 'grin', look: [-1, 0] } }); } });
+    if (t > q.longer - .1 && t < q.seats) comic('ДЛИННЕЕ!', 520, 590, 96, seg(t, q.longer, q.longer + .2), -.04, '#ffffff'); },
+  n18(t) { const q = T(), px = DACHA_X - 60, st = parts(t), sat = t > Ee('n18') - .3, lid = E.out(seg(t, q.trunk, q.trunk + .4)) * (1 - E.in(seg(t, Ee('n18') - .1, Ee('n18') + .3)));
+    const inT = i => seg(t, q.trunk + .3 + i * .25, q.trunk + .75 + i * .25), nIn = [0, 1, 2].filter(i => inT(i) >= 1).length;
+    world(t, 1.05, px - 200, GY - 300, px, st, { ext: 1, lid, crates: Math.min(1, nIn) }, L => {
+      if (L === 'back') { if (sat) zinaSeat(t, {}); anyaSeat(t, { face: { eyes: 'happy', brows: 'up', mouth: 'smile', look: [-1, 0] } }); }
+      if (L === 'driver') temaSeat(t, { steer: true, face: { eyes: 'happy', brows: 'up', mouth: 'smile', look: [-1, 0] } }); },
+      { front: () => { if (!sat) stander('zina', t, px - 500, { turn: .4, hands: t > q.seed - .2 ? { l: [-100, -330], r: [180, -400] } : { l: [-120, -300], r: [120, -300] }, hs: { l: 'open', r: 'open' }, face: { eyes: 'happy', brows: 'up', mouth: t > q.trunk + .4 ? 'grin' : 'smile', look: [1, 0] } });
+        for (let i = 0; i < 3; i++) { const k = inT(i); if (k >= 1) continue; const sx = px - 640 + i * 60, tx = px - 420 + 42, ty = gY(px) - 200; const cx2 = mix(sx, tx, E.io(k)), cy2 = mix(GY - 4, ty, E.io(k)) - Math.sin(k * Math.PI) * 160; crate(cx2, cy2, .62); } } });
+  },
+  n19(t) { const q = T(), go = seg(t, q.car + .4, Ee('n19') + 1.6), px = DACHA_X - 60 + 900 * go * go, st = parts(t), k = E.io(seg(t, S('n19') - .15, Ee('n19') + 1));
+    world(t, mix(1.2, 1.0, k), px + 10, GY - mix(290, 350, k), px, st, { ext: 1, crates: 1, spin: px / WR, run: true, lights: true, bounce: shake(t, .4) }, L => {
+      if (L === 'back') { zinaSeat(t, { hands: { l: [-40, -450 + Math.sin(t * 8) * 20], r: [130, -260] }, hs: { l: 'wave' } }); anyaSeat(t, { hands: { l: [-60, -400 + Math.sin(t * 9) * 20], r: [-40, -380] }, hs: { l: 'wave', r: 'wave' } }); }
+      if (L === 'driver') temaSeat(t, { steer: t > q.car, hands: t < q.car ? { l: [60, -440], r: [90, -450] } : undefined, hs: t < q.car ? { l: 'fist', r: 'fist' } : undefined, face: { eyes: 'happy', brows: 'up', mouth: 'grin' } }); });
+    confetti2(t, q.congrats);
+    const ck = seg(t, q.car - .2, q.car + .15); if (ck > 0) { const s = E.back(ck); x.save(); x.translate(480, 590); x.rotate(-.03); x.scale(s, s);
+      x.beginPath(); x.roundRect(-430 + 12, -130 + 14, 860, 260, 46); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-430, -130, 860, 260, 46); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = INK; x.font = '900 84px Rubik'; x.fillText('ПОЗДРАВЛЯЮ!', 0, -44); x.font = '900 50px Rubik'; x.fillStyle = '#e63946'; x.fillText('ВЫ ПОСТРОИЛИ АВТОМОБИЛЬ', 0, 50); x.restore(); }
+    if (t < q.car - .2) comic('ПОЗДРАВЛЯЮ!', 480, 590, 104, seg(t, q.congrats - .1, q.congrats + .2), -.05, '#ffd23f');
+    const ct = seg(t, Ee('n19') + .35, Ee('n19') + .65); if (ct > 0) { const s = E.back(ct); x.save(); x.translate(450, 1290); x.scale(s, s); x.rotate(-.02);
+      pill(0, 0, 760, 96, '#ff3b5c'); x.font = '900 44px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('А ЧТО ДОБАВИШЬ ТЫ?', 0, 4);
+      x.restore(); x.save(); x.translate(880 + Math.sin(t * 8) * 10, 1290); x.beginPath(); x.moveTo(-40, -24); x.lineTo(10, -24); x.lineTo(10, -50); x.lineTo(60, 0); x.lineTo(10, 50); x.lineTo(10, 24); x.lineTo(-40, 24); x.closePath(); fillS('#ffd23f', 7); x.restore(); } },
+};
+const ORDER = Array.from({ length: 19 }, (_, i) => `n${String(i + 1).padStart(2, '0')}`);
+function shotAt(t) { let cur = 'n01', t0 = 0; for (const id of ORDER) { const s0 = id === 'n01' ? 0 : S(id) - (id === 'n08' ? .35 : .15); if (t >= s0) { cur = id; t0 = s0; } } return [cur, t0]; }
+function uiMock() { // только для проверки: примерное место интерфейса TikTok
+  x.save(); x.globalAlpha = .45; x.fillStyle = '#000'; x.fillRect(0, 0, W, 150); x.fillRect(0, 1520, 900, 400);
+  for (let i = 0; i < 5; i++) { circ(1010, 860 + i * 150, 46); x.fill(); } x.restore(); }
+window.renderFrame = t => {
+  x.setTransform(1, 0, 0, 1, 0, 0); if (!D) return;
+  if (location.hash === '#cover') return renderCover();
+  const [id, t0] = shotAt(t); SH[id](t);
+  const kf = seg(t, t0, t0 + .18); if (kf < 1 && !['n01', 'n08'].includes(id)) { x.fillStyle = `rgba(255,255,255,${.5 * (1 - kf)})`; x.fillRect(0, 0, W, H); }
+  hud(t); problems(t); captionsTT(t);
+  if (location.hash === '#ui') uiMock();
+};
+function renderCover() {
+  const q = T(), tb = S('n03') + .4;
+  // верх: «было» — доска с мотором
+  x.save(); x.beginPath(); x.rect(0, 0, W, 960); x.clip(); world(tb, 1.5, 40, GY - 47, 0, parts(tb), { run: true }, L => { if (L === 'driver') temaSeat(tb, { face: { eyes: 'wide', brows: 'up', mouth: 'O' } }); }); x.restore();
+  x.save(); x.beginPath(); x.rect(0, 960, W, 960); x.clip(); x.translate(0, 560); const ta = q.car + 1.0;
+  world(ta, 1.35, DACHA_X - 160, GY - 230, DACHA_X - 60, parts(ta), { ext: 1, crates: 1, lights: true }, L => { if (L === 'back') { zinaSeat(ta, {}); anyaSeat(ta, {}); } if (L === 'driver') temaSeat(ta, { steer: true, face: { eyes: 'happy', brows: 'up', mouth: 'grin' } }); }); x.restore();
+  x.fillStyle = INK; x.fillRect(0, 948, W, 24);
+  chip('БЫЛО', 200, 880, 1, '#fff', INK, 80, -.05); chip('СТАЛО', 840, 1800, 1, '#ffd23f', INK, 88, .04);
+  x.save(); x.translate(540, 960); x.beginPath(); x.moveTo(-100, -64); x.lineTo(100, -64); x.lineTo(100, 10); x.lineTo(160, 10); x.lineTo(0, 140); x.lineTo(-160, 10); x.lineTo(-100, 10); x.closePath(); fillS('#ff3b5c', 14); x.restore();
+  x.save(); x.translate(540, 220); x.rotate(-.03); x.beginPath(); x.roundRect(-480 + 12, -150 + 14, 960, 300, 50); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-480, -150, 960, 300, 50); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 100px Rubik'; x.fillStyle = INK; x.fillText('ИЗ ДОСКИ —', 0, -58); x.fillStyle = '#e63946'; x.fillText('В МАШИНУ!', 0, 62); x.restore();
+}
+document.fonts.load('900 60px Rubik', 'МОТОР').then(() => { window.READY = true; });
+</script></body></html>
