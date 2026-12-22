@@ -1,0 +1,195 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="../engine/node_modules/three/build/three.min.js"></script>
+<script src="lib9.js"></script>
+<script src="../tesla3d/chars3d.js"></script>
+<script src="../tesla3d/props.js"></script>
+<script src="plane.js"></script>
+<script src="hud9.js"></script>
+<script>
+// «Строим самолёт» в 3D: доска и мотор с пропеллером → колёса, крылья, хвост, рули, кабина, шасси, баки, второй мотор,
+// приборы, герметичная кабина, кресла, багажный отсек → настоящий самолёт. Каждая беда — своя деталь.
+let TM = null;
+function T() {
+  if (TM) return TM; const A = NWA;
+  TM = { board: A(/доска/, 'n01', .5), prop: A(/пропеллером/, 'n01', 1.4), none: A(/ничего/, 'n01', 2.4),
+    wheels: A(/колеса|колёса/, 'n02', .8), rush: A(/несется|несётся/, 'n02', 1.7), nofly: A(/взлетает/, 'n02', 3.2),
+    wings: A(/крылья/, 'n03', .4), down: A(/вниз/, 'n03', 1.9), push: A(/толкает/, 'n03', 2.9), up: A(/вверх/, 'n03', 3.6),
+    fly: A(/летите/, 'n04', .6), spin: A(/крутит/, 'n04', 1.7), leaf: A(/лист/, 'n04', 2.6),
+    tail: A(/хвост/, 'n06', .7), even: A(/ровно/, 'n06', 2), feather: A(/перья/, 'n06', 2.7), arrow: A(/стрелу/, 'n06', 3.4),
+    only: A(/только/, 'n07', 1.7), mnt: A(/гора/, 'n07', 3),
+    rud: A(/рули/, 'n08', .7), pull: A(/себя/, 'n08', 1.6), climb: A(/^вверх/, 'n08', 2.6), side: A(/вбок/, 'n08', 3.6), turn: A(/поворачивает/, 'n08', 4.2),
+    flies: A(/мошки/, 'n09', .9), cabin: A(/кабина/, 'n09', 2.4),
+    bounce: A(/подбрасывает/, 'n10', .9), gear: A(/шасси/, 'n10', 2.8), spr: A(/пружинами/, 'n10', 3.4),
+    drag: A(/тормозят/, 'n11', 1.3), retr: A(/убираются/, 'n11', 2.8),
+    fuel: A(/хватает/, 'n12', .5), vil: A(/деревни/, 'n12', 1.8), tanks: A(/баки/, 'n12', 3), inw: A(/^крылья/, 'n12', 3.9),
+    dead: A(/глохнет/, 'n13', 1), hush: A(/тишина/, 'n13', 1.9),
+    calm: A(/паники/, 'n14', .3), glide: A(/планировать/, 'n14', 2), two: A(/^два/, 'n14', 3.6),
+    cloud: A(/облако/, 'n15', .6), blind: A(/видно/, 'n15', 1.7), inst: A(/приборы/, 'n15', 2.7), alt: A(/высоту/, 'n15', 3.8), hor: A(/^верх/, 'n15', 4.6),
+    high: A(/выше/, 'n16', .1), breath: A(/дышать/, 'n16', 2.4), seal: A(/герметичной/, 'n16', 4), pump: A(/качаете/, 'n16', 4.8),
+    friends: A(/друзья/, 'n17', .2), longer: A(/удлиняете/, 'n17', 2.2), seats: A(/кресла/, 'n17', 3.8),
+    zina: A(/зина/, 'n18', .5), jars: A(/банок/, 'n18', 2), cargo: A(/багажный/, 'n18', 4),
+    congrats: S('n19'), plane: A(/самолет|самолёт/, 'n19', 2) };
+  return TM;
+}
+const after = (t, id) => t >= S(id) - .15, before = (t, id) => t < S(id) - .15;
+function parts(t) {
+  const q = T(), p = (a, d = .5) => seg(t, a - .15, a - .15 + d);
+  return { seat: seg(t, q.wheels - .9, q.wheels - .5), wheels: seg(t, q.wheels - .3, q.wheels + .6), wings: p(q.wings, .6), tail: p(q.tail, .6), rud: p(q.rud, .6), cabin: p(q.cabin, .5), canopy: seg(t, q.cabin + .15, q.cabin + .7),
+    springs: p(q.gear, .6), tanks: seg(t, q.tanks - .2, q.inw + .5), nose: p(q.two - .3, .6), hull: p(q.seal, .7), air: seg(t, q.pump - .3, q.pump + .1) * (before(t, 'n17') ? 1 : 0), seats: p(q.seats, .5), cargo: p(q.cargo, .5), trim: p(q.congrats + .3, .7) };
+}
+const C = c => new THREE.Color(c);
+const SKY = { day: [C(0x3fa9ff), C(0xe3f6ff)], cloud: [C(0xcfdbea), C(0xe9eff7)], high: [C(0x1f5fd0), C(0xbfe3ff)], gold: [C(0x4d8dff), C(0xffd2c4)] };
+function env(t) { const q = T(); let cloud = 0, high = 0;
+  if (after(t, 'n15') && before(t, 'n16')) cloud = seg(t, q.cloud - .1, q.blind - .2);
+  if (after(t, 'n16') && before(t, 'n17')) high = 1;
+  return { cloud, high, gold: after(t, 'n19') ? 1 : 0, sea: after(t, 'n19') }; }
+function applyWorld(t, look, o = {}) {
+  const ev = env(t), top = SKY.day[0].clone(), bot = SKY.day[1].clone(); for (const [k, key] of [[ev.gold, 'gold'], [ev.high, 'high'], [ev.cloud, 'cloud']]) { top.lerp(SKY[key][0], k); bot.lerp(SKY[key][1], k); }
+  OBJ.sky.material.uniforms.top.value.copy(top); OBJ.sky.material.uniforms.bot.value.copy(bot); OBJ.sky.position.copy(camera.position); OBJ.stars.visible = false;
+  scene.fog.color.copy(bot); scene.fog.near = mix(60, 3.2, ev.cloud); scene.fog.far = mix(230, 15, ev.cloud);
+  OBJ.hemi.intensity = mix(1.6, 1.9, ev.cloud); OBJ.sun.intensity = mix(2.3, 1.1, ev.cloud); OBJ.sun.color.set(0xfff1d6).lerp(C(0xffd8a0), ev.gold);
+  OBJ.sun.target.position.copy(look); OBJ.sun.position.copy(look).add(V(-9, 26, 18));
+  const cx = camera.position.x, low = look.y < 3, air = ev.high > 0;
+  OBJ.ground.visible = !ev.sea; OBJ.trees.forEach((tr, i) => { const L = 46 * 3.2; let px = tr.userData.bx; px += L * Math.round((cx - px) / L); tr.position.x = px; tr.visible = !ev.sea && !air && Math.abs(px - MNT_X) > 24 && !(Math.abs(px + 3) < 4 && tr.position.z < 0 && tr.position.z > -12) && !(Math.abs(px - AIR_X + 1) < 8 && tr.position.z < 0 && tr.position.z > -14); });
+  const L2 = 22 * 9; OBJ.clouds.forEach((c, i) => { const [bx, by, bz] = c.userData.b; let px = bx + t * .5; px += L2 * Math.round((cx - px) / L2); const base = o.cy ?? (low ? 17 : look.y + 2); c.position.set(px, base + by * 9 + (low ? Math.abs(bz) * .12 : 0) - (low ? 0 : 5), bz * (low ? 1.3 : 1)); c.visible = !air && !(o.noCloud && bz > 0); });
+  OBJ.deck.visible = air; if (air) { const LD = 12 * 6.4; OBJ.deck.children.forEach(c => { if (!c.userData.b) { c.position.x = cx; c.position.y = look.y - 6.2; return; } const [bx, by, bz] = c.userData.b; let px = bx; px += LD * Math.round((cx - px) / LD); c.position.set(px, look.y + by - (bz > -6 ? 4.2 : 1.8), bz); }); }
+  OBJ.fogCloud.visible = false;
+}
+// ---------- персонажи ----------
+const TE = makeChar('tema'), AN = makeChar('anya'), ZI = makeChar('zina'); scene.add(TE, AN, ZI);
+const STRAW = grp(TE.userData.head.U); for (let i = 0; i < 7; i++) mesh(new THREE.BoxGeometry(.9, .07, .07), M(0xf2c94c), [(hh(i) - .5) * .9, 1.0 + hh(i + 1) * .2, (hh(i + 2) - .5) * .7], STRAW, { rot: [0, i, (hh(i + 3) - .5) * 1.4], ol: .005 });
+let SMK = null;
+function sitIn(ch, lx, lz, o = {}) { if (ch.parent !== PL.b) PL.b.add(ch); poseChar(ch, Object.assign({ x: lx, y: -.005 + (o.dy || 0), z: lz, ry: Math.PI / 2, legs: 'sit', seatY: .3 }, o)); }
+function stand(ch, wx, wz, o = {}) { if (ch.parent !== scene) scene.add(ch); poseChar(ch, Object.assign({ x: wx, y: 0, z: wz }, o)); }
+const blink = (t, s) => blinkAt(t, s);
+const DRV = [.14, 0], HOLD = [-1.05, .1, .2, -.5], REST2 = [-.35, .12, .1, -.75];
+function pilot(t, o = {}) { const st = PL.stick.visible; const f = Object.assign({ emo: 'happy', blink: blink(t, 3) }, o.face || {});
+  sitIn(TE, DRV[0] + (o.dx || 0), DRV[1], { t, armR: o.armR || (st ? HOLD : REST2), armL: o.armL || REST2, lean: o.lean || 0, look: o.look === undefined ? wpos(PL.b, V(4, .95, 3.4)) : o.look || undefined, face: f, dy: o.dy || 0, nod: o.nod || 0, roll: o.roll || 0 });
+  const wind = o.wind ?? 0; PL.scarf.forEach((s, i) => { s.visible = wind > 0; if (!s.visible) return; s.position.set(DRV[0] - .16 - i * .12 * wind, .6 + Math.sin(t * 13 - i * .9) * .035 * (i * .5 + .3) - (1 - wind) * i * .07, .03 + Math.sin(t * 9 - i * .7) * .03 * i * .4); s.rotation.set(Math.sin(t * 11 - i) * .3, 0, Math.sin(t * 13 - i * .9) * .35); }); }
+function proj(v) { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; }
+const wpos = (o, l) => o.localToWorld(l.clone());
+function resetDyn() { [TE, AN, ZI].forEach(c => { c.visible = false; c.rotation.set(0, 0, 0); }); STRAW.visible = false; SMK.visible = false; SMK.rotation.y = 0; SMK.scale.setScalar(1); PL.scarf.forEach(s => { s.visible = false; }); OBJ.straw.forEach(s => { s.visible = false; }); OBJ.flies.forEach(s => { s.visible = false; });
+  OBJ.crates.forEach(c => { c.visible = false; if (c.parent !== scene) scene.add(c); c.rotation.set(0, 0, 0); }); OBJ.hay.rotation.set(0, 0, 0); PL.m1.rotation.set(0, 0, 0); OBJ.sockC.rotation.z = -.3; }
+const shake = (t, a = 1) => ({ shR: Math.sin(t * 34) * .006 * a, bounce: Math.sin(t * 41) * .008 * a });
+// полёт: положение по времени кадра; v — скорость, у — высота
+const hover = (t, a = 1) => ({ dy: Math.sin(t * 1.7) * .12 * a, roll: Math.sin(t * 1.1) * .06 * a, pitch: Math.sin(t * 1.4 + 1) * .03 * a });
+const K0 = t => parts(t);
+const smokeAt = (t, p, s = .5, col = 1.6) => { SMK.visible = true; SMK.position.copy(p); SMK.scale.setScalar(s); SMK.rotation.y = Math.PI; SMK.userData.tick(t * col); };
+// ---------- кадры ----------
+const SH = {
+  n01(t) { const q = T(), k = E.io(seg(t, 0, Ee('n01') - .1)), look = setCam(V(6.5, 4.4, 10.5).lerp(V(2.7, 1.9, 5.7), k), V(-.6, .6, -1).lerp(V(.35, .62, -.15), k), 48);
+    planeParts({ ...K0(t), seat: 0, wheels: 0 }, { spin: t > q.prop ? (t - q.prop) * 5 : 0, rpm: .1 }); placePlane(-.4, .05, .1, { yaw: .12 }); PL.m1.position.set(1.7, .02, 1.05); PL.m1.rotation.y = -.5;
+    stand(TE, 1.0, -1.25, { t, ry: -.2, armR: t > q.none ? 'shrug' : 'open', armL: t > q.none ? 'shrug' : 'open', look: t > q.none ? camera.position : V(.8, .4, .9), face: { emo: t > q.none ? 'think' : 'happy', blink: blink(t, 3) } });
+    return [look, () => { const pb = proj(V(-.9, .1, .2)), pm = proj(V(1.4, .5, 1.1)); chip('ДОСКА', pb.x + 40, pb.y + 190, seg(t, q.board - .1, q.board + .2), '#e0a35e', INK, 62, -.04); chip('+ ПРОПЕЛЛЕР', Math.min(pm.x, 700), pm.y + 250, seg(t, q.prop - .1, q.prop + .2), '#ff7a1a', INK, 58, .03); comic('И ВСЁ.', 540, 430, 110, seg(t, q.none - .1, q.none + .15), -.06, '#ffffff'); }]; },
+  n02(t) { const q = T(), go = q.rush - .35, r = Math.max(0, t - go), px = -.4 + (r < .7 ? 8 * r * r / 1.4 : 8 * (r - .35)), y = GH + (r > .2 ? Math.abs(Math.sin(px * 1.3)) * .06 : 0), w = seg(t, q.wheels - .3, q.wheels + .5), flap = t > q.nofly - .9;
+    const look = t < go ? setCam(V(2.7, 1.7, 4.9), V(.15, .75, 0), 46) : setCam(V(px + 3.1, 1.7, 5.0).add(drift(t, .08, 2)), V(px + .2, 1.0, 0), 47);
+    const mv = E.io(seg(t, q.wheels - 1.0, q.wheels - .45)); planeParts(K0(t), { spin: t * 26 * (t > q.wheels ? 1 : .1), rpm: t > q.wheels + .3 ? 1 : .1, roll: px }); placePlane(px, mix(.05, y, E.out(w)), 0, { ...(t > go ? shake(t, 1.5) : {}) });
+    PL.m1.position.set(mix(1.7, 1.12, mv), .03 + Math.sin(mv * Math.PI) * .7, 1.05 * (1 - mv)); PL.m1.rotation.y = -.5 * (1 - mv);
+    if (t < q.wheels - .1) stand(TE, .3, -1.25, { t, ry: 0, armR: [-1.4 + Math.sin(t * 14) * .3, .1, .1, -.4], armL: 'rest', look: V(.4, .6, 0), face: { emo: 'happy', blink: blink(t, 3) } });
+    else { const f = Math.sin(t * 16); pilot(t, { wind: t > go + .4 ? 1 : 0, armR: flap ? [0, 1.15 + f * .5, 0, -.1] : undefined, armL: flap ? [0, 1.15 + f * .5, 0, -.1] : undefined, face: { emo: flap ? 'scared' : 'happy', blink: blink(t, 3) } }); }
+    return [look, () => { chip('КОЛЁСА', 540, 270, seg(t, q.wheels - .1, q.wheels + .2) * (t < q.nofly - .3 ? 1 : 0), '#ffd23f', INK, 66, -.03); if (t > go) speedLines(t, cl(r) * .7); if (t > q.nofly - .3) { chip('НЕ ВЗЛЕТАЕТ', 540, 400, seg(t, q.nofly - .3, q.nofly), '#ff3b5c', '#fff', 66, -.03); } }]; },
+  n03(t) { const q = T(), px0 = 32, go = q.wings + .7, r = Math.max(0, t - go), px = px0 + 6.5 * r, lift = E.io(seg(t, q.push, Ee('n03') + .5)), y = GH + lift * 3.4;
+    const look = setCam(V(px + mix(3.4, 1.6, lift), y + 1.5, 6.6), V(px - .1, y + .5, 0), 50); planeParts(K0(t), { spin: t * 26, rpm: 1, roll: px }); placePlane(px, y, 0, { pitch: .14 * seg(t, q.push - .1, q.push + .5), ...shake(t) });
+    pilot(t, { wind: 1, face: { emo: t > q.push ? 'shout' : 'happy', blink: blink(t, 3) }, armR: t > q.up ? 'fist' : undefined, armL: t > q.up ? 'fist' : undefined });
+    return [look, () => { chip('КРЫЛЬЯ', 540, 380, seg(t, q.wings - .1, q.wings + .2), '#fff4d6', INK, 70, -.03); const a = proj(wpos(PL.b, V(-.6, -.1, 1.9))), k1 = seg(t, q.down - .3, q.down), b = proj(wpos(PL.b, V(-.6, .1, 1.7))); const wob = Math.sin(t * 9) * 12;
+      bigArrow(cl(a.x - 130, 150, 930), Math.min(a.y + 50, 1350) + wob, 170, false, k1, '#8fd3ff'); bigArrow(cl(a.x + 60, 260, 960), Math.min(a.y + 50, 1350) + wob, 170, false, seg(t, q.down - .2, q.down + .1), '#8fd3ff'); if (t < q.up + .6) chip('ВОЗДУХ', 250, 1500, k1, '#8fd3ff', INK, 44, .03);
+      bigArrow(880, 1000 - wob, 300, true, seg(t, q.push - .1, q.push + .2), '#2ec27e'); }]; },
+  n04(t) { const q = T(), a = S('n04') - .15, s0 = q.spin - .1, r = t - a, px = 60 + 6 * r, sp = Math.max(0, t - s0), y = 9 + .4 * Math.sin(r * 2) - 1.1 * sp * sp * .55;
+    const look = setCam(V(px + 2.6, y + 1.3, 6.6), V(px - .1, y + .35, 0), 50); planeParts(K0(t), { spin: t * 26, rpm: 1 }); placePlane(px, y, 0, { pitch: sp > 0 ? Math.sin(sp * 3.2) * .75 : .06, roll: sp > 0 ? Math.sin(sp * 2.4 + .3) * 1.0 * cl(sp * 2) : 0, yaw: Math.sin(sp * 2.0) * .9 });
+    pilot(t, { wind: 1, face: { emo: sp > 0 ? 'scared' : 'shout', blink: sp > 0 ? 0 : blink(t, 3) }, armR: sp > 0 ? 'open2' : 'fist', armL: sp > 0 ? 'cheeks' : 'fist' });
+    return [look, () => { comic('ЛЕЧУ!', 540, 420, 150, seg(t, q.fly - .1, q.fly + .1) * (sp > .05 ? 0 : 1), -.06, '#ffd23f'); comic('ОЙ-ОЙ-ОЙ!', 540, 420, 120, seg(t, q.spin, q.spin + .2), .05, '#ffffff'); }]; },
+  n05(t) { const a = S('n05') - .35, hit = a + .22, k = seg(t, a, hit), px = mix(HAY_X - 5.4, HAY_X - 1.5, k), y = mix(5.5, 1.75, k); const w = Math.exp(-Math.max(0, t - hit) * 4) * Math.sin((t - hit) * 22) * .12;
+    const look = setCam(V(HAY_X + 2.4, 2.5, 8.6), V(HAY_X - .8, 1.7, 0), 48); planeParts(K0(t), { spin: Math.min(t, hit) * 26, rpm: t < hit ? 1 : 0 }); placePlane(px, y, .2, { pitch: -.85 + (t > hit ? w : 0), roll: t > hit ? .15 : .3 });
+    const b = seg(t, hit, hit + 1.2); OBJ.straw.forEach((s, i) => { s.visible = b > 0 && b < 1; if (!s.visible) return; const an = hh(i) * TAU, sp = 1.5 + hh(i + 1) * 2.5; s.position.set(HAY_X - 1.2 + Math.cos(an) * sp * b * .7, 1.8 + Math.sin(b * Math.PI) * sp * .7, Math.sin(an) * sp * b); s.rotation.set(b * 9 * hh(i + 2), b * 7, b * 5); });
+    if (t < hit) pilot(t, { face: { emo: 'scared', blink: 0 }, armR: 'open2', armL: 'open2' }); else { stand(TE, HAY_X + .7, 1.95, { t, y: 0, ry: .25, armR: 'scratch', armL: 'rest', look: camera.position, face: { emo: 'surprised', blink: blink(t, 3) } }); STRAW.visible = true; }
+    return [look, () => { comic('БУХ!', 700, 800, 150, seg(t, hit, hit + .15) * (t < hit + .8 ? 1 : 0), .08, '#ffd23f'); warn(seg(t, S('n05') + .05, S('n05') + .35)); }]; },
+  n06(t) { const q = T(), fl = q.even - .15, r = Math.max(0, t - fl);
+    if (t < fl) { const look = setCam(V(12.2, 1.9, 4.6), V(15.2, .95, 0), 48); planeParts(K0(t), { spin: t * 3, rpm: .1 }); placePlane(16.2, GH, 0); stand(TE, 16.35, -1.2, { t, ry: -.7, armR: [-1.4 + Math.sin(t * 14) * .3, .1, .1, -.4], armL: 'rest', look: wpos(PL.tailG, V(-1.8, .3, 0)), face: { emo: 'happy', blink: blink(t, 3) } });
+      return [look, () => chip('ХВОСТ', 540, 400, seg(t, q.tail - .1, q.tail + .2), '#e63946', '#fff', 72, -.03)]; }
+    const px = 110 + 8 * r, h = hover(t, .5), y = 9 + h.dy, look = setCam(V(px - 3.6, y + 1.7, 5.6), V(px - .3, y + .3, 0), 48); planeParts(K0(t), { spin: t * 26, rpm: 1 }); placePlane(px, y, 0, { roll: h.roll * .6, pitch: h.pitch });
+    pilot(t, { wind: 1, face: { emo: 'happy', blink: blink(t, 3) } });
+    return [look, () => { panelBox(540, 440, 640, 260, seg(t, q.even - .1, q.even + .2), () => arrowPic(seg(t, q.feather - .1, q.feather + .25), Math.sin(t * 9) * .32 * (1 - seg(t, q.feather, q.feather + .5)))); if (t > q.arrow - .1) check(840, 520, 40, seg(t, q.arrow, q.arrow + .3)); }]; },
+  n07(t) { const q = T(), a = S('n07') - .15, r = t - a, px = mix(255, 304, seg(t, a, Ee('n07') + .5)), y = 8, m = t > q.mnt - .5;
+    const look = m ? setCam(V(px - 5.4, y + 2.1, 2.6), V(px + 6, y + .2, -.4), 50) : setCam(V(px + 3.6, y + 1.1, 5.4), V(px - .1, y + .4, 0), 47); planeParts(K0(t), { spin: t * 26, rpm: 1 }); placePlane(px, y, 0, { roll: Math.sin(t * 1.3) * .03 });
+    const l = t > q.only - .1 && !m ? Math.sin((t - q.only) * 9) * .5 : 0; pilot(t, { wind: 1, lean: 0, roll: l * .5, armR: m ? 'cheeks' : undefined, armL: m ? 'cheeks' : undefined, look: m ? camera.position : undefined, face: { emo: t > q.only - .1 ? (m ? 'scared' : 'think') : 'happy', blink: m ? 0 : blink(t, 3) } });
+    return [look, () => { chip('ТОЛЬКО ПРЯМО', 540, 400, seg(t, q.only - .1, q.only + .2) * (m ? 0 : 1), '#fff', INK, 66, -.03); comic('ГОРА!!!', 540, 430, 160, seg(t, q.mnt - .1, q.mnt + .15), -.05, '#ff5a36'); }]; },
+  n08(t) { const q = T(), a = S('n08') - .15, c0 = q.pull - .1, k = E.io(seg(t, c0, q.climb + .9)), px = mix(304, 313, seg(t, a, c0)) + 7.5 * Math.max(0, t - c0), y = 8 + 11 * k, bank = E.io(seg(t, q.side - .2, q.turn + .1)) , pit = .55 * Math.sin(Math.PI * seg(t, c0, q.climb + 1.0));
+    const rr = Math.max(0, t - q.side), z = -1.7 * rr * rr, yaw = .32 * rr; const look = setCam(V(px - 5.2, y + 2.3 - pit * 2.0, z + 3.9), V(px + .3, y + .3, z), 48);
+    planeParts(K0(t), { spin: t * 26, rpm: 1, stick: [-k * (1 - seg(t, q.climb + .5, q.climb + 1)), -bank] }); placePlane(px, y, z, { pitch: pit, roll: -bank * .62, yaw });
+    pilot(t, { wind: 1, look: wpos(PL.b, V(6, 1, -1.2)), face: { emo: k > .5 ? 'happy' : 'scared', blink: blink(t, 3) } });
+    return [look, () => { chip('РУЛИ', 540, 380, seg(t, q.rud - .1, q.rud + .2), '#ffd23f', INK, 72, -.03); const pe = proj(wpos(PL.elev, V(0, 0, 0))); ring(pe, seg(t, q.rud, q.rud + .2) * (t < q.pull ? 1 : 0), '#ffd23f', 110);
+      if (t > q.pull - .1 && t < q.side - .1) chip('НА СЕБЯ — ВВЕРХ', 540, 530, seg(t, q.pull - .1, q.pull + .2), '#fff', INK, 52, .02); if (t > q.side - .1) chip('ВБОК — ПОВОРОТ', 540, 530, seg(t, q.side - .1, q.side + .2), '#fff', INK, 52, .02); }]; },
+  n09(t) { const q = T(), a = S('n09') - .15, px = 640 + 8 * (t - a), h = hover(t, .6), y = 11 + h.dy, cab = t > q.cabin + .3; const look = setCam(V(px + 3.1, y + 1.15, 3.5).lerp(V(px + 3.6, y + 1.3, 4.9), E.io(seg(t, q.cabin - .3, q.cabin + .3))), V(px + .2, y + .52, 0), 44);
+    planeParts(K0(t), { spin: t * 26, rpm: 1 }); placePlane(px, y, 0, { roll: h.roll, pitch: h.pitch }); const m = Math.sin(t * 25);
+    pilot(t, { wind: cab ? .15 : 1, armR: cab ? undefined : HOLD, armL: !cab && t > q.flies ? [-1.75 + m * .25, .1, .5, -1.9] : undefined, face: { emo: cab ? 'happy' : 'sad', blink: cab ? blink(t, 3) : (t > q.flies ? .75 : .45), lidU: undefined }, nod: cab ? 0 : -.08 });
+    OBJ.flies.forEach((f, i) => { const ph = (t * (1.5 + hh(i) * .6) + hh(i + 3)) % 1; f.visible = t > a + .3 && !cab; if (f.visible) f.position.copy(wpos(PL.b, V(2.6 - ph * 2.3, .5 + hh(i + 7) * .55 + Math.sin(t * 20 + i) * .05, (hh(i + 9) - .5) * .8))); });
+    return [look, () => { if (!cab) comic('ТЬФУ!', 720, 500, 130, seg(t, q.flies + .15, q.flies + .3) * (t < q.cabin - .1 ? 1 : 0), .07, '#ffffff'); chip('КАБИНА', 540, 380, seg(t, q.cabin - .1, q.cabin + .2), '#8fd3ff', INK, 70, -.03); }]; },
+  n10(t) { const q = T(), a = S('n10') - .15, second = t > q.gear - .25, r = t - a; let px, y, pit = 0, su = 0;
+    if (!second) { px = AIR_X - 16 + 6.5 * r; const b = [[0, .55, 2.0], [.55, .75, 1.35], [1.3, .7, .9], [2.0, .6, .55], [2.6, .6, .4]]; y = 0; for (const [s, d, hgt] of b) { const k = (r - s) / d; if (k >= 0 && k < 1) y = s === 0 ? hgt * (1 - k * k) : hgt * 4 * k * (1 - k); } pit = Math.cos(r * 6) * .1; }
+    else { const e = t - q.spr - .15; px = AIR_X + 1; y = e < 0 ? .0 : 0; su = Math.exp(-Math.max(0, e) * 3) * Math.sin(Math.max(0, e) * 13) * 1.0; if (e < .0) y = E.in(seg(-e, 0, .35)) * .55; }
+    const look = second ? setCam(V(px + 3.0, 1.0, 5.2), V(px + .15, 1.02, 0), 44) : setCam(V(px + 3.2, 1.9, 6.4), V(px, 1.25, 0), 48);
+    planeParts(K0(t), { spin: t * 26, rpm: 1, roll: px, susp: Math.max(0, su) }); placePlane(px, GH + (second ? .05 : 0) + y - Math.max(0, su) * .13, 0, { pitch: second ? 0 : pit });
+    pilot(t, { dy: second ? 0 : y * .06, face: { emo: second ? 'happy' : 'scared', blink: second ? blink(t, 3) : 0 }, nod: second ? 0 : Math.sin(r * 11) * .15 });
+    return [look, () => { if (!second) { comic('БОИНЬК!', 540, 270, 130, seg(t, a + .55, a + .7) * (t < a + 1.2 ? 1 : 0), -.06, '#ffd23f'); comic('БОИНЬК!', 600, 300, 110, seg(t, a + 1.3, a + 1.45), .06, '#ffffff'); } chip('ШАССИ', 540, 235, seg(t, q.gear - .1, q.gear + .2), '#ffd23f', INK, 72, -.03);
+      if (second) { const p = proj(wpos(PL.gear[0].pv, V(0, -.2, 0))); ring(p, seg(t, q.spr - .1, q.spr + .1), '#ffd23f', 110); } }]; },
+  n11(t) { const q = T(), a = S('n11') - .15, px = 700 + 8 * (t - a), h = hover(t, .4), y = 12 + h.dy, u = seg(t, q.retr - .1, q.retr + .9); const look = setCam(V(px + 2.7, y - 1.15, 4.7), V(px + .1, y + .12, 0), 48);
+    planeParts(K0(t), { spin: t * 26, rpm: 1, gearUp: u, roll: px * .1 }); placePlane(px, y, 0, { roll: h.roll, pitch: h.pitch }); pilot(t, { face: { emo: u > .5 ? 'happy' : 'think', blink: blink(t, 3) }, look: undefined });
+    return [look, () => { if (t < q.retr) { const p = proj(wpos(PL.b, V(.7, -.5, .4))); x.save(); x.globalAlpha = seg(t, q.drag - .4, q.drag); x.strokeStyle = '#ffffff'; x.lineCap = 'round'; for (let i = 0; i < 6; i++) { const ph = (t * 2 + hh(i)) % 1; x.lineWidth = 9; x.beginPath(); const X = p.x + 330 - ph * 420, Y = p.y - 60 + i * 34; x.moveTo(X, Y); x.lineTo(X + 90, Y); x.stroke(); } x.restore(); chip('ТОРМОЗЯТ', 540, 400, seg(t, q.drag - .1, q.drag + .2), '#ff3b5c', '#fff', 62, -.03); }
+      else { chip('УБРАЛИСЬ', 540, 400, seg(t, q.retr - .05, q.retr + .2), '#2ec27e', '#fff', 66, -.03); check(860, 400, 40, seg(t, q.retr + .8, q.retr + 1.1)); speedLines(t, .7 * seg(t, q.retr + .7, q.retr + 1.1)); } }]; },
+  n12(t) { const q = T(), a = S('n12') - .15, px = 760 + 8 * (t - a), h = hover(t, .4), y = 12 + h.dy, w = E.io(seg(t, q.tanks - .7, q.tanks - .2)); const look = setCam(V(px + 3.6, y + 1.3, 5.2).lerp(V(px + 1.8, y + 2.5, 4.6), w), V(px, y + .75, 0).lerp(V(px - .05, y + .72, .3), w), 47);
+    planeParts(K0(t), { spin: t * 26, rpm: 1, gearUp: 1 }); placePlane(px, y, 0, { roll: h.roll * .6, pitch: h.pitch }); pilot(t, { face: { emo: t > q.tanks ? 'happy' : 'sad', blink: blink(t, 3) } });
+    return [look, () => { fuelGauge(540, 370, t < q.tanks ? mix(.3, .03, seg(t, a, q.vil)) : mix(.03, .97, E.io(seg(t, q.inw, q.inw + .7))), seg(t, a + .15, a + .45)); if (t > q.tanks - .2) chip('БАКИ В КРЫЛЬЯХ', 540, 560, seg(t, q.tanks - .1, q.tanks + .2), '#ff7a1a', INK, 56, .02); }]; },
+  n13(t) { const q = T(), a = S('n13') - .15, r = t - a, off = q.dead - .1, px = 840 + 8 * r - 1.2 * Math.max(0, t - off), y = 13; const far = E.io(seg(t, q.hush - .5, q.hush + .3)); const sp = t < off ? t * 26 * (1 - .4 * seg(t, off - .6, off)) : off * 26 * .6 + 5 * (1 - Math.exp(-(t - off) * 2.2)); const off2 = t > off;
+    const look = setCam(V(px + 3.4, y + 1.1, 4.8).lerp(V(px + 3.2, y + 1.7, 10.5), far), V(px + .1, y + .45, 0), 46); planeParts(K0(t), { spin: sp, rpm: off2 ? .0 : .8, gearUp: 1 }); placePlane(px, y - .1 * Math.max(0, t - off), 0, { roll: Math.sin(t * 1.2) * .04, pitch: off2 ? -.02 : 0, ...(off2 ? {} : shake(t, 4)) });
+    if (t > a + .2 && t < off + 1) smokeAt(t, wpos(PL.b, V(1.1, .6, 0)), .55, 2.2); pilot(t, { look: t > q.hush - .2 ? camera.position : undefined, face: { emo: off2 ? 'surprised' : 'think', blink: t > q.hush && t < q.hush + .12 ? 1 : 0 } });
+    return [look, () => { comic('ПЧХ… ПЧХ…', 640, 520, 90, seg(t, a + .2, a + .4) * (off2 ? 0 : 1), .05, '#ffffff'); if (t > q.hush - .15) { x.save(); x.globalAlpha = seg(t, q.hush - .15, q.hush + .25); txt(x, '…тишина…', 540, 470, 84, '#ffffff', { stroke: 18 }); x.restore(); } }]; },
+  n14(t) { const q = T(), a = S('n14') - .15, r = t - a, tw = seg(t, q.two - .35, q.two + .45), px = 860 + 7 * r, y = 12 - .55 * Math.min(r, q.two - a); const pit = -.1 * (1 - seg(t, q.two, q.two + .5)); const look = tw > 0 ? setCam(V(px + 4.4, y + 1.7, 5.6), V(px + .1, y + .4, 0), 50) : setCam(V(px + 2.2, y + 1.6, 7.4), V(px, y + .3, 0), 50);
+    const rp = seg(t, q.two + .5, q.two + .9); planeParts(K0(t), { spin: rp > 0 ? t * 26 : 2, rpm: rp, gearUp: 1, twin: tw }); placePlane(px, y, 0, { pitch: pit, roll: Math.sin(t * .9) * .09 }); pilot(t, { face: { emo: t > q.two + .3 ? 'shout' : 'happy', blink: blink(t, 3) }, armL: t > q.two + .4 ? 'fist' : undefined });
+    return [look, () => { if (t < q.two - .3) { chip('ПЛАНИРУЕТ', 540, 400, seg(t, q.glide - .1, q.glide + .2), '#8fd3ff', INK, 66, -.03); const k = seg(t, q.glide - .3, q.glide + .5), p = proj(wpos(PL.b, V(-2.0, .1, 0))); if (k > 0) { x.save(); x.setLineDash([26, 22]); x.lineWidth = 12; x.strokeStyle = '#ffffff'; x.lineCap = 'round'; x.beginPath(); x.moveTo(p.x - 20, p.y - 10); x.lineTo(p.x - 20 - 420 * k, p.y - 10 - 90 * k); x.stroke(); x.restore(); } }
+      else chip('ДВА МОТОРА', 540, 400, seg(t, q.two - .1, q.two + .2), '#ff7a1a', INK, 68, -.03); }]; },
+  n15(t) { const q = T(), a = S('n15') - .15, r = t - a, px = 1000 + 7 * r, y = 14; const wob = t < q.inst ? 1 : 1 - seg(t, q.hor - .2, q.hor + .5), roll = Math.sin(r * 1.5) * .34 * seg(t, q.cloud, q.blind) * wob; const look = setCam(V(px + 3.5, y + 1.5, 5.2), V(px + .1, y + .8, 0), 48);
+    planeParts(K0(t), { spin: t * 26, rpm: 1, gearUp: 1, twin: 1 }); placePlane(px, y, 0, { roll, pitch: Math.sin(r * 2) * .06 * wob }); pilot(t, { roll: -roll * .4, face: { emo: t > q.hor ? 'happy' : t > q.blind - .4 ? 'scared' : 'surprised', blink: blink(t, 3) } });
+    return [look, () => { comic('ГДЕ ВЕРХ?!', 540, 420, 120, seg(t, q.blind, q.blind + .2) * (t < q.inst - .15 ? 1 : 0), -.05, '#ffffff'); chip('ПРИБОРЫ', 540, 245, seg(t, q.inst - .1, q.inst + .2), '#4a4f5c', '#fff', 64, -.02);
+      altDial(290, 480, 150, seg(t, q.inst + .05, q.inst + .35), 3 + .4 * Math.sin(t * 1.3)); horizonDial(770, 480, 150, seg(t, q.inst + .2, q.inst + .5), roll, 0); if (t > q.alt - .1) chip('ВЫСОТА', 290, 705, seg(t, q.alt - .1, q.alt + .2), '#fff', INK, 42, 0); if (t > q.hor - .1) chip('ВЕРХ / НИЗ', 770, 705, seg(t, q.hor - .1, q.hor + .2), '#fff', INK, 42, 0); }]; },
+  n16(t) { const q = T(), a = S('n16') - .15, r = t - a, px = 1200 + 6 * r, h = hover(t, .5), y = 40 + h.dy, ok = seg(t, q.pump, q.pump + .8), bad = seg(t, q.breath - 1.2, q.breath) * (1 - ok); const look = setCam(V(px + 4.4, y + 1.6, 5.6).lerp(V(px + 3.4, y + 1.35, 4.8), E.io(seg(t, q.breath - 1, q.breath))), V(px + .05, y + .4, 0), 47);
+    planeParts(K0(t), { spin: t * 26, rpm: 1, gearUp: 1, twin: 1 }); placePlane(px, y, 0, { roll: h.roll, pitch: h.pitch }); pilot(t, { nod: bad * (.12 + Math.sin(t * 5) * .06), armL: bad > .4 ? 'cheeks' : undefined, face: { emo: bad > .3 ? 'sad' : 'happy', lvl: bad > .4 ? .5 + .5 * Math.sin(t * 7) : 0, blink: bad > .5 ? .5 : blink(t, 3) } });
+    return [look, () => { chip('10 КМ НАД ЗЕМЛЁЙ', 470, 380, seg(t, q.high, q.high + .3) * (t < q.seal - .3 ? 1 : 0), '#1f5fd0', '#fff', 54, -.02); airBar(930, 640, mix(.95, .12, seg(t, q.high + .8, q.breath)) * (1 - ok) + .95 * ok, seg(t, q.breath - 1.3, q.breath - 1)); chip('ГЕРМЕТИЧНАЯ КАБИНА', 470, 380, seg(t, q.seal - .2, q.seal + .1), '#fff4d6', INK, 48, -.02); if (t > q.pump + .5) check(930, 960, 40, seg(t, q.pump + .6, q.pump + .9)); }]; },
+  n17(t) { const q = T(), px = AIR_X - .4, ext = E.io(seg(t, q.longer - .1, q.longer + .7)), sat = t > q.seats + .35, w = seg(t, q.friends - .3, q.friends + 1.3); const look = setCam(V(px + mix(.7, .5, ext), 2.2, mix(7.1, 7.6, ext)), V(px - mix(1.05, 1.15, ext), 1.05, 0), 50);
+    planeParts(K0(t), { spin: 2, rpm: 0, gearUp: 0, twin: 1, ext }); placePlane(px, GH + .05, 0);
+    if (!sat) stand(AN, mix(px - 4.2, px - mix(1.75, 2.0, ext), E.out(w)), 1.9, { t, ry: w < 1 ? Math.PI / 2 : .9, legs: w > 0 && w < 1 ? ['walk', t * 9] : 'stand', armL: w >= 1 ? 'wave' : 'rest', look: wpos(PL.b, V(.14, 1.0, 1.4)), face: { emo: 'happy', blink: blink(t, 5) } }); else sitIn(AN, -.76, 0, { t, armR: 'wave', face: { emo: 'happy', blink: blink(t, 5) }, look: camera.position });
+    pilot(t, { look: AN.visible ? AN.getWorldPosition(V(0, 0, 0)).add(V(0, 1.1, 0)) : undefined, face: { emo: 'happy', blink: blink(t, 3) } });
+    return [look, () => { chip('ФЮЗЕЛЯЖ ДЛИННЕЕ', 540, 380, seg(t, q.longer - .1, q.longer + .2), '#e63946', '#fff', 58, -.03); chip('+ КРЕСЛА', 540, 520, seg(t, q.seats - .1, q.seats + .2), '#3d63d8', '#fff', 60, .03); }]; },
+  n18(t) { const q = T(), px = AIR_X - .4, op = E.out(seg(t, q.cargo + .1, q.cargo + .45)) * (1 - E.in(seg(t, Ee('n18') + .02, Ee('n18') + .22))); const look = setCam(V(px - 3.2, 2.1, 8.6), V(px - 2.75, 1.0, .2), 48);
+    planeParts(K0(t), { spin: 2, rpm: 0, twin: 1, ext: 1, hatch: op }); placePlane(px, GH + .05, 0); const tk = wpos(PL.tailG, V(-1.02, .22, .5));
+    OBJ.crates.forEach((c, i) => { c.visible = true; const st = V(px - 3.0 + (i % 2) * .62, Math.floor(i / 2) * .4, 2.5), f = seg(t, q.cargo + .4 + i * .16, q.cargo + .85 + i * .16), p = st.clone().lerp(tk, E.io(f)); p.y += Math.sin(f * Math.PI) * .8; c.position.copy(p); if (f >= 1) c.visible = false; });
+    stand(ZI, px - 4.0, 2.1, { t, ry: .5, armR: t > q.jars - .3 ? 'open' : 'rest', armL: t > q.jars - .3 ? 'open' : 'rest', look: t < q.cargo ? camera.position : tk, face: { emo: t > q.cargo + .5 ? 'happy' : 'talk', blink: blink(t, 7) } });
+    sitIn(AN, -.76, 0, { t, face: { emo: 'surprised', blink: blink(t, 5) }, look: OBJ.crates[0].position.clone() }); pilot(t, { face: { emo: 'think', blink: blink(t, 3) }, look: ZI.getWorldPosition(V(0, 0, 0)).add(V(0, 1.1, 0)) });
+    return [look, () => { chip('20 БАНОК ОГУРЦОВ', 540, 400, seg(t, q.jars - .2, q.jars + .1), '#6cbf4a', INK, 58, -.03); chip('БАГАЖНЫЙ ОТСЕК', 540, 540, seg(t, q.cargo - .1, q.cargo + .2), '#ffd23f', INK, 58, .03); }]; },
+  n19(t) { const q = T(), a = S('n19') - .15, r = t - a, px = SEA_X - 12 + 6.5 * r, h = hover(t, .7), y = 7.5 + h.dy + .5 * r, k = E.io(seg(t, a, Ee('n19') + 1)); const look = setCam(V(px + 3.6, y + 1.4, 6.6).lerp(V(px + 5.6, y + 2.6, 9.2), k), V(px - .75, y + .35, 0).lerp(V(px - .7, y - .2, 0), k), 50);
+    planeParts(K0(t), { spin: t * 26, rpm: 1, gearUp: 1, twin: 1, ext: 1 }); placePlane(px, y, 0, { roll: .1 + h.roll, pitch: .04 + h.pitch }); sitIn(ZI, -1.48, 0, { t, armL: 'wave', face: { emo: 'happy', blink: blink(t, 7) }, look: camera.position }); sitIn(AN, -.76, 0, { t, armR: 'wave', face: { emo: 'happy', blink: blink(t, 5) }, look: camera.position });
+    pilot(t, { armL: t < q.plane ? 'wave' : undefined, face: { emo: 'shout', blink: blink(t, 3) }, look: camera.position });
+    return [look, () => { confetti(t, q.congrats); card3('ПОЗДРАВЛЯЮ!', 'ВЫ ПОСТРОИЛИ САМОЛЁТ', seg(t, q.plane - .3, q.plane + .05), 380); if (t < q.plane - .3) comic('ПОЗДРАВЛЯЮ!', 540, 380, 110, seg(t, q.congrats - .1, q.congrats + .2), -.05, '#ffd23f'); }]; },
+};
+const ORDER = Array.from({ length: 19 }, (_, i) => `n${String(i + 1).padStart(2, '0')}`);
+function shotAt(t) { let cur = 'n01', t0 = 0; for (const id of ORDER) { const s0 = id === 'n01' ? 0 : S(id) - (id === 'n05' ? .35 : .15); if (t >= s0) { cur = id; t0 = s0; } } return [cur, t0]; }
+let BUILT = false;
+function ensureWorld() { if (!BUILT) { buildWorld(); SMK = smoke(scene, [0, 0, 0], 0x55555f, 8, .7, 2.2); planeParts({}); R3.compile(scene, camera); BUILT = true; } }
+window.renderFrame = t => {
+  if (!D) return; ensureWorld(); const [id, t0] = shotAt(t); resetDyn(); const [look, over] = SH[id](t);
+  applyWorld(t, look, { noCloud: id === 'n13' }); R3.render(scene, camera); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(GL, 0, 0);
+  const ev = env(t); if (ev.cloud > 0) { x.fillStyle = `rgba(240,245,252,${.22 * ev.cloud})`; x.fillRect(0, 0, W, H); }
+  over(); const kf = seg(t, t0, t0 + .18); if (kf < 1 && !['n01', 'n05', 'n14'].includes(id)) { x.fillStyle = `rgba(255,255,255,${.5 * (1 - kf)})`; x.fillRect(0, 0, W, H); }
+  captions(t);
+};
+function coverShot(t, id, camFn, sy) { resetDyn(); SH[id](t); const c = PL.g.position.clone(), look = camFn(c); for (const ch of [TE, AN, ZI]) if (ch.visible) headLook(ch, camera.position, .8); applyWorld(t, look); R3.render(scene, camera); x.drawImage(GL, 0, 480, W, 960, 0, sy, W, 960); }
+function renderCover() { ensureWorld(); OBJ.trees.forEach(tr => { tr.scale.setScalar(.001); }); const q = T(); x.setTransform(1, 0, 0, 1, 0, 0);
+  coverShot(q.rush + .62, 'n02', c => setCam(V(c.x + 3.1, 1.9, 4.5), V(c.x + .25, 1.42, 0), 62), 0); coverShot(q.plane + .5, 'n19', c => setCam(V(c.x + 4.2, c.y + 1.5, 6.0), V(c.x - .7, c.y + .2, 0), 66), 960);
+  x.fillStyle = INK; x.fillRect(0, 948, W, 24); chip('БЫЛО', 210, 860, 1, '#fff', INK, 84, -.05); chip('СТАЛО', 860, 1820, 1, '#ffd23f', INK, 92, .04);
+  x.save(); x.translate(540, 960); x.beginPath(); x.moveTo(-110, -70); x.lineTo(110, -70); x.lineTo(110, 10); x.lineTo(170, 10); x.lineTo(0, 150); x.lineTo(-170, 10); x.lineTo(-110, 10); x.closePath(); x.fillStyle = '#ff3b5c'; x.fill(); x.lineWidth = 14; x.strokeStyle = INK; x.stroke(); x.restore();
+  comic('ДОСКА ВЗЛЕТИТ?', 540, 140, 108, 1, -.04, '#ffffff'); }
+const _rf = window.renderFrame; window.renderFrame = t => location.hash === '#cover' ? renderCover() : _rf(t);
+Promise.all([document.fonts.load('900 60px Rubik', 'МОТОР'), document.fonts.load('900 60px Rubik', '10?!+—…')]).then(() => { ensureWorld(); window.READY = true; });
+</script></body></html>

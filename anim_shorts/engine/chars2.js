@@ -413,7 +413,7 @@ const CH2 = (() => {
   function draw(ctx, o, t) {
     x = ctx; const who = o.who, p = C[who], turn = o.turn || 0;
     x.save(); x.translate(o.x, o.y + (o.bob || 0));
-    ell(0, 4, who === 'zina' ? 150 : who === 'prof' ? 130 : 110, 20); x.fillStyle = 'rgba(29,19,64,.18)'; x.fill();
+    if (!o.noShadow) { ell(0, 4, who === 'zina' ? 150 : who === 'prof' ? 130 : 110, 20); x.fillStyle = 'rgba(29,19,64,.18)'; x.fill(); }
     x.scale(o.s * (o.flip || 1) * (1 + (o.squash || 0) * .6), o.s * (1 - (o.squash || 0))); x.rotate(o.lean || 0);
     if (o.behind) o.behind(x);
     if (who === 'kolbik') { flask(p, o, t); x.restore(); return; }

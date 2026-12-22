@@ -24,7 +24,7 @@ const [, , pagePath, out, wordsFile, durS, fpsS] = process.argv;
     const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
       '-c:v', 'libx264', '-preset', 'medium', '-crf', String(process.env.CRF || 14), '-pix_fmt', 'yuv420p', '-r', String(fps), out], { stdio: ['pipe', 'inherit', 'inherit'] });
     const t0 = Date.now();
-    for (let i = 0; i < N; i++) {
+    for (let i = +process.env.F0 || 0; i < Math.min(N, +process.env.F1 || N); i++) { // F0/F1 — кусок для параллельного рендера
       const buf = await grab(i / fps);
       if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
       if (i % 30 === 0) console.log(`frame ${i}/${N} ${((Date.now() - t0) / 1000).toFixed(0)}s`);
