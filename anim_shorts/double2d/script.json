@@ -1,7 +1,7 @@
 {
  "engine": "clone",
- "pause": 0.28,
- "max_pause": 0.38,
+ "pause": 0.26,
+ "max_pause": 0.34,
  "seed": 7,
  "items": [
   {

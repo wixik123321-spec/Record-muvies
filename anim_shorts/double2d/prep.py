@@ -11,4 +11,4 @@ for i, it in enumerate(items):
         w = ws[k]; k += 1; cap.append({"w": w["w"], "s": w["s"], "e": w["e"], "who": "narr", "hl": w["hl"], "line": it["id"]})
     assert k == len(ws), it["id"]; out[it["id"]] = {"s": ws[0]["s"], "e": ws[-1]["e"], "who": "narr"}
     print(f"{it['id']} {ws[0]['s']:6.2f}–{ws[-1]['e']:6.2f} {' '.join(c['w'] for c in cap if c['line'] == it['id'])}")
-(P / "build/data.json").write_text(json.dumps({"items": out, "lines": {}, "cap": cap, "dur": wj["dur"]}, ensure_ascii=False)); print("dur", wj["dur"])
+(P / "build/data.json").write_text(json.dumps({"items": out, "lines": {}, "cap": cap, "dur": round(wj["dur"] + 1.0, 3)}, ensure_ascii=False)); print("dur", round(wj["dur"] + 1.0, 3))
