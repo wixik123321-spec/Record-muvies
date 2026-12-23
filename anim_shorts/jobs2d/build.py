@@ -6,6 +6,9 @@ import numpy as np
 P = Path(__file__).resolve().parent; B = P / "build"; sys.path.insert(0, str(P.parent.parent / "real_shorts"))
 from voice import parse, squeeze, align_words, polish, _read_wav, _write_wav, _resample, SR  # noqa: E402
 from voice_clone import trim  # noqa: E402
+import voice as _v  # noqa: E402
+_AL = _v.WhisperAligner; _one = []
+_v.WhisperAligner = lambda *k: _one[0] if _one else (_one.append(_AL(*k)) or _one[0])  # одна загрузка модели на все реплики
 CARD = {"title": 4.2, "end": 2.6}
 POST = {"a03": .3, "b06": .9, "c14": .7, "c18": 1.7, "c26": .5, "c29": 1.7, "c34": .5, "c37": .35, "c38": 1.5, "c44": .4, "c47": .5, "c48": 1.7, "c53": .5, "c58": 1.6, "c64": .5, "c68": 1.6, "c74": .7, "c77": 2.2,
         "c82": .1, "c84": .15, "c88": .5, "c89": .35, "c8a": .4, "c8b": 1.4, "d02": .2, "d06": .25, "d07": .6, "d08": .4, "d09": 1.7}

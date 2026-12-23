@@ -1,0 +1,6 @@
+// node ../engine/dry.js scene.html data.json [START END STEP] — прогон всех кадров без записи: ловит ошибки, которых нет на отдельных стоп-кадрах
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+(async () => { const [pg, df, a = 0, b = 1e9, st = 1] = process.argv.slice(2), d = JSON.parse(fs.readFileSync(df)), br = await chromium.launch(), p = await br.newPage(); const bad = []; p.on('pageerror', e => bad.push(e.message));
+  await p.goto('file://' + path.resolve(pg)); await p.waitForFunction(() => window.READY === true, null, { timeout: 60000 }); await p.evaluate(d => window.setData(d), d); const N = Math.round(d.dur * 30), t0 = Date.now(); let n = 0;
+  for (let i = +a; i < Math.min(N, +b); i += 60 * st) { const r = await p.evaluate(([i, e, st]) => { const o = []; for (let k = i; k < e; k += st) try { window.renderFrame(k / 30); } catch (x) { o.push([k / 30, String(x.message).slice(0, 90), (x.stack || '').split('\n').slice(1, 4).map(q => q.trim().slice(0, 60)).join(' < ')]); } return o; }, [i, Math.min(N, +b, i + 60 * st), +st]); n += 60; if (r.length) { console.log(r.length, 'ошибок с', r[0][0].toFixed(2), 'до', r.at(-1)[0].toFixed(2), r[0][1], r[0][2]); } }
+  console.log('кадров', n, 'ошибки страницы', bad.length, bad.slice(0, 3).join(' | '), ((Date.now() - t0) / 1000).toFixed(0) + ' с'); await br.close(); })();
