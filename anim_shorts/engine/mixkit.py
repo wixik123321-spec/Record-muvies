@@ -97,9 +97,14 @@ def ambience(A_):
         for kind, gn in A_.get(q["set"], []):
             if d > .6: put(amb, fade(AMB(kind, d + .3), .2, .3), q["t0"], gn)
 def finish(music, k_amb=.8, k_fx=.62):
-    vrms = np.sqrt(np.mean(voice[np.abs(voice) > .01] ** 2)); k = vrms / .11; bd = (music + amb * k_amb + fx * k_fx) * k; mix = voice + bd
+    vrms = np.sqrt(np.mean(voice[np.abs(voice) > .01] ** 2)); k = vrms / .11; ef = amb * k_amb + fx * k_fx
+    # эффекты под словами приглушаются так, чтобы голос оставался минимум на 8 дБ громче (не сильнее чем на 14 дБ)
+    h = int(.05 * SR); nf = N // h; rms = lambda a: np.sqrt(np.array([np.mean(a[i * h:(i + 1) * h] ** 2) for i in range(nf)]) + 1e-10); rv, re_ = rms(voice), rms(ef * k)
+    from scipy.ndimage import maximum_filter1d, minimum_filter1d; rv2, re2 = np.sqrt(np.convolve(rv ** 2, np.ones(5) / 5, mode="same")), maximum_filter1d(re_, 3); g = np.where(rv2 > 10 ** (-34 / 20), np.clip(rv2 * 10 ** (-8 / 20) / re2, .2, 1), 1); g = np.convolve(minimum_filter1d(g, 3), np.ones(3) / 3, mode="same")
+    ge = np.interp(np.arange(N), np.arange(nf) * h + h / 2, g).astype(np.float32); bd = (music + ef * ge) * k; mix = voice + bd
     # проверка: где эффекты громче голоса больше чем на −7 дБ
     hop = int(.2 * SR); n = N // hop; r = lambda a: 20 * np.log10(np.sqrt(np.array([np.mean(a[i * hop:(i + 1) * hop] ** 2) for i in range(n)])) + 1e-6); v, b = r(voice), r(bd); L = [round(i * .2, 1) for i in range(n) if v[i] > -25 and b[i] > v[i] - 7]
+    LN = lambda t: next((k for k, q in IT.items() if q["s"] <= t <= q["e"] + .1), "-"); W_ = sorted(((round(float(b[i] - v[i]), 1), round(i * .2, 1)) for i in range(n) if v[i] > -25), reverse=True)[:24]; print("громче всего:", " ".join(f"{LN(t)}@{t - (S(LN(t)) if LN(t) != '-' else 0):.1f}:{d}" for d, t in W_))
     print("подложка ближе 7 дБ к голосу:", len(L), L[:40])
     mix = (mix[:int(DUR * SR)] / np.abs(mix).max() * .95).astype(np.float32)
     with wave.open(str(B / "mix.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
