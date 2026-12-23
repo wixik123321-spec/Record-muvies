@@ -24,4 +24,4 @@ NM = {"title": None, "end": "Чем всё закончилось"}; ch = ["0:00
 for c in D["cards"]:
     if c["id"] == "title": continue
     ch.append(f"{mm(c['s'])} " + (NM.get(c["id"]) or f"{c['id']}. {c['l1'].capitalize()} ({c['l2']})"))
-(O / "НАЗВАНИЕ_ХЕШТЕГИ_ОПИСАНИЕ.txt").write_text((O / "texts_template.txt").read_text().replace("@@CHAPTERS@@", "\n".join(ch))); print("\n".join(ch)); print(len(out), "субтитров")
+(O / "НАЗВАНИЕ_ХЕШТЕГИ_ОПИСАНИЕ.txt").write_text((Path(__file__).parent / "texts_template.txt").read_text().replace("@@CHAPTERS@@", "\n".join(ch))); print("\n".join(ch)); print(len(out), "субтитров")
