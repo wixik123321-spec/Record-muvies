@@ -105,9 +105,9 @@ put(fx, sub(1.6), S("n11") - .1, .6)
 # n11–n16
 put(fx, register(), q["sell"] + .45, .13); put(fx, bills(.6), q["v65"] - .2, .16); put(fx, whoosh(1.1, 300, 2600, .85), q["v131"] - .3, .2); put(fx, thud(.4), q["v131"] + 1.05, .35); put(fx, ding(1318, .6), q["more"], .13); put(fx, ding(1760, .7), q["more"] + .1, .13)
 put(fx, popper(), q["mill"], .24); put(fx, coins(12, .7), q["mill"] + .05, .17); put(fx, shimmer(1.1), q["mill"], .18)
-for i, k, g in (("n14", "v8", .3), ("n15", "v67", .4), ("n16", "v268", .55)):
+for i, k, g in (("n14", "v8", .3), ("n15", "v67", .36), ("n16", "v268", .42)):
     put(fx, whoosh(1.0, 250, 2200, .8), S(i) - .15, .16); put(fx, bills(1.0), S(i), .12); put(fx, sub(1.5), q[k] - .03, g); put(fx, coins(10, .7), q[k], .11)
-put(fx, popper(), q["v268"], .24); put(fx, popper(), q["dol"], .22); put(fx, shimmer(1.5), q["dol"], .2)
+put(fx, popper(), q["v268"], .17); put(fx, popper(), q["dol"], .16); put(fx, shimmer(1.5), q["dol"], .2)
 # n17–n19
 for k in range(4): put(fx, pop(), S("n17") + .05 + k * .09, .16)
 put(fx, whoosh(1.0, 300, 2800, .85), q["half"] - .1, .2); put(fx, thud(.45), q["half"] + .85, .42); put(fx, register(), q["half"] + .55, .14)
@@ -121,7 +121,7 @@ start = float(drop_at) - (S("n11") - .1)
 if start < 0: sys.exit("записи не хватает начала")
 mus = load(music_f, start, DUR + .2)[:N]; music = np.zeros(N, np.float32); music[:len(mus)] = mus
 tt = np.arange(N) / SR; win = int(1.2 * SR); r = np.sqrt(np.convolve(music ** 2, np.ones(win, np.float32) / win, mode="same") + 1e-9)
-i11 = int((S("n11") - .1) * SR); lvl = np.where(tt < S("n11") - .1, .62, 1.0); lvl = np.where(tt > S("n18") - .3, .6, lvl); lvl = np.where(tt > S("n19") - .1, .85, lvl); lvl = lp(lvl.astype(np.float32), 5)
+i11 = int((S("n11") - .1) * SR); lvl = np.where(tt < S("n11") - .1, .95, 1.0); lvl = np.where(tt > S("n18") - .3, .6, lvl); lvl = np.where(tt > S("n19") - .1, .85, lvl); lvl = lp(lvl.astype(np.float32), 5)
 loud = np.median(r[i11:]); music = music * np.minimum(40, (loud / r)) ** .85 * lvl; music /= np.sqrt(np.mean(music[i11:] ** 2)) + 1e-9
 ve = np.convolve(np.abs(voice), np.ones(int(.3 * SR), np.float32) / int(.3 * SR), mode="same"); duck = 1 - .4 * np.clip(ve / (ve.max() * .25), 0, 1)
 fade = np.minimum(1, tt / .25) * np.clip((DUR - tt) / .5, 0, 1)
