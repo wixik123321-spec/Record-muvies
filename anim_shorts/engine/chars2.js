@@ -176,6 +176,7 @@ const CH2 = (() => {
   function headShape(p) { const R = p.R, e = p.egg || 1; return () => { x.beginPath(); x.ellipse(0, -(e - 1) * R * .6, R, R * .97 * e, 0, 0, TAU); }; }
 
   function hairBack(p, who, R, t, o) {
+    if (p.hairB) p.hairB(x, p, R, t, o);
     if (who === 'anya') { // два хвостика
       for (const sd of [-1, 1]) {
         const sw = (o.hair || 0) * sd + Math.sin(t * 3.1 + sd) * .06;
@@ -203,6 +204,7 @@ const CH2 = (() => {
   }
   function hairFront(p, who, R, t, o, fx) {
     const hs = fx * .45;
+    if (p.hairF) return p.hairF(x, p, R, t, o, fx, hs);
     if (who === 'tema') {
       solid(() => {
         x.beginPath(); x.moveTo(-1.02 * R + hs, .05 * R);
@@ -280,7 +282,8 @@ const CH2 = (() => {
     const tY = p.neckY, bY = p.hipY + 18, tw = p.tw / 2, bw = p.bw / 2, zx = turn * tw * .3;
     const path = () => { x.beginPath(); x.moveTo(-tw + 10, tY); x.quadraticCurveTo(0, tY - 14, tw - 10, tY); x.quadraticCurveTo(tw + 12, tY + 4, tw + 6, tY + 42);
       x.lineTo(bw, bY - 24); x.quadraticCurveTo(bw + 2, bY, bw - 24, bY); x.lineTo(-bw + 24, bY); x.quadraticCurveTo(-bw - 2, bY, -bw, bY - 24); x.lineTo(-tw - 6, tY + 42); x.quadraticCurveTo(-tw - 12, tY + 4, -tw + 10, tY); x.closePath(); };
-    if (who === 'tema') {
+    if (p.torsoF) p.torsoF(x, p, path, { tY, bY, tw, bw, zx, turn, t });
+    else if (who === 'tema') {
       solid(path, p.top);
       x.save(); path(); x.clip();
       x.fillStyle = dk(p.top, .3); x.fillRect(-bw - 10, bY - 26, bw * 2 + 20, 30); // резинка худи
@@ -332,9 +335,9 @@ const CH2 = (() => {
       const [kn, ft] = ik(hip, tg, p.L3, p.L4, [turn * 2 + sd * .5 + (o.flip || 1) * .01, -.05]);
       if (who === 'anya') { limb([hip, kn, ft], [p.lw, p.lw * .92], p.skin); limb([[kn[0] + (ft[0] - kn[0]) * .45, kn[1] + (ft[1] - kn[1]) * .45], ft], [p.lw * .98], '#ffffff', false); }
       else if (who === 'zina') { limb([hip, kn, ft], [p.lw, p.lw * .9], '#e9b48f'); }
-      else limb([hip, kn, ft], [p.lw, p.lw * .9], p.bottom);
+      else limb([hip, kn, p.hairF ? [ft[0], ft[1] - 24] : ft], [p.lw, p.lw * .9], p.bottom);
       if (who === 'tema') { limb([[ft[0], ft[1] - 14], ft], [p.lw * .95], dk(p.bottom, .25), false); }
-      shoe(ft, sd, p.shoe, turn * 1.2 + sd * .35, who === 'prof' || who === 'zina' ? 1.25 : 1);
+      shoe(ft, sd, p.shoe, turn * 1.2 + sd * .35, p.shoeK || (who === 'prof' || who === 'zina' ? 1.25 : 1));
       if (who === 'zina') { ell(ft[0] + (turn * 1.2 + sd * .35) * 20 + 14, ft[1] - 34, 13, 11); fill('#ffd6e0'); stroke(4); }
     }
   }
@@ -350,7 +353,7 @@ const CH2 = (() => {
         const col = who === 'prof' ? p.top : p.top;
         limb([s, e, h], [p.aw, p.aw * .92], col);
         const cuff = [h[0] - (h[0] - e[0]) * .2, h[1] - (h[1] - e[1]) * .2];
-        limb([cuff, [h[0] - (h[0] - e[0]) * .05, h[1] - (h[1] - e[1]) * .05]], [p.aw * 1.02], who === 'tema' ? p.top2 : dk(col, .15), false);
+        limb([cuff, [h[0] - (h[0] - e[0]) * .05, h[1] - (h[1] - e[1]) * .05]], [p.aw * 1.02], p.cuff || (who === 'tema' ? p.top2 : dk(col, .15)), false);
       }
       const a = hand(h, e, shp[k] || 'open', sd, p.skin, p.hr);
       if (o.props && o.props[k]) o.props[k](x, h, a);
@@ -374,6 +377,7 @@ const CH2 = (() => {
     if (o.beanie) beanie(p, R, o.beanie, o.beanieY, fx);
     if (who === 'prof') glasses(R, fx, turn, false);
     if (who === 'zina') glasses(R, fx, turn, true);
+    if (p.extraF) p.extraF(x, p, R, t, o, fx, turn);
     x.restore();
   }
 
@@ -455,5 +459,7 @@ const CH2 = (() => {
     const f = sd => { const q = ph + (sd > 0 ? Math.PI : 0); return [sd * legX * 1.05 + Math.sin(q) * stride, -Math.max(0, Math.cos(q)) * lift]; };
     return { feet: { l: f(-1), r: f(1) }, bob: -Math.abs(Math.sin(ph)) * 8 };
   }
-  return { draw, lips, blink, walk, mouthPos, C, INK };
+  // C[имя] = {..., hairB, hairF, torsoF, extraF} — новый герой своими функциями рисования (см. double2d/duo.js); G — кисти рига
+  const G = { ell, stroke, fill, dk, lt, solid, limb, glasses, cl };
+  return { draw, lips, blink, walk, mouthPos, C, INK, G };
 })();

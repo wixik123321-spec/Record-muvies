@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css"><style>body{margin:0}</style></head><body><canvas id="out" width="1080" height="1920"></canvas>
+<script src="../engine/common.js"></script><script src="../engine/chars2.js"></script><script src="duo.js"></script><script>
+const x = document.getElementById('out').getContext('2d');
+window.setData = () => {}; window.renderFrame = t => { x.fillStyle = '#5b4fb0'; x.fillRect(0, 0, 1080, 1920); const F = [
+ { who: 'max', x: 270, y: 760, s: 1, turn: .3, face: { eyes: 'open', brows: 'sly', mouth: 'grin', look: [.4, 0] }, hs: { l: 'hold', r: 'wave' }, hands: { r: [190, -560] } },
+ { who: 'lenya', x: 800, y: 760, s: 1, turn: -.3, face: { eyes: 'open', mouth: 'smile', look: [-.4, 0] }, hands: { l: [-30, -330], r: [40, -330] }, hs: { l: 'hold', r: 'hold' }, armsFront: { l: 1, r: 1 } },
+ { who: 'max', x: 190, y: 1560, s: .85, turn: 0, shades: 'eyes', face: { mouth: 'grin', brows: 'up' }, hands: { l: [-190, -560], r: [190, -560] }, hs: { l: 'wave', r: 'wave' } },
+ { who: 'max', x: 540, y: 1560, s: .85, turn: .4, mess: 1, shades: 'none', face: { eyes: 'sad', brows: 'worried', mouth: 'frown', sweat: 1 }, tilt: .08 },
+ { who: 'lenya', x: 880, y: 1560, s: .85, turn: 0, face: { eyes: 'wide', brows: 'up', mouth: 'O' }, hands: { l: [-170, -430], r: [170, -430] } }];
+ for (const o of F) CH2.draw(x, o, t); };
+document.fonts.load('900 40px Rubik').then(() => { window.READY = true; });
+</script></body></html>
