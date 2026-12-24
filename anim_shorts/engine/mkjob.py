@@ -9,8 +9,11 @@ V = {"narr": {"ref": str(R / "double2d/build/ref.wav"), "text": json.loads((R / 
      "zina": {"ref": str(R / "tesla3d/build/refs/zina.wav"), "text": json.loads((R / "tesla3d/build/refs/texts.json").read_text())["zina"]},
      "prof": {"ref": str(R / "tesla3d/build/refs/prof.wav"), "text": json.loads((R / "tesla3d/build/refs/texts.json").read_text())["prof"]}}
 V["lust"] = {"ref": str(R / "tower2d/build/refs/lust.wav"), "text": "Господа, это государственная тайна. Башню сносят. Семь тысяч тонн железа получит один из вас."}  # образец придуман VoiceDesign (voices/lust_design.py)
+for k, d, x in (("col", "santa3d", "Полковник слушает! Что значит, кто говорит? Это военный штаб. Немедленно доложите, что у вас случилось."), ("kid", "santa3d", "Алло! Здравствуйте. А можно мне поговорить с дедушкой? Я очень-очень ждал этого целый год."),
+                ("fem", "deer2d", "Привет! Сейчас расскажу одну вещь, которую от нас скрывали с самого детства. Готовы? Тогда слушайте внимательно."), ("komet", "deer2d", "Ну наконец-то! Всю ночь работаю, и хоть бы кто-нибудь спасибо сказал. Ладно, поехали дальше.")):
+    V[k] = {"ref": str(R / d / f"build/refs/{k}.wav"), "text": x}  # образцы придуманы VoiceDesign (voices/xmas_design.py)
 L = [(i["id"], i.get("who", "narr"), i["text"], d) for d in ("quiet2d",) for i in json.loads((R / d / "script.json").read_text())["items"]]
-for d in ("jobs2d", "tower2d", "museum2d"):
+for d in ("jobs2d", "tower2d", "museum2d", "santa3d", "deer2d"):
     for l in (R / d / "lines.txt").read_text().splitlines():
         r = l.split("|", 2)
         if l and l[0] != "#" and r[0] != "CARD": L.append((r[0], r[1], r[2], d))

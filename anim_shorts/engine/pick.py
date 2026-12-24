@@ -6,7 +6,7 @@ import numpy as np
 R = Path(__file__).resolve().parent.parent; P = R / sys.argv[1]; B = P / "build"; sys.path.insert(0, str(R.parent / "real_shorts"))
 from voice import parse, _read_wav  # noqa: E402
 F = B / "pick.json"; pick = json.loads(F.read_text()) if F.exists() else {}; pick.update(a.split("=") for a in sys.argv[2:]); F.write_text(json.dumps(pick)); (B / "voice").mkdir(exist_ok=True)
-CFG = {"narr": (6.6, .94, 1.18, .11), "max": (7.0, .95, 1.12, .108), "zina": (6.0, .95, 1.12, .108), "prof": (6.4, .95, 1.14, .108), "lust": (5.9, .95, 1.12, .108)}; V = "аеёиоуыэюя"; ST = {}
+CFG = {"narr": (6.6, .94, 1.18, .11), "max": (7.0, .95, 1.12, .108), "zina": (6.0, .95, 1.12, .108), "prof": (6.4, .95, 1.14, .108), "lust": (5.9, .95, 1.12, .108), "col": (6.0, .95, 1.12, .108), "kid": (5.2, .95, 1.1, .1), "fem": (6.7, .95, 1.15, .108), "komet": (6.0, .95, 1.12, .108)}; V = "аеёиоуыэюя"; ST = {}
 items = [l.split("|", 2) for l in (P / "lines.txt").read_text().splitlines() if l and l[0] != "#" and not l.startswith("CARD")]
 (B / "script.json").write_text(json.dumps({"items": [{"id": i, "text": t} for i, w, t in items]}, ensure_ascii=False))
 for i, who, text in items:
