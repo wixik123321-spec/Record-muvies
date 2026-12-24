@@ -157,7 +157,7 @@ const QZ = [
   { n: 6, ask: 'c71', o: [['ПОЧТИ НИКОГДА', /почти/, nose], ['РЕГУЛЯРНО', /регулярно/, tubI]], ans: 'c72', pick: 1, ver: ['c73', /правильно/], ok: 1 },
   { n: 7, ask: 'c81', o: [['ИГРАТЬ', /^играть/, (a, b, s) => ballM(a, b, 76 * s, .3)], ['ПРОЙТИ МИМО', /пройти/, passI]], ans: 'c82', pick: 0, ver: ['c84', /запретили/], ok: 1 },
   { n: 8, ask: 'c91', o: [['РЫЦАРЯ', /рыцаря/, (a, b, s) => knightS(a, b + 78 * s, s * .82, 0, { still: 1 })], ['ПОВАРА', /повара/, (a, b, s) => loaf(a, b + 40 * s, s * 1.2)], ['ПЕТУХА', /петуха/, (a, b, s) => rooster(a + 20 * s, b + 90 * s, s * .62, 0)]], ans: null, pick: -1, ver: ['c92', /петух/], ok: 2 },
-  { n: 9, ask: 'd17', o: [['ПЛОСКАЯ', /плоская/, discE], ['КРУГЛАЯ', /круглая/, globeE]], ans: 'd18', pick: 1, ver: ['d19', /круглая/], ok: 1 },
+  { n: 9, ask: 'd17', o: [['ДИСК', /диск/, discE], ['ШАР', /^шар$/, globeE]], ans: 'd18', pick: 1, ver: ['d19', /круглая/], ok: 1 },
   { n: 10, ask: 'd22', o: [['СЕЙЧАС', /сейчас/, moonI], ['ЖДАТЬ УТРА', /ждать/, sunI]], ans: 'd23', pick: 0, ver: ['d24', /зря/], ok: 1 },
 ];
 function qCard(a, b, s, op, i, st, t) { at(a, b, st.rot || 0, s, () => { rr(-250 + 12, -190 + 16, 500, 380, 14); x.fillStyle = 'rgba(29,19,64,.5)'; x.fill(); rr(-250, -190, 500, 380, 14); fl(PRC, 12, INKB); rr(-232, -172, 464, 344, 6); x.lineWidth = 6; x.strokeStyle = st.ok === 1 ? VRD : st.ok === 0 ? VER : GLD; x.stroke(); rr(-222, -162, 82, 82, 6); fl([LAP, VER, VRD][i], 6, INKB); tr('АБВ'[i], -181, -119, 70, '#fff1c0'); op[2](14, -20, 1.0); let fs = 66; while (tw(op[0], fs) > 430) fs -= 3; tx(op[0], 0, 132, fs, INKB); if (st.me) { rr(100, -214, 170, 60, 30); fl(GLD, 7, INKB); tx('МАКС', 185, -182, 38, INKB); } }); }
