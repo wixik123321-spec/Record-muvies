@@ -17,7 +17,7 @@ clean = lambda s: re.sub(r"\*", "", s)
 (O / "субтитры_ru.srt").write_text("\n".join(f"{i + 1}\n{ts(a)} --> {ts(b)}\n{clean(t)}\n" for i, (a, b, t) in enumerate(out)))
 say = lambda s: re.sub(r"\{([^|}]*)\|([^}]*)\}", r"\1", s).replace("*", "").replace("\u0301", ""); s = ["ТЕКСТ ЛОНГА «24 ЧАСА В СРЕДНЕВЕКОВЬЕ»", ""]
 for l in (P / "lines.txt").read_text().splitlines():
-    if not l or l[0] == "#": continue
+    if not l or l[0] == "#" or l.startswith("CARD|title"): continue
     r = l.split("|", 2); s.append("\n— " + r[2].replace("|", " · ") + " —\n" if r[0] == "CARD" else (("ГЛАШАТАЙ: " if r[0] == "c75" else {"narr": "", "max": "МАКС: ", "zina": "БАБА ЗИНА: ", "prof": "ПРОФЕССОР: ", "col": "СТРАЖНИК: ", "lust": "ПЕКАРЬ: "}[r[1]]) + say(r[2])))
 (O / "script.txt").write_text("\n".join(s) + "\n")
 ch = ["0:00 Правила: 24 часа и 3 сердца"]
