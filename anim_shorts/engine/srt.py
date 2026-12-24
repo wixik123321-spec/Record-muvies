@@ -2,7 +2,7 @@
 import json, sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent; D = json.loads((R / sys.argv[1] / "build/data.json").read_text())
-WHO = {"col": "Полковник: ", "kid": "Ребёнок: ", "max": "Солдат: ", "komet": "Комета: "}
+WHO = {"col": "Полковник: ", "kid": "Ребёнок: ", "max": "Солдат: ", "komet": "Комета: "} | (json.loads(sys.argv[3]) if len(sys.argv) > 3 else {})  # третий аргумент — свои имена, JSON
 ts = lambda t: f"{int(t // 3600):02d}:{int(t // 60 % 60):02d}:{int(t % 60):02d},{int(round(t % 1 * 1000)) % 1000:03d}"
 out, cur, last, first = [], [], None, True
 def flush():

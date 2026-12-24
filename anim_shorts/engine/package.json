@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/caveat": "^5.0.17",
     "@fontsource/rubik": "^5.0.20",
+    "@fontsource/ruslan-display": "^5.3.1",
     "@fontsource/yeseva-one": "^5.3.1",
     "three": "^0.160.0"
   }
