@@ -7,7 +7,7 @@
 - 1327 год, десять лондонских пекарей и дырка в столе, позорный столб с тестом на шее: https://www.british-history.ac.uk/no-series/memorials-london-life/pp153-169
 - Мытьё рук и правила для стола: https://www.nationalgeographic.com/history/history-magazine/article/table-manners-renaissance-catherine-de-medici ; хлебная тарелка: https://en.wikipedia.org/wiki/Trencher_(tableware)
 - Колесо с двадцатью оттенками: https://history.rcp.ac.uk/blog/urine-wheel ; медицина и зодиак: https://en.wikipedia.org/wiki/Zodiac_Man
-- 26 бань в Париже XIII века и уличные зазывалы (вторичные источники): https://historynewsnetwork.org/article/184808 , https://parisvoice.com/paris-bains-douches/ ; почему бани потом опустели: https://www.medievalists.net/2013/04/did-people-in-the-middle-ages-take-baths/
+- 26 бань в Париже XIII века и уличные глашатаи (вторичные источники): https://historynewsnetwork.org/article/184808 , https://parisvoice.com/paris-bains-douches/ ; почему бани потом опустели: https://www.medievalists.net/2013/04/did-people-in-the-middle-ages-take-baths/
 - Запрет футбола в Лондоне, 1314 год: https://www.ianvisits.co.uk/articles/the-year-football-was-banned-in-london-25610 , https://en.wikipedia.org/wiki/Attempts_to_ban_football_games
 - Суд над петухом, Базель, 1474 год: https://www.medievalists.net/2009/04/12/prosecuting-animals-in-medieval-europe-possible-explanations/ , https://www.smithsonianmag.com/legacy_blog/on-the-trail-of-the-warsaw-basilisk/ ; курица, похожая на петуха: https://www.livescience.com/13514-sex-change-chicken-gertie-hen-bertie-cockerel.html
 - Рыцари и улитки: https://www.bl.uk/stories/blogs/posts/knight-v-snail ; 26 толкований: https://revistas.ucr.ac.cr/index.php/rbt/article/download/38872/39587/133091
@@ -19,7 +19,7 @@
 Факты взяты из поисковой выдачи по этим страницам: сами сайты из рабочей среды не открывались.
 
 ## Упрощения и спорные места
-- Действие собрано в один день, хотя события из разных лет и городов: петуха судили в Базеле в 1474 году, бани и зазывалы — из Парижа XIII века. Об этом сказано в ролике.
+- Действие собрано в один день, хотя события из разных лет и городов: петуха судили в Базеле в 1474 году, бани и глашатаи — из Парижа XIII века. Об этом сказано в ролике.
 - «Петух снёс яйцо, потому что это была старая курица» — современная догадка, а не вывод суда.
 - «Два сна» — известная теория; учёные спорят, все ли так спали. Об этом сказано в ролике.
 - Доля умерших от чумы в Лондоне — оценка историков.
@@ -28,7 +28,7 @@
 ## Материалы
 - Анимация: оригинальная 2D (canvas) в духе старинных рукописей, собрана программно. Рыцарь, улитка, миниатюры нарисованы для этого ролика.
 - Шрифты: Rubik и Ruslan Display (SIL Open Font License 1.1).
-- Голоса: синтез речи (локальная модель): диктор, Макс, баба Зина, профессор, стражник и зазывала, пекарь.
+- Голоса: синтез речи (локальная модель): диктор, Макс, баба Зина, профессор, стражник и глашатай, пекарь.
 - Звуковые эффекты синтезированы программно.
 - Музыка (Public Domain):
   - Скотт Джоплин, «Maple Leaf Rag» (ролик для механического пианино, 1916): https://commons.wikimedia.org/wiki/File:Maple_leaf_rag_-_played_by_Scott_Joplin_1916_V2.ogg

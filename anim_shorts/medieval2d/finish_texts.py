@@ -5,7 +5,7 @@ P = Path(__file__).resolve().parent; O = Path(sys.argv[1]); D = json.loads((P / 
 ts = lambda t: f"{int(t // 3600):02d}:{int(t // 60 % 60):02d}:{int(t % 60):02d},{int(round(t % 1 * 1000)) % 1000:03d}"; mm = lambda t: f"{int(t // 60)}:{int(t % 60):02d}"
 out, cur = [], []
 def flush():
-    if cur: out.append([cur[0]["s"], cur[-1]["e"] + .12, (("Зазывала: " if cur[0]["line"] == "c75" else WHO[cur[0]["who"]]) if first else "") + " ".join(w["w"] for w in cur)]); cur.clear()
+    if cur: out.append([cur[0]["s"], cur[-1]["e"] + .12, (("Глашатай: " if cur[0]["line"] == "c75" else WHO[cur[0]["who"]]) if first else "") + " ".join(w["w"] for w in cur)]); cur.clear()
 first, last = True, None
 for w in D["cap"]:
     if w["line"] != last: flush(); first, last = True, w["line"]
