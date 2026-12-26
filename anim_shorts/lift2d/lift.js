@@ -106,6 +106,8 @@ const ENV = {}; const envOf = id => ({ A: 'top', B: 'top', C: +id.slice(1) < 6 ?
 const BASES = {}, BSC = {}; function prep() { if (BSC.done) return; BSC.done = 1; for (const k in BASES) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, 1920, 1080); BASES[k](); BSC[k] = offs(1920, 1080, g => g.drawImage(c, 0, 0)); } x.clearRect(0, 0, 1920, 1080); }
 const base = k => x.drawImage(BSC[k], 0, 0);
 const env = (n, t, u = 0) => { window.SETN = n; ENV[n](t, u); };
+// камера, которая не выезжает за край нарисованного
+const camC = (z, a, b, f) => { const Z = Math.max(1, z); return cam2(Z, cl(a, 960 / Z, 1920 - 960 / Z), cl(b, 540 / Z, 1080 - 540 / Z), f); };
 // камера на говорящего в кабине
 function talk(t, u, id, o = {}) { const w = o.on || D.items[id].who, fem = w === 'fem', z = (o.z || (fem ? 1.72 : 1.44)) + .06 * cl(u / 5), cx = 960 + (fem ? 0 : (PX[w] || 0) * .84 + (o.dx || 0)), cy = o.cy ?? (fem ? 300 : 480); cam2(z, cl(cx, 960 / z, 1920 - 960 / z), cl(cy, 540 / z, 1080 - 540 / z), () => { env(o.env || envOf(id), t, u); cab(960, 962, 1, t, o); if (o.over) o.over(); }); if (o.post) o.post(); }
 // общий план: кабина слева, место действия справа
