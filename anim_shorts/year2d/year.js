@@ -13,6 +13,7 @@ const lvlOf = (who, t) => { const id = speaking(who, t); return id ? lvl(t, id) 
   mk('sap', '#3a2418', { hair: 'wave', face: ['mous'], wear: 'pelt', top: '#c98d4a', bottom: '#a06b44', skin: '#b87a4e', shoe: '#6b4330', iris: '#3a2218' });
   mk('sapF', '#241612', { hair: 'bun', wear: 'pelt', top: '#d9a860', bottom: '#a06b44', skin: '#b0724a', shoe: '#6b4330', iris: '#3a2218', lashes: true });
   mk('farm', '#5a3524', { hair: 'short', face: ['beard'], wear: 'dress', top: '#e6d0a0', skirt: '#d9bd84', top2: '#a4552e', skin: '#c88a5a', shoe: '#7a4a30' });
+  mk('gent', '#3a2418', { hair: 'short', face: ['mous'], wear: 'coat', top: '#4a4f7e', shirt: '#fff6e2', col: '#4a4f7e', len: 70, bottom: '#3a3550', skin: '#f0c29a', shoe: '#2b1b46' });
   mk('roma', '#6a4028', { hair: 'short', wear: 'dress', top: '#d8432f', skirt: '#b8323a', top2: '#ffd76a', skin: '#eebb8c', shoe: '#8a5a3a' });
   mk('astro', '#5a3a24', { hair: 'short', hat: ['helmet', '#e9ecf6'], wear: 'space', top: '#f4f6fc', bottom: '#f4f6fc', shoe: '#c3c8d8' });
 })();
