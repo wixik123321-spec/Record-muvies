@@ -33,7 +33,7 @@ for n, r in enumerate(rows):
         if not re.search(r"[\wЁё]", tk["disp"]): cap[-1]["w"] += " " + tk["disp"]; continue
         cap.append({"w": tk["disp"], "s": round(w[0]["s"] + t, 3), "e": round(w[-1]["e"] + t, 3), "hl": tk["hl"], "line": i, "who": who})
     items[i] = {"s": round(t, 3), "e": round(t + d, 3), "who": who, "ch": ch}
-    if who != "narr": lines[i] = {"words": [{"w": c["w"], "s": round(c["s"] - t, 3), "e": round(c["e"] - t, 3)} for c in cap[first:]], "env": [round(float(v), 3) for v in env]}
+    if who != "narr" or TM.get("narr_env"): lines[i] = {"words": [{"w": c["w"], "s": round(c["s"] - t, 3), "e": round(c["e"] - t, 3)} for c in cap[first:]], "env": [round(float(v), 3) for v in env]}
     nx = rows[n + 1] if n + 1 < len(rows) else None; gap = .5 if not nx or nx[0] == "CARD" else .34 if nx[1] == who else .26
     t += d + gap * GAP + POST.get(i, 0)
 dur = round(t + .2, 3)

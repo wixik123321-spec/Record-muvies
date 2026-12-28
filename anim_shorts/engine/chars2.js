@@ -304,7 +304,7 @@ const CH2 = (() => {
     } else if (who === 'prof') {
       solid(path, p.top2); // рубашка
       // галстук-бабочка
-      x.save(); x.translate(zx, tY + 18); for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(0, 0); x.lineTo(sd * 30, -14); x.lineTo(sd * 30, 14); x.closePath(); fill('#e63946'); stroke(5); } ell(0, 0, 9, 9); fill('#c92a37'); stroke(4); x.restore();
+      x.save(); x.translate(zx, tY + 18); for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(0, 0); x.lineTo(sd * 30, -14); x.lineTo(sd * 30, 14); x.closePath(); fill(p.bow || '#e63946'); stroke(5); } ell(0, 0, 9, 9); fill(p.bowc || '#c92a37'); stroke(4); x.restore();
       // халат: две полы
       for (const sd of [-1, 1]) {
         const pan = () => { x.beginPath(); x.moveTo(sd * 30 + zx, tY - 2); x.quadraticCurveTo(sd * (tw + 14), tY - 4, sd * (tw + 12), tY + 46); x.lineTo(sd * (bw + 16), p.hipY + 150); x.lineTo(sd * 18 + zx, p.hipY + 150); x.lineTo(sd * 26 + zx, tY + 120); x.closePath(); };
