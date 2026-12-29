@@ -1,0 +1,5 @@
+// NODE_PATH=$(npm root -g) node pages.cjs OUTDIR [номери сторінок через кому] — PNG 2160×2700
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+(async () => { const out = process.argv[2]; fs.mkdirSync(out, { recursive: true }); const br = await chromium.launch(), p = await br.newPage(); p.on('pageerror', e => console.error('PAGEERR', e.message)); p.on('console', m => m.type() === 'error' && console.error('[page]', m.text()));
+  await p.goto('file://' + path.resolve(__dirname, 'comic.html')); await p.waitForFunction(() => window.READY === true, null, { timeout: 30000 }); const n = await p.evaluate(() => window.NPAGES), L = process.argv[3] ? process.argv[3].split(',').map(q => q - 1) : [...Array(n).keys()];
+  for (const i of L) { const d = await p.evaluate(i => { window.renderPage(i); return document.getElementById('out').toDataURL('image/png'); }, i).catch(e => { console.error('стор.', i + 1, e.message.split('\n')[0]); }); if (d) fs.writeFileSync(path.join(out, `${String(i + 1).padStart(2, '0')}.png`), Buffer.from(d.slice(d.indexOf(',') + 1), 'base64')); } await br.close(); console.log('готово', L.length); })();

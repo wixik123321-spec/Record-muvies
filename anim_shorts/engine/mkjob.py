@@ -12,8 +12,10 @@ V["lust"] = {"ref": str(R / "tower2d/build/refs/lust.wav"), "text": "Госпо�
 for k, d, x in (("col", "santa3d", "Полковник слушает! Что значит, кто говорит? Это военный штаб. Немедленно доложите, что у вас случилось."), ("kid", "santa3d", "Алло! Здравствуйте. А можно мне поговорить с дедушкой? Я очень-очень ждал этого целый год."),
                 ("fem", "deer2d", "Привет! Сейчас расскажу одну вещь, которую от нас скрывали с самого детства. Готовы? Тогда слушайте внимательно."), ("komet", "deer2d", "Ну наконец-то! Всю ночь работаю, и хоть бы кто-нибудь спасибо сказал. Ладно, поехали дальше.")):
     V[k] = {"ref": str(R / d / f"build/refs/{k}.wav"), "text": x}  # образцы придуманы VoiceDesign (voices/xmas_design.py)
+for k, x in (("vit", "Була в мэнэ машына. Прыйихав я до дида додому. Шчэ тэмно, бля! Выходыть дид. Малый, лысый, шпакивня блыщыть!"), ("did", "Ну шо, пацаны? Йибанэм? Та я на хвылынку, бля! Шчэ по одний, и всэ. Ну шо, хлопци, клюйе?")):
+    V[k] = {"ref": str(R / f"rybalka3d/build/refs/{k}.wav"), "text": x}  # українські голоси, придумані VoiceDesign (engine/build/uk_vd*.json); вимова — engine/uk2ru.py
 L = [(i["id"], i.get("who", "narr"), i["text"], d) for d in ("quiet2d",) for i in json.loads((R / d / "script.json").read_text())["items"]]
-for d in ("jobs2d", "tower2d", "museum2d", "santa3d", "deer2d", "samoa3d", "medieval2d", "rjukan3d", "stubbs2d", "lift2d", "ducks3d", "mail2d", "year2d", "turk3d", "detective2d"):
+for d in ("jobs2d", "tower2d", "museum2d", "santa3d", "deer2d", "samoa3d", "medieval2d", "rjukan3d", "stubbs2d", "lift2d", "ducks3d", "mail2d", "year2d", "turk3d", "detective2d", "rybalka3d"):
     for l in (R / d / "lines.txt").read_text().splitlines():
         r = l.split("|", 2)
         if l and l[0] != "#" and r[0] != "CARD": L.append((r[0], r[1], r[2], d))
@@ -21,6 +23,8 @@ DIRS = [a for a in sys.argv[1:] if "=" not in a]  # можно ограничи�
 if DIRS: L = [l for l in L if l[3] in DIRS]
 L = [l for l in L if l[1] in V]
 F = R / "engine/build/job.json"; F.parent.mkdir(exist_ok=True); job = json.loads(F.read_text()) if F.exists() else {"items": []}
+SNAP = sorted(Path("/root/.cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-1.7B-Base/snapshots").glob("*"))  # локальная копия: с repo-id токенизатор лезет в сеть
+if SNAP: job["model"] = str(SNAP[-1])
 job.update({"dtype": "bfloat16", "threads": 4, "max_new_tokens": 420, "voices": V}); want = dict(a.split("=") for a in sys.argv[1:] if "=" in a); have = {i["out"]: i for i in job["items"]}; new = []
 for id_, who, text, d in L:
     if want and id_ not in want: continue
