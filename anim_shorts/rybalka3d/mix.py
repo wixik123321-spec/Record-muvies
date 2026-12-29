@@ -20,7 +20,7 @@ def at(a, b, f, v): d = b - a; d > .3 and G(fade(f(d), min(.3, d / 4), min(.4, d
 def walk(a, b, st, v=.11): every(a, b, st, step, v)
 AM = lambda k: (lambda d: AMB(k, d))
 # ніч, двір
-at(0, S("r02"), AM("river"), .03); at(0, S("r02"), AM("birds"), .035); [G(pop(), .15 + .2 * i, .16) for i in (0, 1)]; G(shimmer(.9), .7, .10)
+at(0, S("r02"), AM("river"), .03); at(0, S("r02"), AM("birds"), .035); [G(pop(), .15 + .2 * i, .10) for i in (0, 1)]; G(shimmer(.9), .7, .10)
 at(S("r02") - .1, S("r06"), cricket, .035); at(S("r02") - .15, S("r02") + 1.9, lambda d: motor(d, 62), .10); G(creak(.35), S("r02") + 1.85, .10)
 G(creak(.7), S("r03") - .1, .16); walk(W("r03", "виходить") + .25, W("r03", "лисий"), .42); G(whoosh(.35, 300, 1800), bald - .4, .08); G(ding(2093, 1.2), bald, .16); G(shimmer(1.2), bald, .14); G(ding(1760, .9), W("r03", "піздець") - .05, .10)
 walk(S("r04"), S("r04") + .8, .4); G(whoosh(.7, 300, 1600), two - .75, .08); G(boom(1.2), two, .17); G(clink(), two, .13); G(clink(), two + .25, .12); G(clink(), S("r05") + .02, .10)
@@ -37,10 +37,10 @@ at(hot - .5, S("r15"), sizzle, .07); G(whoosh(.8, 200, 1200), hot - .5, .10); G(
 G(ding(1174, .8), W("r15", "кювет"), .10); walk(S("r15"), trip, .4); G(thud(.5), trip, .32); G(slide_whistle(.9, 500, 1300), trip + .1, .06); G(slide_whistle(1.0, 1300, 380), S("r16"), .05); at(S("r16") - .1, fell, AM("wind"), .05)
 # кювет
 G(splash(1.4), fell, .42); G(thud(.6), fell, .30); G(splash(.8), fell + .35, .16); at(fell + .2, S("r20"), AM("river"), .075); at(W("r17", "лежить"), S("r19"), AM("bubbles"), .06); G(shimmer(1), W("r17", "лисині") + .1, .12); G(whoosh(.4, 400, 1500), S("r18") + .15, .08); G(squish(), S("r18") + .52, .14); G(frog(), Ee("r18") + .02, .26); G(frog(), Ee("r18") + .5, .18) if S("r19") - Ee("r18") > .9 else None
-G(sfx.creak(.5), W("r19", "витягую") - .1, .10); G(splash(.7), W("r19", "витягую"), .14); every(W("r19", "витягую") + .3, S("r21"), .23, lambda: tone(.05, 1500, 900, .02), .035); G(whoosh(.7, 300, 1700), W("r19", "кукурудзяне") - .7, .08); G(ding(1318, .9), W("r19", "кукурудзяне"), .11); walk(S("r20"), S("r21"), .42); G(buzzer(.3), Ee("r20") - .1, .06)
+G(sfx.creak(.5), W("r19", "витягую") - .1, .10); G(splash(.7), W("r19", "витягую"), .09); every(W("r19", "витягую") + .3, S("r21"), .23, lambda: tone(.05, 1500, 900, .02), .035); G(whoosh(.7, 300, 1700), W("r19", "кукурудзяне") - .7, .08); G(ding(1318, .9), W("r19", "кукурудзяне"), .11); walk(S("r20"), S("r21"), .42); G(buzzer(.3), Ee("r20") - .1, .06)
 walk(S("r21") - .1, f2 - .55, .3); G(slide_whistle(.4, 900, 350), f2 - .42, .07); G(rustle(.7), f2 - .25, .22); G(thud(.7), f2, .42); G(rustle(.5), f2 + .3, .12)
 # день у кукурудзі, додому
 at(S("r22"), S("r23"), lambda d: rustle(d) * .8, .035); walk(S("r22"), S("r22") + 1.6, .42, .08); [G(snore(), S("r22") + 1.6 + 2.1 * k, .13) for k in range(int(max(1, (S("r23") - S("r22") - 1.6) // 2.1)))]; every(S("r22") + 1.4, Ee("r22") + .2, .11, click, .05); G(crow(), W("r22", "день") + .25, .13); G(crow(), Ee("r22") + .05, .11)
-at(S("r23") - .1, S("r25") - .1, lambda d: motor(d, 72), .085); at(S("r23") - .1, DUR, cricket, .02); G(bell(.3) * .6, S("r23") + .2, .04); G(rustle(.4), S("r24") - .1, .14); G(pop(), S("r24") + .02, .18); G(ding(1568, 1), W("r24", "клює"), .12)
+at(S("r23") - .1, S("r25") - .1, lambda d: motor(d, 72), .085); at(S("r23") - .1, DUR, cricket, .02); G(bell(.3) * .6, S("r23") + .2, .04); G(rustle(.4), S("r24") - .05, .09); G(pop(), S("r24") + .02, .18); G(ding(1568, 1), W("r24", "клює"), .12)
 at(S("r25") - .1, DUR, AM("river"), .03); no = W("r25", "ловив"); G(page(), no - .5, .3); [G(tap(1300 + 150 * k), no - .3 + k * .1, .10) for k in range(4)]; G(buzzer(.4), no + .1, .06); e = Ee("r25"); G(ding(1046, 1.4), e + .25, .16); G(ding(1568, 1.4), e + .45, .15); G(shimmer(1.4), e + .7, .16)
 finish(m)
