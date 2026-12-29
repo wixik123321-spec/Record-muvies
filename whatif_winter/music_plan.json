@@ -1,0 +1,16 @@
+{
+ "note": "Фоновая музыка по главам: настоящие записи из Public Domain (оркестры ВВС, Армии и Морской пехоты США). Читается render.py (real_music).",
+ "duck_db": -19,
+ "pause_db": 7,
+ "sections": {
+  "hook": {"files": [["assets/music/carol_of_the_bells_concert_band_united_states_air.ogg", 0.0]]},
+  "dark": {"files": [["assets/music/vivaldi_winter_mvt_1_allegro_non_molto_the_usaf_co.mp3", 0.0]]},
+  "feast": {"files": [["assets/music/good_king_wenceslas_concert_band_united_states_air.ogg", 0.0],
+                      ["assets/music/coventry_carol_concert_band_united_states_air_forc.ogg", 0.0]]},
+  "rome": {"files": [["assets/music/holst_the_planets_op_32_5_saturn_the_bringer_of_ol.mp3", 105.0]]},
+  "dec25": {"files": [["assets/music/o_holy_night_concert_band_united_states_air_force.ogg", 0.0]]},
+  "calendar": {"files": [["assets/music/carol_of_the_bells_ukrainian_concert_band_united_s.ogg", 8.0]]},
+  "tree": {"files": [["assets/music/p_i_tchaikovsky_s_waltz_of_the_flowers_performed_b.ogg", 68.0]]},
+  "end": {"files": [["assets/music/good_king_wenceslas_and_his_merry_band_airmen_of_n.ogg", 2.0]]}
+ }
+}

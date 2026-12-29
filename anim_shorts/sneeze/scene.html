@@ -1,0 +1,281 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="../engine/common.js"></script>
+<script src="../engine/chars2.js"></script>
+<script src="../engine/kit.js"></script>
+<script>
+// «Что будет, если чихнуть с открытыми глазами?» — мультшорт с персонажами канала.
+const hh = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+// ---------- комната ----------
+function room(t) {
+  let g = x.createLinearGradient(0, -200, 0, 1300); g.addColorStop(0, '#ffeccf'); g.addColorStop(1, '#ffd6a8'); x.fillStyle = g; x.fillRect(-700, -700, 2500, 2100);
+  x.fillStyle = 'rgba(255,255,255,.28)'; for (let i = -6; i < 16; i++) x.fillRect(i * 120, -700, 46, 1950);
+  // окно со снегом
+  const wx = 640, wy = 250, ww = 340, wh = 440;
+  x.save(); x.beginPath(); x.rect(wx, wy, ww, wh); x.clip(); g = x.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, '#7cc7ff'); g.addColorStop(1, '#d8f0ff'); x.fillStyle = g; x.fillRect(wx, wy, ww, wh);
+  x.fillStyle = '#fff'; x.beginPath(); x.ellipse(wx + 170, wy + wh + 40, 260, 110, 0, 0, TAU); x.fill();
+  for (let i = 0; i < 24; i++) { const yy = wy + ((hh(i) * wh + t * (40 + hh(i + 9) * 50)) % wh), xx = wx + hh(i + 3) * ww + Math.sin(t + i) * 8; x.beginPath(); x.arc(xx, yy, 3 + hh(i + 5) * 5, 0, TAU); x.fill(); }
+  x.restore();
+  x.lineWidth = 16; x.strokeStyle = '#ffffff'; x.strokeRect(wx, wy, ww, wh); x.beginPath(); x.moveTo(wx + ww / 2, wy); x.lineTo(wx + ww / 2, wy + wh); x.moveTo(wx, wy + wh * .45); x.lineTo(wx + ww, wy + wh * .45); x.stroke();
+  x.lineWidth = 7; x.strokeStyle = INK; x.strokeRect(wx - 8, wy - 8, ww + 16, wh + 16);
+  x.fillStyle = '#ff8fa3'; for (const sd of [0, 1]) { const cx0 = sd ? wx + ww + 30 : wx - 30; x.beginPath(); x.moveTo(cx0, wy - 40); x.lineTo(cx0 + (sd ? -1 : 1) * 90, wy - 40); x.quadraticCurveTo(cx0 + (sd ? -1 : 1) * 40, wy + 250, cx0 + (sd ? -1 : 1) * 70, wy + wh + 40); x.lineTo(cx0, wy + wh + 40); x.closePath(); x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke(); }
+  x.fillStyle = '#ffffff'; x.fillRect(wx - 40, wy + wh + 8, ww + 80, 26); x.lineWidth = 6; x.strokeRect(wx - 40, wy + wh + 8, ww + 80, 26);
+  // картина
+  x.save(); x.translate(110, 330); x.fillStyle = '#9be7c4'; x.fillRect(0, 0, 250, 190); x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(190, 55, 30, 0, TAU); x.fill();
+  x.fillStyle = '#5b8def'; x.beginPath(); x.moveTo(0, 190); x.lineTo(90, 70); x.lineTo(170, 190); x.fill(); x.fillStyle = '#3a6fd8'; x.beginPath(); x.moveTo(110, 190); x.lineTo(200, 100); x.lineTo(250, 160); x.lineTo(250, 190); x.fill();
+  x.lineWidth = 16; x.strokeStyle = '#c98b4a'; x.strokeRect(0, 0, 250, 190); x.lineWidth = 6; x.strokeStyle = INK; x.strokeRect(-8, -8, 266, 206); x.restore();
+  // пол
+  x.fillStyle = '#d99a62'; x.fillRect(-700, 1250, 2500, 1300); x.strokeStyle = 'rgba(120,60,20,.35)'; x.lineWidth = 4;
+  for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(-700, 1300 + i * 80); x.lineTo(1800, 1300 + i * 80); x.stroke(); for (let k = 0; k < 9; k++) { const px = -600 + k * 300 + (i % 2) * 150; x.beginPath(); x.moveTo(px, 1300 + i * 80 - 80); x.lineTo(px, 1300 + i * 80); x.stroke(); } }
+  x.fillStyle = '#fff'; x.fillRect(-700, 1232, 2500, 26); x.lineWidth = 6; x.strokeStyle = INK; x.beginPath(); x.moveTo(-700, 1232); x.lineTo(1800, 1232); x.moveTo(-700, 1258); x.lineTo(1800, 1258); x.stroke();
+  // ковёр
+  x.beginPath(); x.ellipse(560, 1480, 520, 110, 0, 0, TAU); x.fillStyle = '#5ac8fa'; x.fill(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.ellipse(560, 1480, 430, 80, 0, 0, TAU); x.lineWidth = 10; x.strokeStyle = 'rgba(255,255,255,.6)'; x.stroke();
+  // диван слева
+  x.save(); x.translate(-40, 0);
+  x.beginPath(); x.roundRect(0, 960, 420, 200, 40); x.fillStyle = '#7b6cf6'; x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.roundRect(-30, 1110, 480, 150, 30); x.fillStyle = '#6a5ae0'; x.fill(); x.stroke();
+  x.beginPath(); x.roundRect(380, 1060, 90, 200, 30); x.fillStyle = '#7b6cf6'; x.fill(); x.stroke();
+  x.fillStyle = INK; x.fillRect(10, 1258, 22, 34); x.fillRect(420, 1258, 22, 34);
+  x.beginPath(); x.roundRect(60, 1010, 150, 110, 26); x.fillStyle = '#ffd23f'; x.fill(); x.lineWidth = 6; x.stroke(); x.restore();
+  // торшер справа
+  x.fillStyle = INK; x.fillRect(1040, 640, 12, 620); x.beginPath(); x.ellipse(1046, 1262, 60, 14, 0, 0, TAU); x.fill();
+  x.beginPath(); x.moveTo(980, 640); x.lineTo(1112, 640); x.lineTo(1080, 520); x.lineTo(1012, 520); x.closePath(); x.fillStyle = '#ffd23f'; x.fill(); x.lineWidth = 6; x.stroke();
+}
+// ---------- реквизит ----------
+function feather(ctx, h) {
+  ctx.save(); ctx.translate(h[0], h[1]); ctx.rotate(-.9);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(10, -80, -10, -170); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -30); ctx.quadraticCurveTo(50, -90, 10, -180); ctx.quadraticCurveTo(-60, -110, 0, -30); ctx.fillStyle = '#ff7ac8'; ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(2, -50 - i * 20); ctx.lineTo(28 - i * 2, -70 - i * 20); ctx.moveTo(2, -50 - i * 20); ctx.lineTo(-26 + i * 2, -66 - i * 20); ctx.stroke(); }
+  ctx.restore();
+}
+function drops(ox, oy, dir, k, n, spread, dist, seed = 0, col = '#bfe9ff', rs = 1) { // облако брызг
+  if (k <= 0) return; x.save();
+  for (let i = 0; i < n; i++) { const a = hh(i + seed), b = hh(i * 3 + seed + 1), f = cl(k * (1.3 - a * .5));
+    const px = ox + dir * dist * f * (.35 + .65 * a), py = oy + (b - .5) * spread * f + f * f * 60 * a;
+    x.beginPath(); x.arc(px, py, (5 + hh(i + 7) * 10) * rs, 0, TAU); x.fillStyle = col; x.fill(); x.lineWidth = 3; x.strokeStyle = INK; x.stroke(); }
+  x.restore();
+}
+function airBlast(ox, oy, dir, k, t, len = 420, w = 1) { // струи воздуха при чихе
+  if (k <= 0) return; x.save(); x.lineCap = 'round';
+  for (let i = 0; i < 4; i++) { const off = (i - 1.5) * 30 * w, l = len * E.out(k) * (.7 + hh(i) * .3), ph = (t * 3 + i * .3) % 1;
+    x.beginPath(); x.moveTo(ox, oy + off * .3); x.bezierCurveTo(ox + dir * l * .3, oy + off, ox + dir * l * .6, oy + off * 1.6 + Math.sin(t * 9 + i) * 10, ox + dir * l, oy + off * 2.2);
+    x.lineWidth = 16; x.strokeStyle = INK; x.stroke(); x.lineWidth = 9; x.strokeStyle = '#9fe7ff'; x.stroke();
+    x.globalAlpha = 1 - ph; x.beginPath(); x.arc(ox + dir * l * ph, oy + off * (1 + ph), 7, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.globalAlpha = 1; }
+  x.restore();
+}
+function eyeIcon(px, py, s, k) { if (k <= 0) return; x.save(); x.translate(px, py); x.scale(s * E.back(k), s * E.back(k));
+  x.beginPath(); x.moveTo(-90, 0); x.quadraticCurveTo(0, -80, 90, 0); x.quadraticCurveTo(0, 80, -90, 0); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 9; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.arc(0, 0, 34, 0, TAU); x.fillStyle = '#3d8bff'; x.fill(); x.stroke(); x.beginPath(); x.arc(0, 0, 15, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(-10, -10, 7, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.restore(); }
+
+const GX = { tema: 430 };
+function tema(t, o) {
+  const T = { who: 'tema', x: o.x ?? GX.tema, y: GROUND + (o.dy || 0), s: o.s || 1.25, turn: o.turn ?? .3, lean: o.lean || 0, bob: o.bob || 0, tilt: o.tilt || 0, squash: o.squash || 0,
+    hands: o.hands || {}, hs: o.hs || { l: 'open', r: 'open' }, face: o.face, armsFront: o.front || {}, props: o.props, flip: o.flip };
+  CH2.draw(x, T, t); return CH2.mouthPos(T);
+}
+function anya(t, o) {
+  const A = { who: 'anya', x: o.x, y: GROUND + (o.dy || 0), s: o.s || 1.25, turn: o.turn ?? -.5, lean: o.lean || 0, bob: o.bob || 0, tilt: o.tilt || 0,
+    hands: o.hands || {}, hs: o.hs || { l: 'open', r: 'open' }, feet: o.feet, face: o.face, armsFront: o.front || {}, hair: o.hair || 0 };
+  CH2.draw(x, A, t); return CH2.mouthPos(A);
+}
+const LIDS = { l: [-104, -440], r: [104, -440] }; // ладони у висков: «держит глаза открытыми»
+// ---------- кадры ----------
+function shotA(t) { // n01: Тёма щекочет нос пёрышком
+  const tC = NW(/чихнуть/, 1), tO = NW(/открытыми/, 1.6), tG = NW(/глазами/, 2.2), pre = seg(t, tC - .1, tC + .4);
+  x.save(); cam(mix(1.25, 1.45, E.io(seg(t, 0, tG))), 520, 1020); room(t);
+  const m = tema(t, { turn: .25, tilt: -.06 * pre + Math.sin(t * 9) * .02 * pre, lean: -.04 * pre,
+    face: face({ eyes: pre > .3 ? 'half' : 'open', brows: pre > .3 ? 'up' : 'neutral', mouth: pre > .3 ? 'O' : 'smile', open: .5 + .3 * Math.sin(t * 8), look: [.3, -.6], blush: pre * .6 }, null, t, 1),
+    hands: { r: [175, -330 + Math.sin(t * 14) * 6], l: [-110, -180] }, hs: { r: 'hold', l: 'open' }, props: { r: (ctx, h) => feather(ctx, h) } });
+  x.restore();
+  comic('А-А-А…', 800, 330, 92, seg(t, tC, tC + .2), .1, '#ffd23f');
+  if (t > tO - .1) { eyeIcon(290, 250, 1, seg(t, tO - .1, tO + .2)); chip('ГЛАЗА ОТКРЫТЫ?', 330, 380, seg(t, tG - .1, tG + .2), '#fff', INK, 46, -.04); }
+}
+function shotB(t) { // t01: «Сейчас чихну и не моргну!» — держит веки пальцами
+  const id = 't01', k = seg(t, S(id) - .1, S(id) + .3);
+  x.save(); cam(1.75, 470, 1080); room(t);
+  tema(t, { turn: .1, tilt: Math.sin(t * 3) * .02, face: face({ eyes: 'wide', brows: 'up', mouth: 'grin', look: [.4, -.1] }, id, t, 1),
+    hands: { l: [mix(-110, LIDS.l[0], E.out(k)), mix(-200, LIDS.l[1], E.out(k))], r: [mix(110, LIDS.r[0], E.out(k)), mix(-200, LIDS.r[1], E.out(k))] }, hs: { l: 'open', r: 'open' }, front: { l: true, r: true } });
+  x.restore();
+  sparkleAt(760, 560, seg(t, LW(id, 3), LW(id, 3) + .5), 60);
+  chip('НЕ МОРГАТЬ!', 540, 330, seg(t, LW(id, 4) - .1, LW(id, 4) + .2), '#ffd23f', INK, 60, -.04);
+}
+function springEyes(t, t0) { // в мысли Ани: глазки на пружинках
+  const k = seg(t, t0, t0 + .25), b = (t - t0) > 0 ? Math.abs(Math.sin((t - t0) * 7)) * Math.exp(-(t - t0) * .4) : 0;
+  x.beginPath(); x.arc(0, 40, 150, 0, TAU); x.fillStyle = '#ffd6b0'; x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.arc(0, 90, 46, .1, Math.PI - .1); x.lineWidth = 8; x.stroke();
+  for (const sd of [-1, 1]) { const ex = sd * 60 + sd * 70 * b * k, ey = -10 - 120 * b * k;
+    x.beginPath(); x.moveTo(sd * 50, 10); for (let i = 1; i <= 8; i++) x.lineTo(mix(sd * 50, ex, i / 8) + (i % 2 ? 14 : -14), mix(10, ey + 40, i / 8)); x.lineWidth = 6; x.strokeStyle = INK; x.stroke();
+    x.beginPath(); x.arc(ex, ey, 50, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 7; x.stroke(); x.beginPath(); x.arc(ex + sd * 8, ey + 6, 20, 0, TAU); x.fillStyle = INK; x.fill(); }
+}
+function shotC(t) { // a01: Аня вбегает: «Не надо! Вдруг глазки выскочат!»
+  const id = 'a01', a0 = S(id) - .25, run = seg(t, a0, a0 + .55), tV = LW(id, 2);
+  x.save(); cam(1.22, 640, 1010); room(t);
+  tema(t, { x: 400, turn: .45, face: face({ eyes: 'wide', brows: 'up', mouth: 'grin', look: [1, 0] }, null, t, 1), hands: LIDS, hs: { l: 'open', r: 'open' }, front: { l: true, r: true } });
+  const wk = CH2.walk(t * 14, 40, 30, 28), ax = mix(1300, 880, E.out(run));
+  anya(t, { x: ax, turn: -.55, lean: run < 1 ? -.12 : -.04, bob: run < 1 ? wk.bob : 0, feet: run < 1 ? wk.feet : null,
+    hands: run < 1 ? { l: [-110, -330], r: [110, -260] } : { l: [-150, -420], r: [150, -420] }, hs: { l: 'open', r: 'open' },
+    face: face({ eyes: 'wide', brows: 'worried', mouth: 'frown', look: [-1, 0] }, id, t, 2) });
+  x.restore();
+  thought(720, 420, 560, 420, seg(t, tV - .15, tV + .15), () => { x.save(); x.translate(0, 0); springEyes(t, tV + .1); x.restore(); });
+  comic('БОЙН-Н-НГ!', 700, 170, 76, seg(t, tV + .3, tV + .45), .08, '#ff7ac8');
+}
+const STORE = {};
+function shotD(t) { // k01: Колбик выпрыгивает с лупой
+  const id = 'k01', t0 = S(id) - .3, pop = seg(t, t0, t0 + .45), end = Ee(id) + .3;
+  x.save(); cam(1.35, 560, 1060); room(t);
+  tema(t, { x: 330, turn: .5, face: face({ eyes: 'wide', brows: 'up', mouth: 'o', look: [1, .2] }, null, t, 1), hands: LIDS, hs: { l: 'open', r: 'open' }, front: { l: true, r: true } });
+  const jump = Math.sin(Math.PI * pop) * 220 * (pop < 1 ? 1 : 0);
+  CH2.draw(x, { who: 'kolbik', x: 720, y: GROUND + 60 + (1 - E.out(pop)) * 600 - jump, s: 1.0, turn: -.4, slosh: Math.sin(t * 7) * .1,
+    hands: { l: [mix(-150, -230, seg(t, Ee(id) - .4, end)), mix(-330, -390, seg(t, Ee(id) - .4, end))], r: [150, -200] }, hs: { l: 'hold', r: 'open' },
+    face: face({ eyes: 'open', brows: 'up', mouth: 'grin', look: [-1, -.3] }, id, t, 5), props: { l: (ctx, h, a) => magnifier(ctx, h, a, STORE) } }, t);
+  x.restore();
+}
+function socket(t, st) { // разрез: глаз в костяной «чашке» и мышцы
+  bg('#0d1b3d', '#132a5e');
+  const CX = 540, CY = 900, RR = 480;
+  x.save(); x.beginPath(); x.arc(CX, CY, RR, 0, TAU); x.clip();
+  x.fillStyle = '#ffcfb3'; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(230,140,120,.25)'; for (let i = 0; i < 30; i++) { x.beginPath(); x.arc(hh(i) * W, 400 + hh(i + 40) * 1000, 10 + hh(i + 2) * 30, 0, TAU); x.fill(); }
+  const ex = 610, ey = 900, er = 150, wob = Math.sin(t * 6) * 6 * (st.tug || 0);
+  // кость
+  x.save(); x.translate(ex - 30, ey); x.beginPath(); x.arc(0, 0, 330, .55, TAU - .55); x.arc(0, 0, 245, TAU - .62, .62, true); x.closePath();
+  x.fillStyle = mixc('#f3e6c8', '#fff3cf', st.bone || 0); x.fill(); x.lineWidth = 9; x.strokeStyle = INK; x.stroke();
+  x.fillStyle = 'rgba(190,160,110,.5)'; for (let i = 0; i < 26; i++) { const a = .7 + hh(i) * (TAU - 1.4), r = 260 + hh(i + 1) * 60; x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, 5 + hh(i + 2) * 6, 0, TAU); x.fill(); }
+  if (st.bone > 0) { x.globalAlpha = .5 * Math.sin(Math.PI * cl(st.bone)); x.beginPath(); x.arc(0, 0, 290, .55, TAU - .55); x.lineWidth = 90; x.strokeStyle = '#fff6a8'; x.stroke(); x.globalAlpha = 1; }
+  x.restore();
+  // мышцы
+  const MU = [[-2.2, -1.05], [-2.65, -.55], [3.0, -.12], [2.65, .55], [2.2, 1.05], [-3.0, .12]];
+  MU.forEach(([a, b], i) => { const k = seg(st.mus || 0, i / 6, i / 6 + .25); if (k <= 0) return;
+    const p0 = [ex - 30 + Math.cos(a) * 250, ey + Math.sin(a) * 250], p1 = [ex + wob + Math.cos(Math.PI + b) * er * .92, ey + Math.sin(Math.PI + b) * er * .92];
+    const pe = [mix(p0[0], p1[0], E.out(k)), mix(p0[1], p1[1], E.out(k))];
+    x.save(); x.lineCap = 'round'; x.beginPath(); x.moveTo(...p0); x.quadraticCurveTo((p0[0] + pe[0]) / 2, (p0[1] + pe[1]) / 2 + 20, ...pe); x.lineWidth = 42; x.strokeStyle = INK; x.stroke(); x.lineWidth = 30; x.strokeStyle = '#e8506f'; x.stroke();
+    x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.55)'; x.setLineDash([10, 10]); x.stroke(); x.restore();
+    if (k > .9) { x.save(); x.translate((p0[0] + p1[0]) / 2 - 10, (p0[1] + p1[1]) / 2 - 10); const s = E.back(seg(k, .9, 1)); x.scale(s, s); x.beginPath(); x.arc(0, 0, 30, 0, TAU); x.fillStyle = '#ffd23f'; x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke();
+      x.font = '900 36px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = INK; x.fillText(String(i + 1), 0, 2); x.restore(); } });
+  // глазное яблоко
+  x.save(); x.translate(ex + wob, ey); x.beginPath(); x.arc(0, 0, er, 0, TAU); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 9; x.strokeStyle = INK; x.stroke();
+  x.strokeStyle = 'rgba(230,80,100,.45)'; x.lineWidth = 3; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(-er + 10, -50 + i * 25); x.quadraticCurveTo(-90, -30 + i * 20, -50, -15 + i * 12); x.stroke(); }
+  x.beginPath(); x.ellipse(112, 0, 36, 80, 0, 0, TAU); x.fillStyle = '#3d8bff'; x.fill(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.ellipse(124, 0, 18, 40, 0, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(112, -30, 10, 0, TAU); x.fillStyle = '#fff'; x.fill();
+  x.restore();
+  x.restore();
+  x.beginPath(); x.arc(CX, CY, RR, 0, TAU); x.lineWidth = 26; x.strokeStyle = INK; x.stroke(); x.lineWidth = 12; x.strokeStyle = '#ffd23f'; x.stroke();
+}
+function shotE(t) { // n02–n03: глаз в костяной ямке, шесть мышц
+  const tK = NW(/костяной/, 99), tC = NW(/чашке/, 99), tKr = NW(/крепко/, 99), tD = NW(/держат/, 99), tM = NW(/мышц/, 99);
+  socket(t, { bone: seg(t, tK - .1, tK + .8), mus: seg(t, tD - .3, tM + .2) * 1.15, tug: seg(t, tKr - .1, tKr + .2) * (1 - seg(t, tM + .4, tM + 1)) });
+  chip('НЕ ВЫСКОЧАТ!', 540, 310, seg(t, S('n02'), S('n02') + .25), '#2ec27e', '#fff', 56, -.04);
+  chip('КОСТЬ', 250, 560, seg(t, tK - .1, tK + .2), '#fff3cf', INK, 50, -.05);
+  if (t > tC - .2 && t < tD - .2) { const k = seg(t, tC - .2, tC + .1); chip('КАК В ЧАШКЕ', 560, 1430, k, '#ffd23f', INK, 54, .03); x.save(); x.translate(250, 1300); x.scale(E.back(k), E.back(k)); mug(x, 0, 0, 1, t, '#ff7ac8'); x.restore(); }
+  if (t > tM - .2) chip('6 МЫШЦ', 540, 1430, seg(t, tM - .1, tM + .2), '#e8506f', '#fff', 64, .03);
+}
+function shotF(t) { // n04: воздух выходит через нос и рот
+  const id = 'n04', tC = NW(/чихе/, S(id) + .6), tN = NW(/нос/, 99), tG = NWA(/глаза/, S(id), 99), sn = seg(t, tC - .4, tC);
+  bg('#fff3d6', '#ffd6a5');
+  const T = { who: 'tema', x: 330, y: 1880, s: 2.5, turn: .85, lean: mix(0, .1, sn) - .14 * seg(t, tC, tC + .2) * (1 - seg(t, tC + .8, tC + 1.4)), tilt: -.08 * sn,
+    face: { eyes: t > tC && t < tG ? 'closed' : 'open', brows: 'up', mouth: t > tC - .05 && t < tC + .9 ? 'A' : t > tG ? 'smile' : 'O', open: .9, look: [1, 0], blush: .4 }, hands: { l: [-120, -170], r: [120, -170] } };
+  CH2.draw(x, T, t); const m = CH2.mouthPos(T);
+  const blast = seg(t, tC, tC + .3) * (1 - seg(t, tG - .3, tG));
+  airBlast(m[0] + 30, m[1] - 40, 1, blast, t, 520, 1.2); airBlast(m[0] + 30, m[1] + 30, 1, blast, t, 560, 1.4);
+  drops(m[0] + 40, m[1], 1, seg(t, tC, tC + 1.2) * (1 - seg(t, tG - .3, tG)), 26, 300, 620, 3);
+  comic('АПЧХИ!', 700, 420, 110, seg(t, tC - .05, tC + .1) * (1 - seg(t, tN + .4, tN + .6)), .1, '#9fe7ff');
+  if (t > tN - .1) { chip('НОС', 800, 680, seg(t, tN - .1, tN + .15), '#9fe7ff', INK, 54, .04); chip('РОТ', 820, 1120, seg(t, tN + .15, tN + .4), '#9fe7ff', INK, 54, -.04); }
+  if (t > tG - .15) { eyeIcon(760, 420, 1, seg(t, tG - .15, tG + .15)); chip('НИ ПРИ ЧЁМ', 760, 590, seg(t, tG + .1, tG + .35), '#2ec27e', '#fff', 54, -.03); }
+}
+function bigEye(px, py, s, close, t) { // крупный глаз с веком
+  x.save(); x.translate(px, py); x.scale(s, s);
+  x.beginPath(); x.moveTo(-220, 0); x.quadraticCurveTo(0, -200, 220, 0); x.quadraticCurveTo(0, 200, -220, 0); x.fillStyle = '#fff'; x.fill();
+  x.save(); x.clip(); x.beginPath(); x.arc(0, 0, 85, 0, TAU); x.fillStyle = '#3d8bff'; x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke(); x.beginPath(); x.arc(0, 0, 38, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.arc(-26, -26, 16, 0, TAU); x.fillStyle = '#fff'; x.fill();
+  const ly = mix(-200, 40, E.io(close)); x.beginPath(); x.rect(-240, -240, 480, ly + 240); x.fillStyle = '#ffcfb3'; x.fill(); x.beginPath(); x.moveTo(-240, ly); x.quadraticCurveTo(0, ly + 40 * close, 240, ly); x.lineWidth = 10; x.strokeStyle = INK; x.stroke(); x.restore();
+  x.beginPath(); x.moveTo(-220, 0); x.quadraticCurveTo(0, -200, 220, 0); x.quadraticCurveTo(0, 200, -220, 0); x.lineWidth = 12; x.strokeStyle = INK; x.stroke();
+  if (close > .9) for (let i = 0; i < 7; i++) { const a = -2.5 + i * .25; x.beginPath(); x.moveTo(Math.cos(a) * 200 * .9 + 0, 60 + Math.sin(a) * -10); x.lineTo(Math.cos(a) * 240 * .9, 100 + Math.sin(a) * -20 + Math.abs(i - 3) * -8); x.lineWidth = 9; x.stroke(); }
+  x.restore();
+}
+function shotG(t) { // p01: профессор — глаза закрываются сами, прячутся от брызг
+  const id = 'p01', tZ = LW(id, 1), tS = LW(id, 2), tB = LW(id, 8);
+  bg('#d8ecff', '#a9cdf5'); x.fillStyle = '#7ea6d6'; x.fillRect(0, 1460, W, 460); x.lineWidth = 8; x.strokeStyle = INK; x.beginPath(); x.moveTo(0, 1460); x.lineTo(W, 1460); x.stroke();
+  const k = seg(t, S(id) - .1, S(id) + .25);
+  if (k > 0) { x.save(); x.translate(560, 560); x.scale(E.back(k), E.back(k)); x.beginPath(); x.roundRect(-390 + 12, -300 + 14, 780, 600, 50); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-390, -300, 780, 600, 50); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 9; x.strokeStyle = INK; x.stroke(); x.restore();
+    bigEye(560, 600, .95 * E.back(k), seg(t, tZ - .1, tZ + .25), t);
+    const fly = seg(t, tB - .6, tB + .5); if (fly > 0) for (let i = 0; i < 9; i++) { const f = cl(fly * 1.4 - hh(i) * .4), bx = mix(940, 700, f), by = 470 + hh(i + 3) * 230, bnc = f > .8 ? (f - .8) * 5 : 0;
+      x.beginPath(); x.arc(bx + bnc * 120, by - bnc * 80 * (hh(i + 5) - .3), 13, 0, TAU); x.fillStyle = '#bfe9ff'; x.fill(); x.lineWidth = 4; x.strokeStyle = INK; x.stroke(); } }
+  chip('САМИ!', 250, 250, seg(t, tS - .1, tS + .2), '#ffd23f', INK, 60, -.05);
+  if (t > tB - .2) { chip('ЗАЩИТА ОТ БРЫЗГ', 720, 1080, seg(t, tB - .1, tB + .2), '#2ec27e', '#fff', 50, .02); }
+  const point = t > tZ - .1;
+  CH2.draw(x, { who: 'prof', x: 300, y: 1620, s: 1.05, turn: .25, tilt: Math.sin(t * 4) * .03 * speak(id, t).e,
+    hands: point ? { r: [240, -660], l: [-120, -380] } : { l: [-120, -400], r: [120, -400] }, hs: point ? { r: 'point', l: 'open' } : { l: 'open', r: 'open' },
+    face: face({ eyes: 'open', brows: 'up', mouth: 'smile', look: point ? [.6, -.6] : [.2, -.2] }, id, t, 3) }, t);
+}
+function shotH(t) { // n05: Тёма чихает не моргая — всё в порядке
+  const id = 'n05', tL = NW(/умеют/, S(id) + .4), tM = NW(/моргая/, 99), tP = NW(/порядке/, 99), sn = seg(t, tL - .3, tM - .05), hit = t > tM - .05;
+  x.save(); cam(1.6, 500, 1060); room(t);
+  const m = tema(t, { turn: .55, lean: hit ? -.1 * (1 - seg(t, tM + .3, tM + 1)) : .06 * sn, squash: hit ? .06 * Math.sin(Math.PI * seg(t, tM - .05, tM + .3)) : 0,
+    face: face({ eyes: 'wide', brows: 'up', mouth: hit && t < tM + .7 ? 'A' : t > tP ? 'grin' : 'O', open: .9, look: [1, -.1], blush: .4 }, null, t, 1),
+    hands: t > tP - .1 ? { l: [-170, -420], r: [170, -420] } : LIDS, hs: t > tP - .1 ? { l: 'open', r: 'thumb' } : { l: 'open', r: 'open' }, front: t > tP - .1 ? {} : { l: true, r: true } });
+  if (hit) { airBlast(m[0] + 20, m[1], 1, seg(t, tM - .05, tM + .2) * (1 - seg(t, tM + .8, tM + 1)), t, 360); drops(m[0] + 30, m[1], 1, seg(t, tM - .05, tM + .9) * (1 - seg(t, tM + .9, tM + 1.1)), 16, 220, 380, 9); }
+  x.restore();
+  comic('АПЧХИ!', 760, 520, 110, seg(t, tM - .05, tM + .1) * (1 - seg(t, tP - .3, tP)), .12, '#9fe7ff');
+  if (t > tM + .2 && t < tP - .1) chip('ГЛАЗА ОТКРЫТЫ', 330, 330, seg(t, tM + .2, tM + .45), '#fff', INK, 48, -.04);
+  if (t > tP - .1) { check(300, 360, 70, seg(t, tP - .1, tP + .2)); chip('ВСЁ В ПОРЯДКЕ', 640, 360, seg(t, tP, tP + .25), '#2ec27e', '#fff', 54, -.03); }
+}
+function shotI(t) { // n06: брызги летят на несколько метров
+  const id = 'n06', t0 = S(id) - .1, tB = NW(/брызги/, S(id) + .3), tN = NW(/несколько/, 99), tMt = NW(/метров/, 99), fly = seg(t, tB - .2, tMt + .6);
+  x.save(); cam(1.0, 560, 980); room(t);
+  const m = tema(t, { x: 230, s: 1.1, turn: .75, lean: -.1 * Math.sin(Math.PI * seg(t, tB - .2, tB + .4)), face: face({ eyes: 'closed', brows: 'up', mouth: t < tB + .5 ? 'A' : 'o', open: .9, look: [1, 0] }, null, t, 1), hands: { l: [-140, -200], r: [140, -200] } });
+  anya(t, { x: 870, s: 1.05, turn: -.6, lean: -.1 * seg(t, tB, tB + .3), face: face({ eyes: 'wide', brows: 'worried', mouth: 'O', open: 1, look: [-1, 0] }, null, t, 2), hands: { l: [-80, -470], r: [80, -470] }, front: { l: true, r: true }, dy: 20 * seg(t, tB + .2, tB + .5) });
+  drops(m[0] + 30, m[1], 1, fly, 60, 380, 900, 21, '#bfe9ff', 1.1);
+  // рулетка по полу
+  const tp = seg(t, tN - .3, tMt + .2); if (tp > 0) { const x0 = 300, x1 = mix(x0, 1060, E.out(tp)); x.beginPath(); x.roundRect(x0 - 50, 1530, 80, 70, 14); x.fillStyle = '#ffd23f'; x.fill(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
+    x.beginPath(); x.rect(x0, 1550, x1 - x0, 34); x.fillStyle = '#fff36b'; x.fill(); x.lineWidth = 6; x.stroke();
+    x.font = '900 30px Rubik'; x.textAlign = 'center'; x.fillStyle = INK; for (let i = 1; i <= 4; i++) { const px = x0 + i * 180; if (px > x1) break; x.fillRect(px - 3, 1550, 6, 20); x.fillText(i + ' М', px, 1625); } }
+  x.restore();
+  comic('АПЧХИ!', 330, 480, 100, seg(t, tB - .2, tB) * (1 - seg(t, tN, tN + .2)), -.1, '#9fe7ff');
+  chip('НЕСКОЛЬКО МЕТРОВ!', 560, 330, seg(t, tMt - .1, tMt + .2), '#ff3b5c', '#fff', 58, -.03);
+}
+function zina(t, o) {
+  const Z = { who: 'zina', x: o.x, y: GROUND, s: o.s || .95, turn: o.turn ?? -.4, lean: o.lean || 0, bob: o.bob || 0, feet: o.feet, face: o.face, hands: o.hands || {}, hs: o.hs || {}, armsFront: o.front || {}, flip: o.flip };
+  CH2.draw(x, Z, t); return CH2.mouthPos(Z);
+}
+function shotJ(t) { // z01: баба Зина — «Чихай в локоть!»
+  const id = 'z01', t0 = S(id) - .35, run = seg(t, t0, t0 + .6), tL = LW(id, 3), el = seg(t, tL - .35, tL), wk = CH2.walk(t * 12, 30, 16, 40);
+  x.save(); cam(1.22, 620, 1020); room(t);
+  tema(t, { x: 360, turn: .5, face: face({ eyes: 'open', brows: 'worried', mouth: 'o', look: [1, -.3] }, null, t, 1), hands: { l: [-120, -190], r: [100, -190] } });
+  zina(t, { x: mix(1300, 820, E.out(run)), turn: -.45, bob: run < 1 ? wk.bob * .5 : 0, feet: run < 1 ? wk.feet : null, face: face({ eyes: 'open', brows: 'angry', mouth: 'smile', look: [-1, .2] }, id, t, 4),
+    hands: el > 0 ? { r: [mix(-60, -90, el), mix(-440, -610, el)], l: [-110, -320] } : { r: [-160, -560], l: [-90, -300] }, hs: el > 0 ? { r: 'fist', l: 'open' } : { r: 'point', l: 'fist' }, front: { r: el > 0 } });
+  x.restore();
+  if (t > tL - .1) { chip('В ЛОКОТЬ!', 560, 330, seg(t, tL - .1, tL + .2), '#2ec27e', '#fff', 64, -.04); check(250, 330, 60, seg(t, tL + .1, tL + .4)); }
+}
+function shotK(t) { // t02 + a02: «Апчхи!» в локоть — «Будь здоров!»
+  const t0 = S('t02') - .3, sn = seg(t, t0, S('t02') + .05), endT = Ee('a02') + .3;
+  x.save(); cam(mix(1.18, 1.08, seg(t, t0, END())), 620, 1020); room(t);
+  const after = t > Ee('t02') + .2;
+  tema(t, { x: 360, turn: .45, lean: t > S('t02') && t < Ee('t02') + .2 ? -.12 : .05 * sn, face: face({ eyes: t > S('t02') && !after ? 'closed' : after ? 'happy' : 'half', brows: 'up', mouth: after ? 'grin' : 'A', open: .8, look: [1, 0] }, 't02', t, 1),
+    hands: after ? { r: [170, -420], l: [-120, -190] } : { r: [-10, -470], l: [-120, -190] }, hs: after ? { r: 'thumb', l: 'open' } : { r: 'fist', l: 'open' }, front: { r: !after } });
+  anya(t, { x: 700, s: 1.1, turn: -.45, face: face({ eyes: 'happy', brows: 'up', mouth: 'grin', look: [-1, 0] }, 'a02', t, 2), hands: t > S('a02') - .1 ? { l: [-150, -420], r: [150, -420] } : { l: [-70, -230], r: [70, -230] }, front: t > S('a02') - .1 ? {} : { l: true, r: true } });
+  zina(t, { x: 925, s: .85, turn: -.4, face: face({ eyes: 'happy', brows: 'up', mouth: 'smile' }, null, t, 4), hands: { r: [-110, -300], l: [-60, -260] }, hs: { r: 'thumb', l: 'fist' } });
+  CH2.draw(x, { who: 'kolbik', x: 235, y: GROUND + 90, s: .6, turn: .4, face: face({ eyes: 'happy', brows: 'up', mouth: 'grin' }, null, t, 5), hands: { l: [-150, -300], r: [150, -300 + Math.sin(t * 9) * 20] }, hs: { l: 'wave', r: 'wave' } }, t);
+  x.restore();
+  comic('АПЧХИ!', 380, 560, 100, seg(t, S('t02'), S('t02') + .1) * (1 - seg(t, Ee('t02') + .3, Ee('t02') + .5)), -.1, '#9fe7ff');
+  titleCard('А ТЫ МОРГАЕШЬ,', 'КОГДА ЧИХАЕШЬ?', seg(t, endT, endT + .35), 330, 64);
+}
+const END = () => D.dur + 1.2;
+runScene(() => [[0, shotA], [S('t01') - .15, shotB], [S('a01') - .3, shotC], [S('k01') - .35, shotD], [S('n02') - .15, shotE], [S('n04') - .12, shotF],
+  [S('p01') - .15, shotG], [S('n05') - .12, shotH], [S('n06') - .15, shotI], [S('z01') - .4, shotJ], [S('t02') - .35, shotK]], { to: shotE, from: shotD, store: STORE });
+// обложка
+function renderCover() {
+  x.setTransform(1, 0, 0, 1, 0, 0); const t = 2;
+  x.save(); cam(1.6, 470, 1100); room(t);
+  tema(t, { turn: .1, face: { eyes: 'wide', brows: 'up', mouth: 'A', open: 1, look: [.3, -.1], blush: .5 }, hands: LIDS, hs: { l: 'open', r: 'open' }, front: { l: true, r: true } });
+  x.restore();
+  airBlast(485, 765, 1, 1, .4, 430, .8); drops(505, 765, 1, 1, 18, 240, 480, 4);
+  x.save(); x.translate(540, 250); x.rotate(-.04);
+  x.beginPath(); x.roundRect(-480 + 12, -170 + 14, 960, 340, 50); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-480, -170, 960, 340, 50); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 84px Rubik'; { const w = x.measureText('ЧИХНУТЬ С ОТКРЫТЫМИ').width; if (w > 870) x.font = `900 ${Math.floor(84 * 870 / w)}px Rubik`; } x.fillStyle = INK; x.fillText('ЧИХНУТЬ С ОТКРЫТЫМИ', 0, -62); x.fillStyle = '#3d8bff'; x.font = '900 96px Rubik'; x.fillText('ГЛАЗАМИ?!', 0, 62); x.restore();
+  comic('АПЧХИ!', 760, 1560, 120, 1, .08, '#9fe7ff'); chip('ГЛАЗА ВЫСКОЧАТ?', 330, 1700, 1, '#ff7ac8', INK, 54, -.04);
+}
+if (location.hash === '#cover') window.renderFrame = renderCover;
+</script></body></html>

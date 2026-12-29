@@ -1,0 +1,32 @@
+{
+ "src": "clair_de_lune_goedhart.mp3",
+ "start": 71.372,
+ "bpm_from": 10.9,
+ "bpm_to": 14.1,
+ "frames": 535,
+ "seconds": 17.833,
+ "beat_frames": [
+  0,
+  164,
+  239,
+  311,
+  408,
+  535
+ ],
+ "cuts": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "cut_frames": [
+  0,
+  164,
+  239,
+  311,
+  408,
+  535
+ ]
+}

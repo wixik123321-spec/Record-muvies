@@ -1,0 +1,331 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="../engine/node_modules/three/build/three.min.js"></script>
+<script src="../engine/common.js"></script>
+<script src="../engine/chars2.js"></script>
+<script src="../engine/kit.js"></script>
+<script src="../farm3d_full/world.js"></script>
+<script src="castle.js"></script>
+<script>
+// «Строим замок» в 3D: от холма с брёвнами до замка с городом. Каждая беда → своя постройка.
+const V = (a, b, c) => new THREE.Vector3(a, b, c);
+let TM = null;
+function T() {
+  if (TM) return TM;
+  const A = (rx, id, d = 0) => NWA(rx, S(id) - .05, S(id) + d);
+  TM = { hill: A(/холм/, 'n01', .5), logs: A(/бр[её]вен/, 'n01', 1.3), none: A(/ничего/, 'n01', 2),
+    tower: A(/башню/, 'n02', 1.5), stakes: A(/кольев/, 'n02', 3),
+    bandits: A(/разбойники/, 'n03', .8), brush: A(/хворостом/, 'n03', 2), fire: A(/поджигают/, 'n03', 3),
+    burn: A(/горит/, 'n04', .5), stone: A(/камня/, 'n04', 2.5),
+    dig: A(/подкоп/, 'n05', 1), corner: A(/угол/, 'n05', 2.2), fall: A(/обрушивается/, 'n05', 3),
+    round: A(/круглыми/, 'n06', 1.5), weak: A(/угла/, 'n06', 3), hard: A(/труднее/, 'n06', 4.5),
+    ladders: A(/лестницы/, 'n07', 1.2), climb: A(/лезут/, 'n07', 2.2),
+    moat: A(/ров/, 'n08', 1.5), water: A(/водой/, 'n08', 2.5), nolad: A(/лестницу/, 'n08', 3.5), nodig: A(/подкоп/, 'n08', 4.5),
+    out: A(/выходить/, 'n09', .8), jump: A(/перепрыгнуть/, 'n09', 1.8), pole: A(/шестом/, 'n09', 2.6),
+    bridge: A(/подъ[её]мный|мост/, 'n11', .8), day: A(/дн[её]м/, 'n11', 1.8), night: A(/ночь/, 'n11', 3), chain: A(/цепях/, 'n11', 4),
+    ram: A(/таран/, 'n12', 1), hit: A(/бьют/, 'n12', 1.6),
+    grid: A(/решётку|решетку/, 'n13', 1.5), drop: A(/падает/, 'n13', 2.4), sec: A(/секунду/, 'n13', 3.2),
+    bows: A(/лук/, 'n14', 1.2), slits: A(/бойницы/, 'n14', 3), see: A(/видите/, 'n14', 3.8), almost: A(/почти/, 'n14', 4.8),
+    siege: A(/окружают/, 'n15', 1), wait: A(/ждут/, 'n15', 1.8), food: A(/еда/, 'n15', 3), wat: A(/вода/, 'n15', 3.5),
+    well: A(/колодец/, 'n16', 1.2), barn: A(/амбары/, 'n16', 2.2),
+    month: A(/месяц/, 'n17', .5), hungry: A(/голодно/, 'n17', 1.8), leave: A(/уходят/, 'n17', 3),
+    rumor: A(/слух/, 'n18', .3), masters: A(/мастера/, 'n18', 3.5), merch: A(/купцы/, 'n18', 4.2),
+    houses: A(/дома/, 'n19', .8), smith: A(/кузница/, 'n19', 1.4), market: A(/рынок/, 'n19', 2),
+    wall2: A(/вторую/, 'n20', .8), town: A(/город/, 'n20', 2.2),
+    zina: A(/зина/, 'n21', .6), pies: A(/пирожки/, 'n21', 1.6), guards: A(/стражникам/, 'n21', 2.6),
+    congrats: S('n22'), castle: A(/замок/, 'n22', 1.6) };
+  return TM;
+}
+const after = (t, id) => t >= S(id) - .15, before = (t, id) => t < S(id) - .15;
+function env(t) {
+  const q = T(); let night = 0, cyc = 0;
+  if (after(t, 'n03') && before(t, 'n04')) night = seg(t, S('n03') - .15, S('n03') + .5);
+  if (after(t, 'n04') && t < q.stone) night = 1 - seg(t, S('n04') - .1, q.stone - .2);
+  if (after(t, 'n11') && before(t, 'n12')) night = seg(t, q.night - .1, q.night + .8);
+  if (after(t, 'n17') && t < q.hungry) { cyc = 1; night = .5 - .5 * Math.cos((t - S('n17')) * 9); }
+  const dawn = after(t, 'n04') && t < q.stone + .6 ? 1 - seg(t, q.stone - .6, q.stone + .6) : 0;
+  return { night, cyc, dawn, snow: after(t, 'n17') && before(t, 'n18') ? seg(t, S('n17'), S('n17') + .6) * (1 - seg(t, q.leave + .6, Ee('n17') + .2)) : 0,
+    gold: after(t, 'n22') ? seg(t, S('n22'), Ee('n22')) * .6 : 0 };
+}
+function build(t) {
+  const q = T(), aft = id => after(t, id);
+  return { logs: 1 - seg(t, q.tower - .3, Ee('n02')), wt: seg(t, q.tower - .3, q.tower + .7), wtGone: seg(t, q.stone + .3, q.stone + 1.4),
+    stakes: seg(t, q.stakes - .4, Ee('n02') + .1), brush: aft('n03') && before(t, 'n04') ? seg(t, q.brush - .2, q.brush + .4) : 0,
+    flames: aft('n03') && t < q.stone ? seg(t, q.fire - .1, q.fire + 1.3) * (aft('n04') ? 1 - seg(t, S('n04'), q.stone - .2) : 1) : 0,
+    char: seg(t, q.fire + .3, Ee('n03')), stakesGone: seg(t, S('n04') + .2, q.stone - .1),
+    walls: seg(t, q.stone - .25, q.stone + 1.1), sq: seg(t, q.stone + .1, q.stone + 1.3), keep: seg(t, q.stone + .4, q.stone + 1.5),
+    tunnel: aft('n05') && before(t, 'n07') ? seg(t, q.dig - .3, q.fall - .1) : 0, fall: aft('n05') ? seg(t, q.fall - .1, q.fall + .45) : 0,
+    swapOut: seg(t, q.round - .5, q.round - .05), swapIn: seg(t, q.round - .15, q.round + .8),
+    moat: seg(t, q.moat - .25, q.moat + .5), water: seg(t, q.water - .25, q.water + .6),
+    bridge: aft('n11') ? 1 : 0, slits: seg(t, q.slits - .15, q.slits + .45),
+    tents: aft('n15') && before(t, 'n18') ? seg(t, q.siege - .3, q.siege + .8) * (1 - seg(t, q.leave + .5, Ee('n17') + .1)) : 0,
+    well: seg(t, q.well - .2, q.well + .6), barn: seg(t, q.barn - .2, q.barn + .4),
+    houses: seg(t, q.rumor - .1, Ee('n18') + .3), smith: seg(t, q.smith - .15, q.smith + .3), stalls: seg(t, q.market - .2, q.market + .5),
+    outer: seg(t, q.wall2 - .2, q.wall2 + 1.4), pieT: aft('n21') ? 1 : 0 };
+}
+const C = c => new THREE.Color(c);
+const SKY = { day: [C(0x4fb4ff), C(0xe3f6ff)], night: [C(0x1a2a6a), C(0x4a5c9e)], dawn: [C(0x7a8ae0), C(0xffc9a0)], gold: [C(0x5fa8ff), C(0xffe7b0)] };
+const GREEN = C(0x6cc04a), SNOWG = C(0xeef4fa);
+function popIn(m, k, base = 1) { m.visible = k > 0; if (m.visible) m.scale.setScalar(base * Math.max(.01, E.back(cl(k)))); }
+function growY(m, k) { m.visible = k > 0; if (m.visible) m.scale.set(1, Math.max(.01, E.out(cl(k))), 1); }
+function seqK(k, i, n, w = .35) { const a = i / n * (1 - w); return seg(k, a, a + w); }
+function applyWorld(t, look) {
+  const ev = env(t), B = build(t), q = T();
+  const top = SKY.day[0].clone(), bot = SKY.day[1].clone();
+  for (const [k, key] of [[ev.gold, 'gold'], [ev.dawn, 'dawn'], [ev.night, 'night']]) { top.lerp(SKY[key][0], k); bot.lerp(SKY[key][1], k); }
+  OBJ.sky.material.uniforms.top.value.copy(top); OBJ.sky.material.uniforms.bot.value.copy(bot); OBJ.sky.position.copy(camera.position); scene.fog.color.copy(bot);
+  OBJ.hemi.intensity = mix(1.5, 1.0, ev.night); OBJ.sun.intensity = mix(2.6, 1.15, ev.night);
+  OBJ.sun.color.set(0xfff1d6).lerp(C(0x9fb4ff), ev.night).lerp(C(0xffb27a), Math.max(ev.dawn, ev.gold) * .6); OBJ.hemi.color.set(0xe8f6ff).lerp(C(0x8a9ad8), ev.night);
+  OBJ.sun.target.position.copy(look); OBJ.sun.position.copy(look).add(V(-16, 30, 18));
+  OBJ.moon.visible = ev.night > .5; OBJ.sunBall.visible = ev.night < .5; OBJ.clouds.position.x = t * .3;
+  OBJ.cloudMat.color.set(0xffffff).lerp(C(0x4a5480), ev.night * .7);
+  OBJ.grass.color.copy(GREEN).lerp(SNOWG, ev.snow * .8);
+  // брёвна, деревянная башня, частокол, огонь
+  const nl = Math.round(OBJ.logs.length * B.logs); OBJ.logs.forEach((l, i) => { l.visible = i < nl; });
+  OBJ.woodTower.visible = B.wt > 0 && B.wtGone < 1; OBJ.wtPosts.forEach((p, i) => { const k = seqK(B.wt, i, 4, .4); p.scale.set(1, Math.max(.01, E.out(k)), 1); p.position.y = 2.2 * E.out(k); });
+  OBJ.wtTop.visible = B.wt > .6; OBJ.wtTop.position.y = 4.3 + 4 * (1 - E.in(seg(B.wt, .6, 1))); OBJ.woodTower.scale.set(1, Math.max(.01, 1 - B.wtGone), 1);
+  const ns = OBJ.stakes.length, chr = B.char;
+  OBJ.stakes.forEach((m, i) => { const k = seqK(B.stakes, i, ns, .15); m.visible = k > 0 && B.stakesGone < 1; if (!m.visible) return;
+    m.scale.set(1, Math.max(.01, E.back(k) * (1 - chr * .55) * (1 - B.stakesGone)), 1); m.material.color.set(0xc98a48).lerp(C(0x2a2026), chr * (.6 + .4 * hh(i))); });
+  OBJ.brush.forEach((b, i) => popIn(b, seqK(B.brush, i, 8, .4)));
+  OBJ.fires.forEach((f, i) => { const k = seqK(B.flames, i, OBJ.fires.length, .3); f.visible = k > 0; if (f.visible) flick(f, t, E.out(k) * (1 - .4 * chr)); });
+  OBJ.smoke.forEach((s, i) => { s.visible = B.flames > .2; if (!s.visible) return; const f = OBJ.fires[i], ph = ((t * .5 + hh(i + 3)) % 1);
+    s.position.set(f.position.x + ph * .8, 1.2 + ph * 4.5, f.position.z - ph * .6); s.scale.setScalar(.6 + ph * 1.8); s.material.opacity = .6 * (1 - ph) * B.flames; });
+  OBJ.fire.intensity = 40 * B.flames * (.85 + .15 * Math.sin(t * 19)); OBJ.fire.position.set(0, 2.2, CZ + HW + 1);
+  // камень: стены, квадратные/круглые башни, донжон, ворота
+  OBJ.walls.forEach((w, i) => growY(w, seqK(B.walls, i, 5, .5))); growY(OBJ.lintel, B.walls); OBJ.gateDoors.forEach(d => growY(d, B.walls));
+  OBJ.sqTowers.forEach((g, i) => { const k = seqK(B.sq, i, 6, .5) * (1 - B.swapOut); g.visible = k > 0; if (!g.visible) return; g.scale.set(1, Math.max(.01, E.out(k)), 1);
+    if (i === 2) { const f = E.in(B.fall); g.rotation.set(-.25 * f, 0, .45 * f); g.position.y = -1.3 * f; } });
+  OBJ.rdTowers.forEach((g, i) => { const k = seqK(B.swapIn, i, 6, .5); g.visible = k > 0; if (!g.visible) return; g.scale.set(1, Math.max(.01, E.back(k)), 1); waveFlag(g.userData.flag, t); });
+  growY(OBJ.keep, B.keep); OBJ.keepFlag.visible = B.keep >= 1; if (OBJ.keepFlag.visible) waveFlag(OBJ.keepFlag, t);
+  OBJ.rubble.visible = B.fall > .3 && B.swapIn < .5; OBJ.rubble.scale.setScalar(Math.max(.01, B.fall));
+  const tun = B.tunnel > 0; OBJ.tunnel.visible = OBJ.tunnelO.visible = OBJ.hole.visible = OBJ.dirt.visible = tun;
+  if (tun) { const segs = Math.max(1, Math.floor(90 * B.tunnel)); OBJ.tunnel.geometry.setDrawRange(0, segs * 12 * 6); OBJ.tunnelO.geometry.setDrawRange(0, segs * 12 * 6); OBJ.dirt.scale.set(1.2 * (.3 + B.tunnel), .55 * (.3 + B.tunnel), 1); }
+  OBJ.dust.forEach((d, i) => { const k = seg(B.fall, 0, 1) * (1 - seg(t, q.fall + .6, q.fall + 1.6)); d.visible = k > 0 && after(t, 'n05') && before(t, 'n06'); if (!d.visible) return;
+    const a = i / 12 * TAU, r = .4 + B.fall * 2.2; d.position.set(-HW + Math.cos(a) * r, .4 + hh(i) * 1.6 * B.fall, CZ + HW + Math.sin(a) * r * .6); d.scale.setScalar(.8 + B.fall * 1.6); d.material.opacity = .85 * k; });
+  // ров
+  OBJ.moatDirt.visible = B.moat > 0; OBJ.moatDirt.scale.set(1, 1, 1); OBJ.moatDirt.children.forEach((m, i) => { m.scale.set(Math.max(.01, seqK(B.moat, i, 4, .5)), 1, 1); });
+  OBJ.moatWater.visible = B.water > 0; OBJ.moatWater.children.forEach(m => { m.scale.set(1, Math.max(.05, B.water), 1); m.position.y = .015 + .025 * B.water; });
+  OBJ.moatRim.visible = B.water > .5; OBJ.dirtPiles.forEach((d, i) => popIn(d, seqK(B.moat, i, 6, .5) * (after(t, 'n09') ? 0 : 1)));
+  OBJ.water.color.set(0x3fa9f5).lerp(C(0x2a5aa0), ev.night * .6);
+  // мост, решётка, бойницы
+  OBJ.bridge.visible = B.bridge > 0;
+  const gk = after(t, 'n13') && before(t, 'n15') ? E.in(seg(t, q.drop - .1, q.drop + .12)) : 0; OBJ.portc.position.y = 2.65 * (1 - gk); OBJ.portc.visible = B.walls >= 1;
+  OBJ.slits.forEach((s, i) => popIn(s, seqK(B.slits, i, 6, .4)));
+  // осада, двор
+  OBJ.tents.forEach((tn, i) => { const k = seqK(B.tents, i, 9, .4); tn.visible = k > 0; if (tn.visible) tn.scale.set(Math.max(.01, E.back(k)), Math.max(.01, E.back(k)), Math.max(.01, E.back(k))); });
+  OBJ.camps.forEach((c, i) => { c.visible = B.tents > .5; if (c.visible) flick(c.userData.fl, t, .9); });
+  growY(OBJ.well, B.well); popIn(OBJ.granary, B.barn);
+  OBJ.sacks.forEach((s, i) => popIn(s, seqK(B.barn, i, 8, .4), 1));
+  const fv = 1 - seg(t, q.food - .4, Ee('n15') + .2) * .85; OBJ.food.forEach((f, i) => { f.visible = after(t, 'n15') && before(t, 'n16') && i < Math.ceil(6 * fv); });
+  if (B.bridge > 0 && !OBJ.chains[0].visible) bridgeAt(-OBJ.bridge.rotation.x);
+  // город
+  OBJ.houses.forEach((h, i) => popIn(h, seqK(B.houses, i, OBJ.houses.length, .25)));
+  popIn(OBJ.smithy, B.smith); OBJ.stalls.forEach((s, i) => popIn(s, seqK(B.stalls, i, 3, .5)));
+  OBJ.smithSmoke.forEach((s, i) => { s.visible = B.smith >= 1; if (!s.visible) return; const ph = (t * .45 + i / 6) % 1; s.position.set(13.6 + .8 * Math.cos(.15) + ph * .6, 4.2 + ph * 3.5, 2.6 - .3 + ph * .2); s.scale.setScalar(.4 + ph * 1.3); s.material.opacity = .7 * (1 - ph); });
+  OBJ.outer.forEach((w, i) => growY(w, seqK(B.outer, i, OBJ.outer.length, .4)));
+  OBJ.pieTable.visible = B.pieT > 0;
+  snow3(t, ev, look);
+}
+function snow3(t, ev, look) {
+  const pa = OBJ.snow.geometry.attributes.position, n = 700; OBJ.snow.visible = ev.snow > 0; if (!OBJ.snow.visible) return;
+  for (let i = 0; i < n; i++) { const yy = ((hh(i + 900) * 9 - t * (.9 + hh(i + 901) * .6)) % 9 + 9) % 9, on = i < n * ev.snow;
+    pa.setXYZ(i, look.x - 9 + hh(i + 902) * 18 + Math.sin(t + i) * .2, on ? yy - .5 : -60, look.z - 7 + hh(i + 903) * 16); }
+  pa.needsUpdate = true;
+}
+// ---------- помощники ----------
+function setCam(p, l, fov = 50) { camera.position.copy(p); camera.lookAt(l); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); return l; }
+function proj(v) { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; }
+const wp = o => o.getWorldPosition(new THREE.Vector3());
+function person(p, o) { p.visible = true; p.position.set(o.x, o.y || 0, o.z); p.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); setFace(p, o.face || {}); setArms(p, o.a || [0, .12], o.b || [0, .12]); p.scale.setScalar(o.s || 1); }
+function walker(t, ph = 0) { return { y: Math.abs(Math.sin(t * 9 + ph)) * .05, a: [Math.sin(t * 9 + ph) * .6, .12], b: [-Math.sin(t * 9 + ph) * .6, .12] }; }
+function resetDyn() {
+  for (const p of [OBJ.tema, OBJ.anya, OBJ.zina, OBJ.guard, ...OBJ.bandits, ...OBJ.folk]) p.visible = false;
+  OBJ.hammer.visible = false; OBJ.torches.forEach(x => { x.visible = false; }); OBJ.bows.forEach(x => { x.visible = false; }); OBJ.shovel.visible = false;
+  OBJ.pole.visible = false; OBJ.sackT.visible = false; OBJ.splash.visible = false; OBJ.ram.visible = false; OBJ.arrows.forEach(a => { a.visible = false; });
+  OBJ.ladders.forEach(l => { l.visible = false; }); OBJ.chains.forEach(c => { c.visible = false; }); OBJ.pieHand.visible = false; OBJ.guard.userData.spear.visible = true; OBJ.peek.visible = false;
+  OBJ.bridge.rotation.x = 0; OBJ.ram.position.set(0, 0, 20); OBJ.ramLog.position.z = 0; OBJ.gateDoors.forEach(d => { d.rotation.y = 0; });
+}
+const swing = t => -1.75 + .8 * Math.cos(t * 15);
+function poleBeam(a, b) { OBJ.pole.visible = true; setBeam(OBJ.pole, a, b); OBJ.pole.scale.y = a.distanceTo(b) / 4.6; }
+function bridgeAt(ang) { OBJ.bridge.rotation.x = -ang; OBJ.bridge.updateMatrixWorld(true);
+  for (let i = 0; i < 2; i++) { const s = i ? 1 : -1, a = V(CX + s * 1.0, 4.4, CZ + HW + .7), b = V(CX + s * 1.0, .2, 4.4).applyMatrix4(OBJ.bridge.matrixWorld); OBJ.chains[i].visible = true; setBeam(OBJ.chains[i], a, b); } }
+function arrowFly(a, from, to, k, stuck) { a.visible = k > 0; if (!a.visible) return; const kk = Math.min(1, k), p = from.clone().lerp(to, kk); p.y += Math.sin(Math.PI * kk) * .8;
+  a.position.copy(p); const nx = from.clone().lerp(to, Math.min(1, kk + .02)); nx.y += Math.sin(Math.PI * Math.min(1, kk + .02)) * .8; if (kk < 1) a.lookAt(nx); else a.lookAt(to.clone().add(to.clone().sub(from).setY(0))); }
+// ---------- 2D ----------
+function warn(k) { if (k <= 0) return; const s = E.back(cl(k)); x.save(); x.translate(540, 420); x.rotate(-.04); x.scale(s, s);
+  x.beginPath(); x.roundRect(-470 + 12, -150 + 14, 940, 300, 46); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-470, -150, 940, 300, 46); x.fillStyle = '#ff3b5c'; x.fill(); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.roundRect(-450, -130, 900, 260, 34); x.lineWidth = 6; x.strokeStyle = '#ffffff'; x.setLineDash([22, 14]); x.stroke(); x.setLineDash([]);
+  x.font = '900 86px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = INK;
+  for (const [s2, y] of [['НЕ ПОВТОРЯЙТЕ', -50], ['ЭТО ДОМА!', 58]]) { x.strokeText(s2, 0, y); x.fillStyle = y < 0 ? '#ffffff' : '#ffd23f'; x.fillText(s2, 0, y); } x.restore(); }
+function ring(p, k, col = '#ff3b5c', r = 60) { if (k <= 0) return; x.save(); x.translate(p.x, p.y); x.scale(E.back(cl(k)), E.back(cl(k))); x.beginPath(); x.arc(0, 0, r, 0, TAU); x.lineWidth = 16; x.strokeStyle = INK; x.stroke(); x.lineWidth = 8; x.strokeStyle = col; x.stroke(); x.restore(); }
+function meter(px, py, label, val, col, k) { if (k <= 0) return; const s = E.back(cl(k)); x.save(); x.translate(px, py); x.scale(s, s);
+  x.beginPath(); x.roundRect(-200 + 8, -46 + 10, 400, 92, 46); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-200, -46, 400, 92, 46); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.roundRect(-40, -18, 220, 36, 18); x.fillStyle = '#e8e4f0'; x.fill(); if (val > .01) { x.beginPath(); x.roundRect(-40, -18, 220 * val, 36, 18); x.fillStyle = val < .3 ? '#ff3b5c' : col; x.fill(); }
+  x.beginPath(); x.roundRect(-40, -18, 220, 36, 18); x.lineWidth = 5; x.stroke();
+  x.font = '900 40px Rubik'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = INK; x.fillText(label, -176, 3); x.restore(); }
+function shapeIcon(px, py, round, k) { if (k <= 0) return; const s = E.back(cl(k)); x.save(); x.translate(px, py); x.scale(s, s);
+  x.beginPath(); x.arc(0, 0, 105, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 9; x.strokeStyle = INK; x.stroke();
+  x.fillStyle = '#d9d2c6'; x.beginPath(); if (round) x.arc(0, 0, 58, 0, TAU); else x.rect(-52, -52, 104, 104); x.fill(); x.lineWidth = 8; x.stroke();
+  if (!round) { x.beginPath(); x.arc(52, 52, 22, 0, TAU); x.lineWidth = 9; x.strokeStyle = '#ff3b5c'; x.stroke(); }
+  x.restore(); if (round) check(px + 85, py + 75, 34, k); else cross(px + 85, py + 75, 30, k); }
+const CONF = Array.from({ length: 80 }, (_, i) => ({ x: hh(i + 700) * 1080, v: 420 + hh(i + 701) * 500, w: hh(i + 702) * 6, d: hh(i + 703) * .5, c: ['#ff3b5c', '#ffd23f', '#3d8bff', '#2ec27e', '#ff7ac8'][i % 5] }));
+function confetti(t, t0) { for (const f of CONF) { const tt = t - t0 - f.d; if (tt < 0) continue; const yy = -30 + tt * f.v; if (yy > H) continue; x.save(); x.translate(f.x + Math.sin(t * 3 + f.w) * 30, yy); x.rotate(t * 5 + f.w); x.fillStyle = f.c; x.fillRect(-13, -7, 26, 14); x.restore(); } }
+function card3(l1, l2, k, y = 380) { if (k <= 0) return; const s = E.back(cl(k)); x.save(); x.translate(540, y); x.rotate(-.03); x.scale(s, s);
+  x.beginPath(); x.roundRect(-470 + 12, -140 + 14, 940, 280, 46); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-470, -140, 940, 280, 46); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
+  x.font = '900 92px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = INK; x.fillText(l1, 0, -48); x.font = '900 68px Rubik'; x.fillStyle = '#e63946'; x.fillText(l2, 0, 52); x.restore(); }
+// ---------- кадры ----------
+const SH = {
+  n01(t) { const q = T(), k = E.io(seg(t, 0, Ee('n01') - .2)), look = setCam(V(46, 3, 50).lerp(V(1.4, 2.3, 10), k), V(8, -5, -6).lerp(V(2.2, .9, -1.4), k));
+    person(OBJ.tema, { x: .8, z: .6, ry: .35, face: { eyes: t > q.none ? 'open' : 'happy', mouth: t > q.none ? 'flat' : 'grin', brows: t > q.none ? 'worried' : 'up' }, a: [0, t > q.none ? .4 : 2.5 + Math.sin(t * 8) * .3], b: [0, .15] });
+    return [look, () => { chip('ХОЛМ', 300, 380, seg(t, q.hill - .1, q.hill + .2), '#93d66a', INK, 64, -.04); chip('+ БРЁВНА', 770, 500, seg(t, q.logs - .1, q.logs + .2), '#e0a35e', INK, 60, .04);
+      comic('И ВСЁ.', 540, 700, 100, seg(t, q.none - .1, q.none + .15), -.06, '#ffffff'); }]; },
+  n02(t) { const q = T(), look = setCam(V(6, 4.6, 15.5), V(.5, 2, -3)), B = build(t);
+    person(OBJ.tema, { x: 3.4, z: 3.1, ry: -2.3, face: { eyes: 'open', mouth: 'grin' }, a: [swing(t), .1], b: [0, .15] }); OBJ.hammer.visible = true;
+    return [look, () => { chip('БАШНЯ', 320, 360, seg(t, q.tower - .1, q.tower + .2), '#e0a35e', INK, 64, -.04); chip('ЧАСТОКОЛ', 760, 470, seg(t, q.stakes - .1, q.stakes + .2), '#c98a48', INK, 60, .04); }]; },
+  n03(t) { const q = T(), look = setCam(V(-1.5, 3.4, 15), V(-1, 1.3, 1)), wk = seg(t, S('n03'), q.brush - .2);
+    OBJ.bandits.slice(0, 3).forEach((b, i) => { const tx = [-4.2, -1.8, 2.4][i], xx = mix(-15 - i * 1.5, tx, E.out(wk)), wl = wk < 1 ? walker(t, i) : { y: 0, a: [-.9, .15], b: [0, .15] };
+      person(b, { x: xx, z: 3.4 + (i % 2) * .4, y: wl.y, ry: wk < 1 ? Math.PI / 2 : Math.PI + .3, face: { brows: 'angry', eyes: 'open' }, a: [t > q.fire - .3 ? -1.2 : wl.a[0], .15], b: wl.b });
+      OBJ.torches[i].visible = true; flick(OBJ.torches[i].userData.fl, t, 1); });
+    return [look, () => { chip('РАЗБОЙНИКИ', 540, 360, seg(t, q.bandits - .1, q.bandits + .2), '#4a3b30', '#fff', 60, -.03); comic('ПОЖАР!', 560, 540, 120, seg(t, q.fire, q.fire + .2), -.06, '#ff7a1a'); }]; },
+  n04(t) { const q = T(), look = setCam(V(7.5, 6.2, 20), V(0, 2.4, -4));
+    person(OBJ.tema, { x: 4.2, z: 4.6, ry: -.5, face: { eyes: t > q.stone + .8 ? 'happy' : 'wide', brows: t > q.stone ? 'up' : 'worried', mouth: t > q.stone + .8 ? 'grin' : 'O' }, a: [t > q.stone ? swing(t) : -.3, .1], b: [0, .15] }); OBJ.hammer.visible = t > q.stone;
+    return [look, () => { chip('КАМЕНЬ', 330, 360, seg(t, q.stone - .1, q.stone + .2), '#d9d2c6', INK, 64, -.04);
+      if (t > q.stone + .8) { chip('НЕ ГОРИТ', 740, 470, seg(t, q.stone + .8, q.stone + 1.1), '#2ec27e', '#fff', 56, .04); check(920, 470, 44, seg(t, q.stone + 1, q.stone + 1.3)); } }]; },
+  n05(t) { const q = T(), look = setCam(V(-9.4, 1.7, 20.5), V(-8.4, -.3, 2)), B = build(t);
+    const u = Math.max(.001, B.tunnel), tip = OBJ.tunnelPath.getPointAt(u), tan = OBJ.tunnelPath.getTangentAt(u);
+    if (t < q.fall + .2) { person(OBJ.bandits[3], { x: tip.x - tan.x * .3, y: tip.y - .45, z: ZC + .5, s: .5, ry: Math.PI / 2, rz: -Math.atan2(tan.y, tan.x) * .5, face: { brows: 'angry' }, a: [-1.4 + Math.sin(t * 14) * .4, .1], b: [-1.2 + Math.cos(t * 14) * .4, .1] }); OBJ.shovel.visible = true; }
+    else person(OBJ.bandits[3], { x: -13.2 - seg(t, q.fall + .2, q.fall + .9) * 3, z: ZC - 1.2, ry: -Math.PI / 2, face: { eyes: 'wide', mouth: 'O' }, ...walker(t, 1) });
+    person(OBJ.bandits[4], { x: -13.6, z: ZC - .4, ry: .4, face: { brows: 'angry', eyes: t > q.fall ? 'wide' : 'open' }, a: [-.4, .1], b: [0, .15] });
+    const fp = proj(V(-6, 2.6, 2));
+    return [look, () => { chip('ПОДКОП', 300, 1260, seg(t, q.dig - .1, q.dig + .2), '#7a4a2a', '#fff', 60, -.04); ring(fp, seg(t, q.corner - .1, q.corner + .2) * (1 - seg(t, q.fall, q.fall + .2)), '#ff3b5c', 130);
+      comic('БУХ!', Math.min(800, fp.x + 120), fp.y - 120, 130, seg(t, q.fall + .1, q.fall + .3), -.08, '#ffd23f'); }]; },
+  n06(t) { const q = T(), look = setCam(V(9.5, 7.2, 21.5), V(0, 2.6, -4));
+    person(OBJ.tema, { x: 4.4, z: 4.8, ry: -.6, face: { eyes: 'happy', mouth: 'grin' }, a: [swing(t), .1], b: [0, .15] }); OBJ.hammer.visible = true;
+    return [look, () => { chip('КРУГЛЫЕ БАШНИ', 540, 330, seg(t, q.round - .1, q.round + .2), '#3d63d8', '#fff', 60, -.03);
+      shapeIcon(300, 560, false, seg(t, q.weak - .3, q.weak)); shapeIcon(780, 560, true, seg(t, q.weak, q.weak + .3)); }]; },
+  n07(t) { const q = T(), look = setCam(V(6, 3.5, 16), V(0, 2.2, 1.6)), lift = seg(t, q.ladders - .3, q.ladders + .5);
+    const LX = [-4.4, -3.0, 4.0]; OBJ.ladders.forEach((l, i) => { l.visible = true; l.position.set(LX[i], 0, 4.85); l.rotation.set(mix(-1.45, -.55, E.out(seqK(lift, i, 3, .6))), 0, 0); });
+    OBJ.bandits.slice(0, 3).forEach((b, i) => { const c = seg(t, q.climb - .6 + i * .25, Ee('n07') + .6), up = c * 2.6;
+      person(b, { x: LX[i], y: up, z: 4.85 - up * .62 + .25, ry: Math.PI, face: { brows: 'angry', eyes: 'open' }, a: [-2.6 + Math.sin(t * 8 + i) * .3, .1], b: [-2.6 - Math.sin(t * 8 + i) * .3, .1] }); });
+    return [look, () => { chip('ЛЕСТНИЦЫ', 320, 360, seg(t, q.ladders - .1, q.ladders + .2), '#e0a35e', INK, 60, -.04); comic('ЛЕЗУТ!', 720, 520, 110, seg(t, q.climb, q.climb + .2), .06, '#ff5a36'); }]; },
+  n08(t) { const q = T(), look = setCam(V(6.5, 5.2, 18.5), V(0, 1.4, 2.2)), fall = seg(t, q.moat, q.moat + .6);
+    const LX = [-4.4, -3.0, 4.0]; OBJ.ladders.forEach((l, i) => { const k = E.in(seqK(fall, i, 3, .6)); l.visible = k < 1 || t < q.water + .4; l.position.set(LX[i], -1.2 * k, 4.85 + .6 * k); l.rotation.set(mix(-.55, 1.2, k), 0, 0); });
+    OBJ.bandits.slice(0, 3).forEach((b, i) => { const k = E.in(seqK(fall, i, 3, .6)), up = 2.6 * (1 - k);
+      person(b, { x: LX[i], y: k < 1 ? up : -1.3 + Math.sin(t * 4 + i) * .05, z: k < 1 ? 4.85 - up * .62 + .25 + k * 1.2 : 5.1 + i * .2, ry: k < 1 ? Math.PI : Math.PI * .1, face: { eyes: 'wide', mouth: 'O', brows: 'worried' }, a: [-2.6, .5 + k], b: [-2.6, .5 + k] }); });
+    const sp = proj(V(0, .2, 5.1));
+    return [look, () => { chip('РОВ', 300, 360, seg(t, q.moat - .1, q.moat + .2), '#6b4226', '#fff', 64, -.04); chip('+ ВОДА', 760, 360, seg(t, q.water - .1, q.water + .2), '#3fa9f5', '#fff', 60, .04);
+      comic('ПЛЮХ!', 540, 560, 100, seg(t, q.moat + .4, q.moat + .6) * (1 - seg(t, q.water, q.water + .2)), -.05, '#bfe9ff');
+      if (t > q.nolad - .2) { chip('НИ ЛЕСТНИЦ', 330, 520, seg(t, q.nolad - .1, q.nolad + .2), '#fff', INK, 52, -.04); cross(600, 520, 30, seg(t, q.nolad, q.nolad + .2)); }
+      if (t > q.nodig - .2) { chip('НИ ПОДКОПА', 760, 640, seg(t, q.nodig - .1, q.nodig + .2), '#fff', INK, 52, .04); cross(990, 640, 30, seg(t, q.nodig, q.nodig + .2)); } }]; },
+  n09(t) { const q = T(), look = setCam(V(9, 2.8, 11.5), V(0, 2.1, 4.4)), run = seg(t, q.jump - .5, q.pole), vault = E.out(seg(t, q.pole, q.pole + .9));
+    const base = V(0, -.4, 5.3);
+    if (vault <= 0) { const z = mix(2.75, 3.45, run), hand = V(0, 1.1, z + .45); person(OBJ.tema, { x: 0, z, ry: 0, y: run > 0 && run < 1 ? Math.abs(Math.sin(t * 11)) * .06 : 0, face: { eyes: 'open', brows: 'angry', mouth: 'grin' }, a: [-1.3, .05], b: [-1.3, .05] });
+      const tip = run < 1 ? hand.clone().add(V(0, -.9, 2.3)) : base; poleBeam(hand, tip); }
+    else { const h0 = V(0, 1.45, 3.9), h1 = V(0, 4.25, 5.3), th = mix(Math.atan2(h0.y - base.y, base.z - h0.z), Math.PI / 2, vault), R = mix(h0.distanceTo(base), 4.65, vault);
+      const hand = V(0, base.y + Math.sin(th) * R, base.z - Math.cos(th) * R); poleBeam(base, hand);
+      person(OBJ.tema, { x: 0, y: hand.y - 1.69, z: hand.z - .05, ry: 0, face: { eyes: vault >= 1 ? 'wide' : 'happy', mouth: vault >= 1 ? 'O' : 'grin', brows: vault >= 1 ? 'worried' : 'up' }, a: [-3.05, .05], b: [-3.05, .05], rx: vault >= 1 ? Math.sin(t * 9) * .08 : 0 }); }
+    return [look, () => { chip('С ШЕСТОМ', 760, 360, seg(t, q.pole - .1, q.pole + .2), '#e0a35e', INK, 60, .04); if (t > q.out - .2 && t < q.jump + .4) comic('?', 300, 420, 140, seg(t, q.out, q.out + .2), -.1, '#ffffff'); }]; },
+  n10(t) { const q = T(), look = setCam(V(9, 2.8, 11.5), V(0, 2.1, 4.4)), f = E.in(seg(t, S('n10') - .3, S('n10') + .05)), base = V(0, -.4, 5.3), top = V(0, 4.25, 5.3);
+    person(OBJ.tema, { x: 0, y: mix(top.y - 1.69, -1.45, f), z: 5.25, ry: f >= 1 ? -.9 : 0, face: { eyes: 'wide', mouth: 'O', brows: 'worried' }, a: [-3.05, .05 + f * .8], b: [-3.05, .05 + f * .8] });
+    const pr = E.in(seg(t, S('n10') - .2, S('n10') + .6)), tip = V(0, mix(top.y, .05, pr), mix(top.z, top.z - 4.6, pr) + 0); tip.y = Math.max(.05, base.y + Math.sin(mix(Math.PI / 2, 0, pr)) * 4.65); tip.z = base.z - Math.cos(mix(Math.PI / 2, 0, pr)) * 4.65;
+    poleBeam(V(0, mix(base.y, .05, pr), base.z), tip);
+    const sk = seg(t, S('n10') + .02, S('n10') + .9); OBJ.splash.visible = sk > 0 && sk < 1; OBJ.splash.position.set(0, .1, 5.25);
+    OBJ.splash.children.forEach((d, i) => { const a = i / 14 * TAU; d.position.set(Math.cos(a) * sk * 1.4, Math.sin(Math.PI * sk) * (1.2 + hh(i) * .8), Math.sin(a) * sk * 1.4); d.scale.setScalar(1.4 * (1 - sk * .6)); });
+    return [look, () => { comic('ПЛЮХ!', 560, 860, 120, seg(t, S('n10') + .02, S('n10') + .2), .06, '#bfe9ff'); warn(seg(t, S('n10') + .15, S('n10') + .45)); }]; },
+  n11(t) { const q = T(), look = setCam(V(7, 3.5, 15.5), V(0, 1.9, 3)), down = E.out(seg(t, q.day - .2, q.day + .7)), up = E.io(seg(t, q.night + .2, q.chain + .4));
+    bridgeAt((Math.PI / 2) * (1 - down) + (Math.PI / 2) * up);
+    const wk = seg(t, q.day + .6, q.night - .1); if (wk > 0 && wk < 1) person(OBJ.tema, { x: 0, z: mix(3.0, 7.2, wk), ry: 0, face: { eyes: 'happy', mouth: 'grin' }, ...walker(t) });
+    return [look, () => { chip('ПОДЪЁМНЫЙ МОСТ', 540, 330, seg(t, q.bridge - .1, q.bridge + .2), '#c98a48', INK, 58, -.03); chip('ДНЁМ ⬇', 320, 470, seg(t, q.day - .1, q.day + .2), '#ffd23f', INK, 56, -.04);
+      if (t > q.night - .2) chip('НОЧЬЮ ⬆', 760, 470, seg(t, q.night - .1, q.night + .2), '#3d63d8', '#fff', 56, .04); }]; },
+  n12(t) { const q = T(), look = setCam(V(8, 2.7, 12.2), V(0, 1.5, 3.4)), roll = E.out(seg(t, S('n12') - .1, q.hit - .2)), rz = mix(7.6, 4.25, roll);
+    OBJ.ram.visible = true; OBJ.ram.position.set(0, .22, rz); OBJ.ramW.forEach(w => { w.rotation.x = -rz * 2; });
+    const hits = [q.hit, q.hit + .6, q.hit + 1.2], hk = hits.reduce((m, h) => Math.max(m, Math.max(0, 1 - Math.abs(t - h) * 5)), 0); OBJ.ramLog.position.z = t > q.hit - .3 ? -.45 * Math.sin(Math.max(0, t - q.hit + .3) * 10.5) ** 2 : 0;
+    OBJ.gateDoors.forEach((d, i) => { d.rotation.y = (i ? -1 : 1) * .06 * hk; });
+    [0, 1].forEach(i => person(OBJ.bandits[i], { x: i ? 1.15 : -1.15, z: rz + 1.7, ry: Math.PI, face: { brows: 'angry', mouth: 'grin' }, a: [-1.4, .05], b: [-1.4, .05], y: roll < 1 ? Math.abs(Math.sin(t * 9 + i)) * .05 : 0 }));
+    return [look, () => { chip('ТАРАН', 320, 360, seg(t, q.ram - .1, q.ram + .2), '#a8692f', '#fff', 62, -.04); hits.forEach((h, i) => comic('БУМ!', 560 + (i - 1) * 180, 600 - i * 40, 100, seg(t, h - .05, h + .1) * (1 - seg(t, h + .5, h + .6)), (i - 1) * .1, '#ffd23f')); }]; },
+  n13(t) { const q = T(), look = setCam(V(8, 2.7, 12.2), V(0, 1.5, 3.4)), drop = E.in(seg(t, q.drop - .1, q.drop + .12)), hitT = q.sec, bounce = seg(t, hitT, hitT + .5);
+    const rz = mix(4.25, 4.9, seg(t, S('n13'), q.drop - .2)) + (t < hitT ? 0 : E.out(bounce) * 1.6); OBJ.ram.visible = true; OBJ.ram.position.set(0, .22, rz); OBJ.ramLog.position.z = t > hitT - .4 && t < hitT + .2 ? -.32 * Math.sin(Math.min(1, (t - hitT + .4) / .4) * Math.PI / 2) * (t < hitT ? 1 : 1 - (t - hitT) / .2) : 0;
+    [0, 1].forEach(i => { const f = E.out(seg(t, hitT + .1, hitT + .5)); person(OBJ.bandits[i], { x: i ? 1.15 : -1.15, z: rz + 1.7 + f * .3, y: f * .25, rx: -1.35 * f, ry: Math.PI, face: { eyes: f > .5 ? 'wide' : 'open', mouth: f > .5 ? 'O' : 'grin', brows: f > .5 ? 'worried' : 'angry' }, a: [-1.4 - f, .05], b: [-1.4 - f, .05] }); });
+    return [look, () => { chip('РЕШЁТКА', 320, 360, seg(t, q.grid - .1, q.grid + .2), '#5a6070', '#fff', 60, -.04); comic('ЛЯЗГ!', 720, 470, 96, seg(t, q.drop, q.drop + .15) * (1 - seg(t, q.drop + .8, q.drop + .9)), .06, '#ffffff');
+      comic('ДЗЫНЬ!', 560, 640, 110, seg(t, hitT, hitT + .15), -.06, '#ffd23f'); }]; },
+  n14(t) { const q = T(), look = setCam(V(-3.2, 2.3, 13.2), V(-3.9, 2.1, 2.4));
+    [0, 1, 2].forEach(i => { person(OBJ.bandits[i], { x: [-5.6, -3.9, -2.2][i], z: 7.0, ry: Math.PI, face: { brows: 'angry' }, a: [-1.5, .2], b: [-1.6, -.1] }); OBJ.bows[i].visible = true; });
+    OBJ.arrows.forEach((a, i) => { const t0 = q.bows - .2 + i * .42, k = (t - t0) / .45; const from = V([-5.6, -3.9, -2.2][i % 3] + .1, 1.75, 6.7), to = V(-6 + hh(i + 5) * 4.4, 1.4 + hh(i + 6) * 2, 2.5);
+      if (to.x > -4.6 && to.x < -3.8) to.x -= .5; arrowFly(a, from, to, k, true); });
+    const pk = seg(t, q.see - .2, q.see + .2); OBJ.peek.visible = pk > 0; OBJ.peek.scale.setScalar(Math.max(.01, pk)); OBJ.peek.children[1].position.x = Math.sin(t * 3) * .03;
+    const sp = proj(V(-4.2, 2.05, 2.45));
+    return [look, () => { chip('ЛУКИ', 300, 360, seg(t, q.bows - .1, q.bows + .2), '#8d5a3b', '#fff', 60, -.04); chip('БОЙНИЦЫ', 740, 360, seg(t, q.slits - .1, q.slits + .2), '#2a2540', '#fff', 60, .04);
+      ring(sp, seg(t, q.see - .1, q.see + .2), '#ffd23f', 70); if (t > q.almost - .2) comic('МИМО!', 760, 600, 90, seg(t, q.almost, q.almost + .2), .08, '#ffffff'); }]; },
+  n15(t) { const q = T(), k = E.io(seg(t, S('n15') - .1, Ee('n15'))), look = setCam(V(0, 27, 37).lerp(V(0, 30, 33), k), V(0, 0, -5));
+    [0, 1, 2, 3].forEach(i => { const [cx, cz] = [[-11.4, -6], [11.4, -6], [-11.5, .2], [11.5, .2]][i]; person(OBJ.bandits[i], { x: cx + (i % 2 ? -.9 : .9), z: cz + .5, ry: i % 2 ? -1.2 : 1.2, face: { brows: 'angry', eyes: 'open' }, a: [-.8, .1], b: [-.8, .1] }); });
+    const fv = 1 - seg(t, q.food - .4, Ee('n15') + .2) * .85, wv = 1 - seg(t, q.wat - .4, Ee('n15') + .2) * .9;
+    return [look, () => { chip('ОСАДА', 540, 330, seg(t, q.siege - .1, q.siege + .2), '#7a6a5a', '#fff', 66, -.03); meter(540, 1240, 'ЕДА', fv, '#ffb703', seg(t, q.food - .2, q.food + .1)); meter(540, 1370, 'ВОДА', wv, '#3fa9f5', seg(t, q.wat - .2, q.wat + .1)); }]; },
+  n16(t) { const q = T(), look = setCam(V(9, 13, 8), V(-.2, .6, -1.6)), carry = seg(t, q.barn - .2, Ee('n16') + .3);
+    person(OBJ.tema, { x: mix(-1.5, 1.9, carry), z: mix(.6, -.2, carry), ry: carry > 0 && carry < 1 ? 1.3 : .3, face: { eyes: 'happy', mouth: 'grin' }, a: [-3.0, .25], b: [-3.0, .25], y: carry > 0 && carry < 1 ? Math.abs(Math.sin(t * 9)) * .05 : 0 });
+    OBJ.sackT.visible = true; OBJ.sackT.position.copy(OBJ.tema.position).add(V(0, 2.25, 0));
+    return [look, () => { chip('КОЛОДЕЦ', 300, 360, seg(t, q.well - .1, q.well + .2), '#3fa9f5', '#fff', 62, -.04); chip('ЗЕРНО', 760, 470, seg(t, q.barn - .1, q.barn + .2), '#ffd23f', INK, 60, .04);
+      meter(540, 1300, 'ЕДА', mix(.15, 1, seg(t, q.barn, Ee('n16'))), '#ffb703', seg(t, q.barn - .1, q.barn + .2)); }]; },
+  n17(t) { const q = T(), look = setCam(V(-8.4, 2.7, .4), V(-11.6, 1, -6.2)), go = seg(t, q.leave - .1, Ee('n17') + .4), days = Math.min(30, Math.floor(1 + 30 * seg(t, S('n17'), q.hungry)));
+    [0, 1, 2].forEach(i => { const sx = [-12.5, -10.4, -11.5][i], sz = [-5.3, -5.6, -7.0][i];
+      if (go <= 0) person(OBJ.bandits[i], { x: sx, z: sz, ry: [1.1, -1.3, .1][i], face: { eyes: 'open', brows: 'worried', mouth: 'flat' }, a: [-.9 + Math.sin(t * 40 + i) * .05, .3], b: [-.9 - Math.sin(t * 40 + i) * .05, .3], rz: Math.sin(t * 45 + i) * .02 });
+      else person(OBJ.bandits[i], { x: sx - go * 14, z: sz + 2 + i * .5, ry: -Math.PI / 2, face: { eyes: 'closed', brows: 'worried', mouth: 'flat' }, ...walker(t, i) }); });
+    return [look, () => { chip(`ДЕНЬ ${days}`, 540, 340, seg(t, S('n17') - .1, S('n17') + .2), '#ffffff', INK, 66, -.03); comic('БРРР!', 360, 640, 96, seg(t, q.hungry - .1, q.hungry + .15) * (1 - seg(t, q.leave, q.leave + .2)), -.08, '#9fe7ff');
+      if (t > q.leave - .1) chip('УХОДЯТ!', 700, 560, seg(t, q.leave - .1, q.leave + .2), '#2ec27e', '#fff', 64, .04); }]; },
+  n18(t) { const q = T(), look = setCam(V(0, 14, 34), V(0, 1, -6));
+    OBJ.folk.forEach((p, i) => { const w = seg(t, q.masters - 1 + i * .35, Ee('n18') + .6 + i * .2), sx = i % 2 ? 13 : -13; person(p, { x: mix(sx, sx * .3, w), z: 7.05 - (i > 1 ? .5 : 0), ry: i % 2 ? -Math.PI / 2 : Math.PI / 2, face: { eyes: 'happy', mouth: 'grin' }, ...walker(t, i) }); });
+    return [look, () => { chip('МАСТЕРА', 320, 360, seg(t, q.masters - .1, q.masters + .2), '#ff9a3d', INK, 62, -.04); chip('КУПЦЫ', 760, 360, seg(t, q.merch - .1, q.merch + .2), '#ffd23f', INK, 62, .04); }]; },
+  n19(t) { const q = T(), look = setCam(V(15.4, 3.8, 15.8), V(15.4, 1.2, 2.5));
+    person(OBJ.folk[0], { x: 13.2, z: 6.9, ry: Math.PI, face: { eyes: 'happy', mouth: 'grin' }, a: [-.6, .1], b: [0, .15] }); person(OBJ.folk[1], { x: 16.6, z: 6.7, ry: Math.PI + .2, face: { eyes: 'open', mouth: 'smile' }, a: [0, .15], b: [-.8, .1] });
+    person(OBJ.folk[2], { x: 12.4, z: 4.6, ry: -.4, face: { eyes: 'open', mouth: 'grin', brows: 'angry' }, a: [swing(t), .1], b: [0, .15] });
+    return [look, () => { chip('ДОМА', 300, 360, seg(t, q.houses - .1, q.houses + .2), '#f5e6c8', INK, 60, -.04); chip('КУЗНИЦА', 760, 360, seg(t, q.smith - .1, q.smith + .2), '#5a5a66', '#fff', 60, .04);
+      chip('РЫНОК', 540, 500, seg(t, q.market - .1, q.market + .2), '#e63946', '#fff', 64, -.03); if (t > q.smith) comic('ДЗИНЬ!', 320, 640, 80, seg(t, q.smith + .3, q.smith + .5) * (1 - seg(t, q.smith + 1.1, q.smith + 1.3)), -.08, '#ffd23f'); }]; },
+  n20(t) { const q = T(), k = E.io(seg(t, S('n20') - .1, Ee('n20') + .3)), look = setCam(V(-22, 17, 36).lerp(V(-16, 22, 40), k), V(0, 0, -8));
+    return [look, () => { chip('ВТОРАЯ СТЕНА', 540, 340, seg(t, q.wall2 - .1, q.wall2 + .2), '#d9d2c6', INK, 62, -.03); if (t > q.town - .2) chip('+ ГОРОД', 540, 480, seg(t, q.town - .1, q.town + .2), '#ff9a3d', INK, 60, .03); }]; },
+  n21(t) { const q = T(), look = setCam(V(4.0, 2.3, 13.8), V(1.7, 1.3, 6.5)), eat = seg(t, q.guards - .3, q.guards + .3);
+    person(OBJ.zina, { x: 2.4, z: ZC - 1.3, ry: -.15, face: { eyes: 'happy', mouth: 'smile' }, a: [-1.1 + Math.sin(t * 5) * .1, .2], b: [-.3, .1] });
+    person(OBJ.guard, { x: 1.35, z: ZC - .45, ry: .9, face: { eyes: eat > .5 ? 'happy' : 'open', mouth: eat > .5 ? 'chew' : 'smile', cheeks: eat }, a: [mix(-.6, -2.2, eat), mix(.1, .5, eat)], b: [0, .1] }); OBJ.pieHand.visible = eat < .9;
+    OBJ.pies.forEach((p, i) => { p.visible = i < 6 - (t > q.guards ? 1 : 0); });
+    return [look, () => { chip('ПИРОЖКИ', 760, 380, seg(t, q.pies - .1, q.pies + .2), '#e0a35e', INK, 62, .04); comic('НЯМ!', 330, 520, 110, seg(t, q.guards + .2, q.guards + .4), -.08, '#ffd23f'); }]; },
+  n22(t) { const q = T(), k = E.io(seg(t, S('n22') - .1, q.castle + .7)), look = setCam(V(3.6, 2.2, 13).lerp(V(0, 21, 50), k), V(1.5, 1.4, 6.4).lerp(V(0, 2.5, -6), k));
+    person(OBJ.tema, { x: -.4, y: .22, z: 6.2, ry: .1, face: { eyes: 'happy', mouth: 'grin' }, a: [0, 2.6 + Math.sin(t * 9) * .3], b: [0, 2.6 - Math.sin(t * 9) * .3] });
+    person(OBJ.anya, { x: .6, y: .22, z: 5.6, ry: -.2, face: { eyes: 'happy', mouth: 'grin' }, a: [0, 2.4 - Math.sin(t * 8) * .3], b: [0, .15] });
+    person(OBJ.zina, { x: 2.4, z: ZC - 1.3, ry: -.15, face: { eyes: 'happy', mouth: 'smile' }, a: [0, 2.2 + Math.sin(t * 6) * .2], b: [-.3, .1] });
+    person(OBJ.guard, { x: -1.6, z: ZC - .5, ry: .3, face: { eyes: 'happy', mouth: 'grin' }, a: [0, .1], b: [0, .15] });
+    OBJ.folk.forEach((p, i) => person(p, { x: [13.2, 16.6, 12.4, -14][i], z: [6.9, 6.7, 4.6, 4.5][i], ry: Math.PI * .1, face: { eyes: 'happy', mouth: 'grin' }, a: [0, 2.4 + Math.sin(t * 7 + i) * .3], b: [0, .15] }));
+    return [look, () => { confetti(t, q.congrats); card3('ПОЗДРАВЛЯЮ!', 'ВЫ ПОСТРОИЛИ ЗАМОК', seg(t, q.castle - .2, q.castle + .15), 380);
+      if (t < q.castle - .2) comic('ПОЗДРАВЛЯЮ!', 540, 360, 110, seg(t, q.congrats - .1, q.congrats + .2), -.05, '#ffd23f'); }]; },
+};
+const ORDER = Array.from({ length: 22 }, (_, i) => `n${String(i + 1).padStart(2, '0')}`);
+function shotAt(t) { let cur = 'n01', t0 = 0; for (const id of ORDER) { const s0 = id === 'n01' ? 0 : S(id) - (id === 'n10' ? .35 : .15); if (t >= s0) { cur = id; t0 = s0; } } return [cur, t0]; }
+let BUILT = false;
+function ensureWorld() { if (!BUILT) { buildCastle(); R3.compile(scene, camera); BUILT = true; } }
+window.renderFrame = t => {
+  if (!D) return; ensureWorld(); const [id, t0] = shotAt(t);
+  resetDyn(); const [look, over] = SH[id](t); applyWorld(t, look); R3.render(scene, camera);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(GL, 0, 0);
+  const ev = env(t); if (ev.night > 0) { x.fillStyle = `rgba(10,16,60,${.07 * ev.night})`; x.fillRect(0, 0, W, H); }
+  over();
+  const k = seg(t, t0, t0 + .18); if (k < 1 && !['n01', 'n10', 'n13'].includes(id)) { x.fillStyle = `rgba(255,255,255,${.5 * (1 - k)})`; x.fillRect(0, 0, W, H); }
+  captions(t);
+};
+function renderCover() {
+  ensureWorld(); x.setTransform(1, 0, 0, 1, 0, 0); const tEnd = D.dur;
+  resetDyn(); OBJ.folk.forEach((p, i) => person(p, { x: [13.2, 16.6, 12.4, -14][i], z: [6.9, 6.7, 4.6, 4.5][i], ry: Math.PI * .1, face: { eyes: 'happy', mouth: 'grin' }, a: [0, 2.4], b: [0, .15] }));
+  person(OBJ.tema, { x: -.4, z: 6.2, ry: .1, face: { eyes: 'happy', mouth: 'grin' }, a: [0, 2.6], b: [0, 2.3] });
+  const look = setCam(V(6, 13, 30), V(0, 3, -5)); applyWorld(tEnd - 1.2, look); R3.render(scene, camera); x.drawImage(GL, 0, 0);
+  const cx = 300, cy = 1560, r = 240, tA = S('n01') + 1.5;
+  resetDyn(); person(OBJ.tema, { x: .8, z: .6, ry: .35, face: { eyes: 'open', mouth: 'flat', brows: 'worried' }, a: [0, .4], b: [0, .15] });
+  const l2 = setCam(V(1.4, 2.3, 9.5), V(2.2, .9, -1.4)); applyWorld(tA, l2); R3.render(scene, camera);
+  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip(); x.drawImage(GL, 540 - r * 1.5, 960 - r * 1.6, r * 3, r * 3.2, cx - r, cy - r, 2 * r, 2 * r * 1.07); x.restore();
+  x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.lineWidth = 16; x.strokeStyle = INK; x.stroke(); x.lineWidth = 8; x.strokeStyle = '#ffffff'; x.stroke();
+  chip('БЫЛО', cx, cy - r - 10, 1, '#ffffff', INK, 52, -.05); chip('СТАЛО', 860, 660, 1, '#ffd23f', INK, 60, .05);
+  x.save(); x.translate(700, 1430); x.rotate(-.75); x.scale(1.4, 1.4); x.beginPath(); x.moveTo(-90, -24); x.lineTo(40, -24); x.lineTo(40, -60); x.lineTo(110, 0); x.lineTo(40, 60); x.lineTo(40, 24); x.lineTo(-90, 24); x.closePath(); x.fillStyle = '#ffd23f'; x.fill(); x.lineWidth = 9; x.strokeStyle = INK; x.stroke(); x.restore();
+  x.save(); x.translate(540, 270); x.rotate(-.04); x.beginPath(); x.roundRect(-490 + 12, -180 + 14, 980, 360, 50); x.fillStyle = INK; x.fill(); x.beginPath(); x.roundRect(-490, -180, 980, 360, 50); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 104px Rubik'; x.fillStyle = INK; x.fillText('ИЗ БРЁВЕН —', 0, -70); x.fillStyle = '#e63946'; x.fillText('В ЗАМОК!', 0, 70); x.restore();
+}
+if (location.hash === '#cover') window.renderFrame = renderCover;
+document.fonts.load('900 60px Rubik', 'ЗАМОК ФЕРМА').then(() => { ensureWorld(); window.READY = true; });
+</script></body></html>

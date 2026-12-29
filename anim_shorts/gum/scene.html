@@ -1,0 +1,354 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="../engine/common.js"></script>
+<script src="../engine/chars.js"></script>
+<script>
+// «Что будет, если проглотить жвачку?» — мультяшный шорт с персонажами (Тёма, Аня, врач, жвачка).
+const c = document.getElementById('out'), x = c.getContext('2d');
+const INK = CH.INK, GUM = '#ff6fb5', GUM_D = '#e0438f';
+let I = {}, LIPS = {}, END = 40;
+window.setData = d => { I = d.items; LIPS = d.lips; END = d.dur; };
+const S = id => I[id] ? I[id].s : 0, Ee = id => I[id] ? I[id].e : 0;
+const talk = (id, t) => { const a = LIPS[id]; if (!a || t < S(id) || t > Ee(id)) return 0; return a[Math.min(a.length - 1, Math.floor((t - S(id)) * 30))] || 0; };
+const blink = (t, sd) => ((t + sd) % 3.3) < .11;
+function ell(px, py, a, b, r = 0) { x.beginPath(); x.ellipse(px, py, Math.max(.1, a), Math.max(.1, b), r, 0, TAU); }
+function fi(col, w = 8) { x.fillStyle = col; x.fill(); if (w) { x.lineWidth = w; x.strokeStyle = INK; x.lineJoin = 'round'; x.stroke(); } }
+function rr(px, py, w, h, r) { x.beginPath(); x.roundRect(px, py, w, h, r); }
+function wordT(rx, def, key = 's') { return wt(rx, def, key); }
+
+// ---------- общие элементы ----------
+function comic(txt, px, py, size, k, rot = -.12, col = '#ffd23f') {
+  if (k <= 0) return; const s = E.back(cl(k));
+  x.save(); x.translate(px, py); x.rotate(rot); x.scale(s, s);
+  x.font = `900 ${size}px Rubik`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.lineWidth = size * .22; x.strokeStyle = INK; x.strokeText(txt, 0, 0); x.fillStyle = col; x.fillText(txt, 0, 0);
+  x.restore();
+}
+function bubble(txt, px, py, tail, k, size = 54, maxW = 560) {
+  if (k <= 0) return; const s = E.back(cl(k));
+  x.save(); x.font = `900 ${size}px Rubik`;
+  const words = txt.split(' '), lines = [''];
+  for (const w of words) { const tst = (lines[lines.length - 1] + ' ' + w).trim(); if (x.measureText(tst).width > maxW - 60 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tst; }
+  const lh = size * 1.12, bw = Math.max(...lines.map(l => x.measureText(l).width)) + 64, bh = lines.length * lh + 44;
+  x.translate(px, py); x.scale(s, s);
+  const tx = tail[0] - px, ty = tail[1] - py;
+  x.beginPath(); x.roundRect(-bw / 2, -bh / 2, bw, bh, 34);
+  x.moveTo(Math.max(-bw / 2 + 40, Math.min(bw / 2 - 90, tx * .4)) , bh / 2 - 2); x.lineTo(tx, ty); x.lineTo(Math.max(-bw / 2 + 90, Math.min(bw / 2 - 40, tx * .4 + 60)), bh / 2 - 2);
+  x.fillStyle = '#fff'; x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.roundRect(-bw / 2 + 4, -bh / 2 + 4, bw - 8, bh - 8, 30); x.fillStyle = '#fff'; x.fill();
+  x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle';
+  lines.forEach((l, i) => x.fillText(l, 0, -bh / 2 + 22 + lh * (i + .5) + 2));
+  x.restore();
+}
+function place(txt, k) { // плашка-локация сверху
+  if (k <= 0) return; const s = E.back(cl(k));
+  x.save(); x.translate(540, 250); x.scale(s, s); x.rotate(-.03); x.font = '900 64px Rubik';
+  const w = x.measureText(txt).width + 80;
+  rr(-w / 2 + 8, -52 + 10, w, 104, 52); x.fillStyle = INK; x.fill();
+  rr(-w / 2, -52, w, 104, 52); fi('#ffd23f', 8);
+  x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 0, 4); x.restore();
+}
+function gumBlob(px, py, sc, o = {}) { // персонаж-жвачка
+  x.save(); x.translate(px, py); x.rotate(o.rot || 0); x.scale(sc * (1 + (o.sq || 0)), sc * (1 - (o.sq || 0)));
+  x.beginPath();
+  for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = 60 + 6 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 5 + (o.t || 0) * 3); const qx = Math.cos(a) * r * 1.15, qy = Math.sin(a) * r * .9; i ? x.lineTo(qx, qy) : x.moveTo(qx, qy); }
+  x.closePath(); fi(GUM, 8);
+  x.save(); x.clip(); x.fillStyle = GUM_D; ell(30, 40, 70, 40); x.fill(); x.fillStyle = 'rgba(255,255,255,.45)'; ell(-30, -28, 22, 10, -.5); x.fill(); x.restore();
+  if (o.arms) { x.lineCap = 'round'; for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(sd * 60, 0); x.quadraticCurveTo(sd * 90, -30 - (o.arms > 1 ? 40 : 0), sd * 100, -60 - (o.arms > 1 ? 30 : 0) + (sd > 0 && o.wave ? Math.sin(o.t * 14) * 18 : 0)); x.lineWidth = 22; x.strokeStyle = INK; x.stroke(); x.lineWidth = 12; x.strokeStyle = GUM; x.stroke(); } }
+  if (o.shades) { x.fillStyle = INK; rr(-52, -26, 46, 26, 10); x.fill(); rr(6, -26, 46, 26, 10); x.fill(); x.fillRect(-10, -22, 20, 6); x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(-46, -22, 12, 5); x.fillRect(12, -22, 12, 5); }
+  else { for (const sd of [-1, 1]) { ell(sd * 24, -14, 13, 16); fi('#fff', 5); ell(sd * 24 + (o.look || 0) * 4, -12, 6, 7); x.fillStyle = INK; x.fill(); } }
+  x.lineWidth = 6; x.strokeStyle = INK; x.lineCap = 'round'; x.beginPath();
+  if (o.mouth === 'o') { ell(0, 18, 9, 11); fi('#5a1a2c', 5); } else { x.arc(0, 8, 16, .2 * Math.PI, .8 * Math.PI); x.stroke(); }
+  x.restore();
+}
+
+// ---------- сцена A/F: парк ----------
+const R1 = rng(5);
+const cloudsP = Array.from({ length: 5 }, (_, i) => ({ x: R1() * 1300, y: 330 + R1() * 400, s: .7 + R1() * .6, v: 10 + R1() * 14 }));
+function park(t) {
+  let g = x.createLinearGradient(0, 0, 0, 1300); g.addColorStop(0, '#5cc8ff'); g.addColorStop(1, '#c7f0ff'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.save(); x.translate(905, 215); x.rotate(t * .25); x.fillStyle = 'rgba(255,226,90,.45)';
+  for (let i = 0; i < 12; i++) { x.rotate(TAU / 12); x.beginPath(); x.moveTo(-14, 100); x.lineTo(14, 100); x.lineTo(0, 170); x.fill(); } x.restore();
+  ell(905, 215, 82, 82); fi('#ffd23f', 0);
+  for (const cd of cloudsP) { const cx_ = ((cd.x + t * cd.v) % 1400) - 160; x.fillStyle = '#fff'; for (const [dx, dy, r] of [[0, 0, 50], [50, -20, 60], [105, 0, 48], [50, 18, 50]]) { ell(cx_ + dx * cd.s, cd.y + dy * cd.s, r * cd.s, r * cd.s); x.fill(); } }
+  x.fillStyle = '#a6e38a'; x.beginPath(); x.moveTo(0, 1180); x.quadraticCurveTo(260, 1020, 560, 1160); x.quadraticCurveTo(820, 1060, 1080, 1150); x.lineTo(1080, 1400); x.lineTo(0, 1400); x.fill();
+  // дома вдали
+  for (const [hx, hw, hh, col] of [[640, 110, 150, '#ffb4a2'], [760, 90, 200, '#bde0fe'], [860, 120, 130, '#ffd6a5']]) { x.fillStyle = col; x.fillRect(hx, 1180 - hh, hw, hh); x.fillStyle = 'rgba(22,15,61,.18)'; for (let wy = 1180 - hh + 22; wy < 1160; wy += 44) for (let wx = hx + 16; wx < hx + hw - 20; wx += 34) x.fillRect(wx, wy, 18, 22); }
+  x.fillStyle = '#7fd36a'; x.beginPath(); x.moveTo(0, 1250); x.quadraticCurveTo(400, 1150, 1080, 1240); x.lineTo(1080, 1500); x.lineTo(0, 1500); x.fill();
+  g = x.createLinearGradient(0, 1300, 0, H); g.addColorStop(0, '#5ccf5f'); g.addColorStop(1, '#3fae4a'); x.fillStyle = g; x.fillRect(0, 1330, W, H - 1330);
+  x.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(540, 1330 + i * 110, 900, 18, 0, 0, TAU); x.fill(); }
+  // дерево
+  x.fillStyle = '#8d5a3b'; rr(60, 860, 60, 470, 20); fi('#8d5a3b', 8);
+  for (const [dx, dy, r] of [[90, 800, 150], [10, 880, 110], [180, 880, 110]]) { ell(dx, dy, r, r); fi('#3fb85a', 8); }
+  ell(40, 760, 60, 40, -.4); x.fillStyle = 'rgba(255,255,255,.25)'; x.fill();
+}
+function trashBin(px, py, k) {
+  x.save(); x.translate(px, py); x.scale(1 + .06 * Math.sin(k * 20) * (1 - k), 1);
+  x.beginPath(); x.moveTo(-70, -170); x.lineTo(70, -170); x.lineTo(56, 0); x.lineTo(-56, 0); x.closePath(); fi('#2fb5a3', 8);
+  x.strokeStyle = 'rgba(22,15,61,.35)'; x.lineWidth = 6; for (const dx of [-28, 0, 28]) { x.beginPath(); x.moveTo(dx, -150); x.lineTo(dx * .85, -18); x.stroke(); }
+  rr(-84, -196, 168, 32, 14); fi('#239b8b', 8); x.restore();
+}
+
+// ---------- сцена B: желудок ----------
+function insideBg(t, col1 = '#ff9fb6', col2 = '#d93a64') {
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, col1); g.addColorStop(1, col2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 14; x.lineCap = 'round';
+  for (let i = 0; i < 9; i++) { x.beginPath(); for (let k = 0; k <= 20; k++) { const px = k * 60 - 60, py = 140 + i * 210 + Math.sin(k * .7 + i + t * .8) * 26; k ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+}
+const bubblesA = Array.from({ length: 22 }, (_, i) => ({ x: 150 + R1() * 780, p: R1(), r: 8 + R1() * 16 }));
+function stomach(t, lt) {
+  insideBg(t);
+  // мешок желудка
+  x.save(); x.beginPath(); x.moveTo(380, 300); x.bezierCurveTo(120, 380, 60, 900, 220, 1200); x.bezierCurveTo(380, 1450, 860, 1420, 960, 1100); x.bezierCurveTo(1040, 820, 900, 640, 700, 600); x.bezierCurveTo(560, 560, 600, 300, 560, 220);
+  x.lineTo(470, 220); x.closePath(); fi('#ffc6d3', 12); x.clip();
+  x.strokeStyle = 'rgba(217,58,100,.25)'; x.lineWidth = 10; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(150, 520 + i * 140); x.bezierCurveTo(400, 470 + i * 140, 600, 600 + i * 140, 1000, 520 + i * 140); x.stroke(); }
+  // кислота
+  const acidY = 1020, wave = seg(t, wordT(/кислота/, lt + 99), wordT(/кислота/, lt + 99) + .5);
+  x.beginPath(); x.moveTo(0, H);
+  for (let px = 0; px <= W; px += 20) x.lineTo(px, acidY + Math.sin(px * .02 + t * 3) * 14 - Math.sin(Math.PI * wave) * 90 * Math.exp(-(((px - 560) / 260) ** 2)));
+  x.lineTo(W, H); x.closePath(); fi('#d7f75b', 10);
+  for (const b of bubblesA) { const ph = (b.p + t * .45) % 1, by = acidY + 300 - ph * 300; ell(b.x, by, b.r * (1 - ph * .3), b.r * (1 - ph * .3)); fi('rgba(255,255,255,.55)', 4); }
+  x.restore();
+  // жвачка падает и плавает
+  const fall = seg(lt, .05, .7), gy = fall < 1 ? mix(160, 960, E.in(fall)) : 960 + Math.sin(t * 2.2) * 10;
+  const shades = t > wordT(/кислота/, 99) + .35;
+  const tf = wordT(/ферменты/, 99), tAtk = wordT(/берут/, tf - 1.5), bite = seg(t, tAtk, tAtk + 3.2);
+  gumBlob(560, gy, 1.25, { t, sq: fall >= 1 ? Math.max(0, .18 - (lt - .7) * .6) : 0, shades, mouth: shades ? 'smile' : 'o', arms: shades ? 1 : 0 });
+  if (fall >= 1 && lt < 1.1) comic('ПЛЮХ!', 790, 880, 70, seg(lt, .7, .9), .12, '#ffffff');
+  // ферменты
+  if (bite > 0) for (let i = 0; i < 3; i++) {
+    const ang = -2.4 + i * .9, ph = (bite * 3 + i * .33) % 1, dist = 330 - 220 * Math.sin(Math.PI * ph);
+    const ex = 560 + Math.cos(ang) * dist, ey = 920 + Math.sin(ang) * dist * .8;
+    x.save(); x.translate(ex, ey); x.rotate(ang + Math.PI);
+    ell(0, 0, 46, 46); fi('#5fd36a', 7);
+    x.beginPath(); x.moveTo(30, -22); x.lineTo(50, -6); x.lineTo(30, 0); x.lineTo(50, 8); x.lineTo(30, 22); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 4; x.strokeStyle = INK; x.stroke();
+    ell(4, -18, 10, 12); fi('#fff', 4); ell(7, -18, 5, 6); x.fillStyle = INK; x.fill();
+    x.restore();
+    if (Math.sin(Math.PI * ph) > .93) comic('ДЗЫНЬ!', ex + 40, ey - 80, 54, 1, -.2, '#ffffff');
+  }
+  // подписи
+  const kA = seg(t, wordT(/кислота/, 99), wordT(/кислота/, 99) + .3);
+  if (kA > 0) { comic('КИСЛОТА', 820, 1250, 62, kA, -.06, '#d7f75b'); }
+  if (tf < 99) comic('ФЕРМЕНТЫ', 300, 560, 62, seg(t, tf, tf + .3), .06, '#5fd36a');
+  place('ЖЕЛУДОК', seg(lt, .1, .4));
+}
+
+// ---------- сцена C/D: кишечник-горка и выход ----------
+const tubeX = y => 540 + 250 * Math.sin(y / 430);
+function slide(t, lt, dur) {
+  insideBg(t, '#ff8fab', '#c9184a');
+  const gy = mix(250, 3000, lt / dur), camY = gy - 820;
+  x.save(); x.translate(0, -camY);
+  const y0 = Math.max(0, camY - 200), y1 = camY + H + 200;
+  for (const [w, col] of [[330, INK], [312, '#ff7f9a'], [210, '#ffb3c4']]) { x.beginPath(); for (let y = y0; y <= y1; y += 20) { const px = tubeX(y); y === y0 ? x.moveTo(px, y) : x.lineTo(px, y); } x.lineWidth = w; x.strokeStyle = col; x.lineCap = 'round'; x.stroke(); }
+  // волны сокращения («толкает»)
+  for (let k = -2; k < 9; k++) { const wy = gy - 260 + k * 420 - ((lt * 380) % 420); if (wy < y0 || wy > y1) continue; const px = tubeX(wy), sl = Math.atan(250 / 430 * Math.cos(wy / 430)); x.save(); x.translate(px, wy); x.rotate(sl); x.strokeStyle = 'rgba(160,20,60,.45)'; x.lineWidth = 18; x.beginPath(); x.moveTo(-160, 0); x.quadraticCurveTo(0, 26, 160, 0); x.stroke(); x.restore(); }
+  // еда рядом
+  for (const [dy, kind] of [[-260, 'pea'], [200, 'carrot'], [-520, 'bread'], [430, 'pea']]) {
+    const fy = gy + dy, fx = tubeX(fy) + Math.sin(fy * .01) * 40;
+    if (kind === 'pea') { ell(fx, fy, 30, 30); fi('#7ad151', 6); }
+    if (kind === 'carrot') { x.save(); x.translate(fx, fy); x.rotate(t * 2); rr(-28, -28, 56, 56, 10); fi('#ff9f1c', 6); x.restore(); }
+    if (kind === 'bread') { x.save(); x.translate(fx, fy); x.rotate(-t); rr(-40, -30, 80, 60, 22); fi('#f6d186', 6); x.restore(); }
+  }
+  const sl = Math.atan(250 / 430 * Math.cos(gy / 430));
+  gumBlob(tubeX(gy), gy, .95, { t, rot: sl * .6, shades: true, arms: 2, mouth: 'o' });
+  x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 6; for (let i = -1; i <= 1; i++) { x.beginPath(); x.moveTo(tubeX(gy) + i * 40, gy - 110); x.lineTo(tubeX(gy - 120) + i * 40, gy - 230); x.stroke(); }
+  x.restore();
+  place('КИШЕЧНИК', seg(lt, .05, .35));
+  const tg = wordT(/горке/, 99) - .35;
+  if (tg < 99) bubble('УИИИ!', 760, 620, [tubeX(gy) + 40, 760], seg(t, tg, tg + .25), 64);
+}
+function exitRoom(t, lt, tDays) {
+  insideBg(t, '#ff9fb6', '#c9184a');
+  // проём и дверь
+  rr(330, 760, 420, 640, 30); fi('#7b2340', 10);
+  const open = seg(lt, .8, 1.2) * (1 - seg(lt, 2.0, 2.3));
+  x.save(); x.translate(350, 780); x.scale(1 - .85 * open, 1); rr(0, 0, 380, 600, 22); fi('#ffd6a5', 9); ell(330, 320, 18, 18); fi('#ffb703', 6); x.restore();
+  rr(380, 640, 320, 96, 16); fi('#2ec27e', 8); x.fillStyle = '#fff'; x.font = '900 64px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('ВЫХОД', 540, 692);
+  x.fillStyle = '#d45d79'; x.fillRect(0, 1400, W, H - 1400); x.lineWidth = 10; x.strokeStyle = INK; x.beginPath(); x.moveTo(0, 1400); x.lineTo(W, 1400); x.stroke();
+  // календарь
+  const kd = seg(t, tDays - .1, tDays + .25);
+  x.save(); x.translate(180, 560); x.rotate(-.08); x.scale(.6 + .4 * E.back(kd), .6 + .4 * E.back(kd)); x.globalAlpha = cl(kd * 3);
+  rr(-120, -110, 240, 230, 24); fi('#fff', 8); rr(-120, -110, 240, 64, [24, 24, 0, 0]); fi('#ff595e', 8);
+  x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 96px Rubik'; x.fillText(t > tDays + .5 ? '2' : '1', 0, 30);
+  x.font = '900 34px Rubik'; x.fillStyle = '#fff'; x.fillText('ДНИ', 0, -78); x.restore();
+  if (kd > 0) comic('≈ 40 ЧАСОВ', 820, 520, 58, seg(t, tDays + .2, tDays + .5), .08, '#ffffff');
+  // жвачка идёт к двери
+  const walk = seg(lt, .1, 2.0), gx = mix(900, 540, E.io(walk)), gy = 1300 - Math.abs(Math.sin(lt * 9)) * 30 * (walk < 1 ? 1 : 0);
+  const gone = seg(lt, 1.55, 1.95);
+  x.save(); x.globalAlpha = 1 - gone;
+  gumBlob(gx, gy - 20 * gone, .9 * (1 - .35 * gone), { t, shades: true, arms: 1, wave: lt > 1.0, mouth: 'smile' }); x.restore();
+  if (lt > .95 && lt < 2.1) bubble('ПОКА!', 820, 1060, [600, 1230], seg(lt, .95, 1.15), 60);
+}
+
+// ---------- сцена E: «опасно» и врач ----------
+function warnBg(t) {
+  x.fillStyle = '#ffe066'; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,89,94,.16)'; for (let i = -10; i < 30; i++) { x.beginPath(); x.moveTo(i * 120 + (t * 60 % 120), 0); x.lineTo(i * 120 + 60 + (t * 60 % 120), 0); x.lineTo(i * 120 - 700 + (t * 60 % 120), H); x.lineTo(i * 120 - 760 + (t * 60 % 120), H); x.fill(); }
+  for (const by of [0, H - 120]) { x.save(); x.beginPath(); x.rect(0, by, W, 120); x.clip(); x.fillStyle = '#ffd23f'; x.fillRect(0, by, W, 120); x.fillStyle = INK; for (let i = -2; i < 14; i++) { x.beginPath(); x.moveTo(i * 110 + (t * 80 % 110), by); x.lineTo(i * 110 + 55 + (t * 80 % 110), by); x.lineTo(i * 110 - 65 + (t * 80 % 110), by + 120); x.lineTo(i * 110 - 120 + (t * 80 % 110), by + 120); x.fill(); } x.restore(); }
+}
+function stuffing(t, lt) {
+  warnBg(t);
+  const flash = (Math.sin(t * 10) > 0) ? 1 : .55;
+  x.save(); x.translate(880, 290); x.scale(1 + .05 * Math.sin(t * 10), 1 + .05 * Math.sin(t * 10));
+  x.beginPath(); x.moveTo(0, -110); x.lineTo(110, 80); x.lineTo(-110, 80); x.closePath(); x.globalAlpha = flash; fi('#ff595e', 10); x.globalAlpha = 1;
+  x.fillStyle = '#fff'; x.font = '900 120px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 0, 18); x.restore();
+  const n = Math.min(20, Math.floor(seg(lt, .2, 2.6) * 20)), cheeks = Math.min(1, n / 12);
+  const mx = 420, my = 1450 - 385 * 1.5 + .52 * 105 * 1.5;
+  const st_ = (Math.sin(t * 9) + 1) / 2;
+  CH.person(x, { type: 'boy', x: 420, y: 1450, s: 1.5, bob: Math.sin(t * 9) * 6, armsFront: true, face: { eyes: blink(t, .3) ? 'closed' : 'open', look: [.6, -.3], brows: 'up', mouth: 'chew', cheeks, blush: true }, hands: { r: [mix(70, 190, st_), mix(-335, -250, st_)], l: [-150, -250] }, handShape: { r: 'fist', l: 'open' } }, t);
+  for (let i = 0; i < 3; i++) { const ph = (lt * 2.2 + i / 3) % 1; if (lt < .2) break; const sx_ = 1020, sy_ = 760 + i * 90; const px = mix(sx_, mx + 40, ph), py = mix(sy_, my - 10, ph) - Math.sin(Math.PI * ph) * 160; x.save(); x.translate(px, py); x.rotate(ph * 6); rr(-34, -18, 68, 36, 8); fi(i % 2 ? '#7ad7ff' : GUM, 6); x.restore(); }
+  comic('×' + Math.max(1, n), 830, 640, 120, seg(lt, .2, .4), -.1, '#ff595e');
+  const tp = wordT(/постоянно/, 99);
+  if (tp < 99) { const k = seg(t, tp, tp + .3); x.save(); x.globalAlpha = cl(k * 2); const days = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+    days.forEach((d, i) => { const bx = 110 + i * 125, by = 480; rr(bx - 52, by - 60, 104, 120, 18); fi('#fff', 6); x.fillStyle = INK; x.font = '900 34px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d, bx, by - 30); if (seg(t, tp + i * .08, tp + i * .08 + .15) > 0) { ell(bx, by + 18, 26, 18); fi(GUM, 5); } }); x.restore(); }
+}
+function clinic(t, lt) {
+  let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#d8f7f2'); g.addColorStop(1, '#a8e6dc'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#7cc7bb'; x.fillRect(0, 1440, W, H - 1440); x.lineWidth = 10; x.strokeStyle = INK; x.beginPath(); x.moveTo(0, 1440); x.lineTo(W, 1440); x.stroke();
+  // рентген-экран
+  const sx_ = 480, sy_ = 360, sw = 540, sh = 760;
+  rr(sx_ - 20, sy_ - 20, sw + 40, sh + 40, 30); fi('#5b6470', 10);
+  rr(sx_, sy_, sw, sh, 18); fi('#0d2a4a', 0);
+  x.save(); rr(sx_, sy_, sw, sh, 18); x.clip();
+  const cx_ = sx_ + sw / 2;
+  x.strokeStyle = 'rgba(190,230,255,.75)'; x.lineWidth = 12; x.lineCap = 'round';
+  ell(cx_, sy_ + 120, 70, 82); x.stroke(); x.beginPath(); x.moveTo(cx_, sy_ + 200); x.lineTo(cx_, sy_ + 700); x.stroke();
+  for (let i = 0; i < 5; i++) { x.beginPath(); x.ellipse(cx_, sy_ + 260 + i * 46, 190 - i * 6, 34, 0, Math.PI * 1.05, Math.PI * 1.95, true); x.stroke(); }
+  x.strokeStyle = 'rgba(120,200,255,.55)'; x.lineWidth = 34;
+  x.beginPath(); x.moveTo(cx_ - 150, sy_ + 520); for (let i = 0; i < 6; i++) x.quadraticCurveTo(cx_ + (i % 2 ? -170 : 170), sy_ + 540 + i * 34, cx_ + (i % 2 ? -150 : 150), sy_ + 560 + i * 34); x.stroke();
+  const tk = wordT(/комок/, 99), tb = wordT(/перекрыла/, 99), m = seg(t, tk - .5, tk + .3);
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, d = 110 * (1 - m); ell(cx_ + 40 + Math.cos(a) * d, sy_ + 600 + Math.sin(a) * d * .7, 22 + 8 * m, 16 + 6 * m); fi(GUM, 5); }
+  if (m >= 1) { ell(cx_ + 40, sy_ + 600, 62, 54); fi(GUM, 7); }
+  if (t > tb) { const f = (Math.sin(t * 12) > 0) ? 1 : .4; x.globalAlpha = f; x.strokeStyle = '#ff3b3b'; x.lineWidth = 12; ell(cx_ + 40, sy_ + 600, 100, 90); x.stroke(); x.globalAlpha = 1; }
+  x.restore();
+  if (tk < 99) comic('КОМОК', cx_ + 40, sy_ + sh + 90, 72, seg(t, tk, tk + .3), -.06, GUM);
+  if (tb < 99) comic('СТОП!', cx_ + 150, sy_ + 470, 80, seg(t, tb, tb + .3), .12, '#ff595e');
+  const point = seg(lt, .3, .7);
+  CH.person(x, { type: 'doctor', x: 255, y: 1448, s: 1.0, face: { eyes: blink(t, 1.1) ? 'closed' : 'open', look: [1, -.2], brows: t > tb ? 'worried' : 'neutral', mouth: t > tb ? 'frown' : 'flat' }, hands: { r: [mix(110, 300, point), mix(-420, -700, point)], l: [-60, -360] }, handShape: { r: 'open' } }, t);
+  place('БОЛЬНИЦА', seg(lt, .05, .35));
+}
+
+// ---------- кадр ----------
+let T0 = {};
+window.onWords = () => {};
+function renderFrame(t) {
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const POP = Ee('n01') - .25, GULP = Ee('n01') + .08, tMif = wordT(/миф/, S('n02') + .4);
+  const scB = Ee('n02') + .3, scC = S('n04') - .15, scD = S('n05') - .1, scE1 = S('n06') - .15, scE2 = S('n07') - .12, scF = S('n08') - .15;
+  const st = [0, scB, scC, scD, scE1, scE2, scF];
+  const scene = [
+    tt => sceneA(tt, POP, GULP, tMif),
+    tt => stomach(tt, tt - scB),
+    tt => slide(tt, tt - scC, scD - scC + .3),
+    tt => exitRoom(tt, tt - scD, wordT(/пару/, S('n05') + .8)),
+    tt => stuffing(tt, tt - scE1),
+    tt => clinic(tt, tt - scE2),
+    tt => sceneF(tt, tt - scF)];
+  // переходы между сценами: диафрагма «в живот», сдвиг вниз по кишечнику, наплыв, диафрагмы
+  const TR = { 1: { type: 'iris', cx: 320, cy: 1300, d: .55 }, 2: { type: 'push', d: .45 }, 3: { type: 'fade', d: .3 },
+    4: { type: 'iris', cx: 540, cy: 1250, d: .45 }, 5: { type: 'push', d: .4 }, 6: { type: 'iris', cx: 540, cy: 1000, d: .45 } };
+  let i = 0; while (i < 6 && t >= st[i + 1]) i++;
+  const tr = TR[i], k = tr ? seg(t, st[i], st[i] + tr.d) : 1;
+  if (!tr || k >= 1) scene[i](t);
+  else if (tr.type === 'iris') {
+    scene[i - 1](t); const r = E.in(k) * 1500;
+    x.save(); x.beginPath(); x.arc(tr.cx, tr.cy, r, 0, TAU); x.clip(); scene[i](t); x.restore();
+    x.beginPath(); x.arc(tr.cx, tr.cy, r, 0, TAU); x.lineWidth = 16; x.strokeStyle = INK; x.stroke();
+  } else if (tr.type === 'push') {
+    const o = E.io(k) * H; x.save(); x.translate(0, -o); scene[i - 1](t); x.translate(0, H); scene[i](t); x.restore();
+    x.fillStyle = INK; x.fillRect(0, H - o - 8, W, 16);
+  } else { scene[i](t); x.save(); x.globalAlpha = 1 - k; scene[i - 1](t); x.restore(); }
+  if (!['k01', 'k02', 'k03'].some(k => t > S(k) - .05 && t < Ee(k) + .05)) drawCaption(x, t, { font: 'Rubik', size: 88, y: 1585, maxW: 940, upper: true, fill: '#ffffff', hl: '#ffd23f', stroke: INK, sw: 20, shadow: 'rgba(10,6,40,.55)', dim: 1 });
+}
+
+function sceneA(t, POP, GULP, tMif) {
+  park(t);
+  const k01 = S('k01'), k02 = S('k02'), n02 = S('n02');
+  const bub = t < POP ? E.out(seg(t, .35, POP)) * .62 : 0, popped = seg(t, POP, POP + .25);
+  const gulpK = seg(t, GULP, GULP + .3), talking1 = talk('k01', t), talking2 = talk('k02', t);
+  const scared = t > GULP && t < tMif + .1, relieved = t >= tMif + .1;
+  const boyFace = {
+    eyes: t > POP && t < GULP ? 'closed' : scared ? 'wide' : relieved ? 'happy' : (blink(t, .2) ? 'closed' : 'open'),
+    look: scared && t > k02 ? [1, -.1] : [.3, -.2], brows: scared ? 'worried' : 'neutral',
+    mouth: t < POP ? 'chew' : scared ? (t > Ee('k01') ? 'wavy' : 'o') : relieved ? 'grin' : 'smile', talk: talking1, bubble: bub,
+    sweat: t > Ee('k01') && scared ? seg(t, Ee('k01'), Ee('k01') + .3) : 0 };
+  const hands = t > GULP && t < Ee('k01') + .2 ? { l: [-70, -330], r: [70, -330] } : relieved ? { r: [230, -420] } : {};
+  CH.person(x, { type: 'boy', x: 320, y: 1440, s: 1.08, armsFront: t > GULP && t < Ee('k01') + .2, squash: .08 * Math.sin(Math.PI * gulpK), bob: Math.sin(t * 4) * 4,
+    lean: scared && t > k02 ? -.04 : 0, face: boyFace, hands, handShape: relieved ? { r: 'thumb' } : { l: 'open', r: 'open' } }, t);
+  if (popped > 0 && popped < 1) { x.fillStyle = GUM; for (const [dx, dy, r] of [[-60, -10, 40], [40, 20, 46], [-10, 40, 34], [70, -40, 26], [-80, 40, 22]]) { ell(320 + dx, 1083 + dy, r * (1 - popped * .3), r * (1 - popped * .3)); x.fill(); } }
+  comic('ПУФ!', 470, 960, 80, seg(t, POP, POP + .15) * (1 - seg(t, POP + .5, POP + .7)), -.15, '#ffffff');
+  comic('ГЛЫК!', 160, 1180, 76, seg(t, GULP, GULP + .2) * (1 - seg(t, GULP + .8, GULP + 1)), .12);
+  // Аня
+  const girlFace = { eyes: blink(t, 1.7) ? 'closed' : (t > POP && t < GULP ? 'happy' : t > tMif ? 'wide' : 'open'), look: [-1, -.1],
+    brows: t > k02 - .1 && t < Ee('k02') + .2 ? 'sly' : t > tMif ? 'up' : 'neutral',
+    mouth: t > POP && t < GULP ? 'grin' : t > tMif ? 'o' : (t > GULP && t < k02 ? 'o' : 'smile'), talk: talking2 };
+  const gLean = t > k02 && t < Ee('k02') + .2 ? -.07 : 0;
+  CH.person(x, { type: 'girl', x: 770, y: 1440, s: 1.08, lean: gLean, bob: Math.sin(t * 4 + 1) * 4, face: girlFace,
+    hands: t > k02 && t < Ee('k02') + .3 ? { r: [260, -430] } : t > tMif ? { l: [-150, -330], r: [150, -330] } : {}, handShape: { r: 'open', l: 'open' } }, t);
+  // реплики
+  if (t > S('k01') - .05 && t < Ee('k01') + .4) bubble('ОЙ! Я ЕЁ ПРОГЛОТИЛ!', 430, 700, [340, 900], seg(t, S('k01') - .05, S('k01') + .15), 56, 600);
+  if (t > k02 - .05 && t < Ee('k02') + .35) bubble('ВСЁ! ТЕПЕРЬ ОНА БУДЕТ В ТЕБЕ 7 ЛЕТ!', 640, 620, [760, 900], seg(t, k02 - .05, k02 + .15), 54, 640);
+  // мысль Тёмы: 7 лет
+  const th = seg(t, Ee('k02') - .3, Ee('k02')), thOut = seg(t, Ee('n02') + .6, Ee('n02') + .8);
+  if (th > 0 && thOut < 1) {
+    x.save(); x.globalAlpha = 1 - thOut; const s = E.back(th);
+    for (const [dx, dy, r] of [[0, 0, 0]]) { }
+    ell(250, 880, 18, 18); fi('#fff', 6); ell(285, 820, 26, 26); fi('#fff', 6);
+    x.translate(380, 560); x.scale(s, s);
+    x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; x.moveTo(Math.cos(a) * 230 + 60, Math.sin(a) * 150); x.arc(Math.cos(a) * 230, Math.sin(a) * 150, 62, 0, TAU); } x.fillStyle = '#fff'; x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke();
+    ell(0, 0, 250, 165); x.fillStyle = '#fff'; x.fill();
+    rr(-150, -110, 300, 220, 22); fi('#fff', 8); rr(-150, -110, 300, 66, [22, 22, 0, 0]); fi('#ff595e', 8);
+    x.fillStyle = INK; x.font = '900 96px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('7 ЛЕТ', 0, 38);
+    const st = seg(t, tMif, tMif + .18);
+    if (st > 0) { x.save(); x.rotate(-.25); const ss = mix(2.2, 1, E.out(st)); x.scale(ss, ss); x.globalAlpha = cl(st * 3) * (1 - thOut); rr(-190, -70, 380, 140, 18); x.lineWidth = 16; x.strokeStyle = '#e63946'; x.stroke(); x.fillStyle = '#e63946'; x.font = '900 110px Rubik'; x.fillText('МИФ', 0, 8); x.restore(); }
+    x.restore();
+  }
+}
+
+function sceneF(t, lt) {
+  park(t);
+  const tSp = wordT(/выплюнуть/, S('n08') + 1.5), tThrow = Math.max(tSp + .7, Ee('n08') - .2), tBin = tThrow + .55, k03 = S('k03');
+  const holdWrap = t > tSp - .4 && t < tThrow;
+  const spit = seg(t, tSp, tSp + .3);
+  trashBin(540, 1460, seg(t, tBin, tBin + .5));
+  const thumbs = t > k03 - .1;
+  CH.person(x, { type: 'boy', x: 300, y: 1440, s: 1.08, bob: Math.sin(t * 4) * 4,
+    face: { eyes: thumbs ? 'happy' : (blink(t, .4) ? 'closed' : 'open'), look: [.4, -.1], brows: 'neutral', mouth: thumbs ? 'grin' : spit > 0 && spit < 1 ? 'o' : 'smile', talk: talk('k03', t) },
+    hands: holdWrap ? { r: [40, -300] } : thumbs ? { r: [230, -420] } : t >= tThrow && t < tThrow + .3 ? { r: [160, -520] } : {}, handShape: { r: thumbs ? 'thumb' : 'open' }, armsFront: holdWrap,
+    props: holdWrap ? { r: (ctx, h) => { ctx.save(); ctx.translate(h[0], h[1] - 30); ctx.rotate(-.2); rr(-40, -30, 80, 60, 8); fi('#c0c7d4', 6); if (spit >= 1) { ell(0, 0, 20, 15); fi(GUM, 4); } ctx.restore(); } } : null }, t);
+  if (spit > 0 && spit < 1) { ell(mix(300, 300 + 40, spit), mix(1083, 1100, spit), 16, 13); fi(GUM, 4); }
+  const fl = seg(t, tThrow, tBin);
+  if (fl > 0 && fl < 1) { const px = mix(360, 540, fl), py = mix(900, 1280, fl) - Math.sin(Math.PI * fl) * 300; x.save(); x.translate(px, py); x.rotate(fl * 9); rr(-30, -22, 60, 44, 8); fi('#c0c7d4', 6); x.restore(); }
+  CH.person(x, { type: 'girl', x: 800, y: 1440, s: 1.08, bob: Math.sin(t * 4 + 1) * 4,
+    face: { eyes: blink(t, 1.3) ? 'closed' : (t > tBin ? 'happy' : 'open'), look: [-1, 0], brows: 'neutral', mouth: t > tBin ? 'grin' : 'smile' },
+    hands: t > tBin ? { r: [230, -420] } : {}, handShape: { r: 'thumb' } }, t);
+  if (t > tBin) comic('ВОТ ТАК!', 560, 1170, 66, seg(t, tBin, tBin + .2) * (1 - seg(t, tBin + 1.2, tBin + 1.4)), .1, '#ffffff');
+  if (t > k03 - .05 && t < END) bubble('ПОНЯЛ, ПОНЯЛ!', 440, 720, [330, 900], seg(t, k03 - .05, k03 + .15), 60);
+  const q = seg(t, k03 + .2, k03 + .5);
+  if (q > 0) { x.save(); const s = E.back(q); x.translate(540, 330); x.scale(s, s); rr(-430, -110, 860, 220, 40); fi('#ffffff', 10); x.fillStyle = INK; x.font = '900 70px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('А ТЫ ГЛОТАЛ', 0, -36); x.fillStyle = GUM_D; x.fillText('ЖВАЧКУ?', 0, 44); x.restore(); }
+}
+window.renderFrame = renderFrame;
+
+// обложка: scene.html#cover
+function renderCover() {
+  x.setTransform(1, 0, 0, 1, 0, 0); park(3);
+  x.fillStyle = 'rgba(22,15,61,.25)'; x.fillRect(0, 0, W, H);
+  x.save(); x.translate(540, 1000); x.fillStyle = 'rgba(255,210,63,.55)';
+  for (let i = 0; i < 16; i++) { x.rotate(TAU / 16); x.beginPath(); x.moveTo(-60, 0); x.lineTo(60, 0); x.lineTo(0, 1400); x.fill(); } x.restore();
+  CH.person(x, { type: 'boy', x: 360, y: 1560, s: 1.55, armsFront: true, face: { eyes: 'wide', look: [1, -.2], brows: 'worried', mouth: 'o', sweat: 1 },
+    hands: { l: [-70, -330], r: [70, -330] }, handShape: { l: 'open', r: 'open' } }, 3);
+  gumBlob(800, 1180, 1.9, { t: 1.3, shades: true, arms: 2, mouth: 'smile', wave: false });
+  comic('?!', 690, 900, 150, 1, .15, '#ff595e');
+  const line = (txt, y, size, col, rot) => { x.save(); x.translate(540, y); x.rotate(rot); x.font = `900 ${size}px Rubik`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.lineWidth = size * .24; x.strokeStyle = INK; x.strokeText(txt, 0, 0); x.fillStyle = col; x.fillText(txt, 0, 0); x.restore(); };
+  line('ПРОГЛОТИЛ', 300, 150, '#ffffff', -.04);
+  line('ЖВАЧКУ?', 470, 190, GUM, -.04);
+  x.save(); x.translate(540, 660); x.rotate(.05); rr(-300, -80, 600, 160, 40); x.fillStyle = INK; x.fill(); rr(-310, -92, 600, 160, 40); fi('#ffd23f', 10);
+  x.fillStyle = INK; x.font = '900 104px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('7 ЛЕТ?', -10, -6); x.restore();
+}
+if (location.hash === '#cover') window.renderFrame = renderCover;
+document.fonts.load('900 100px Rubik', 'АБВ 123').then(() => { window.READY = true; });
+</script></body></html>

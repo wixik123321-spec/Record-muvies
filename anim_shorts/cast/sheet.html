@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script src="../engine/chars2.js"></script>
+<script>
+// Лист персонажей (#lineup) и лист эмоций (#emo)
+const c = document.getElementById('out'), x = c.getContext('2d'), INK = CH2.INK, TAU = Math.PI * 2;
+const mode = location.hash.slice(1) || 'lineup';
+const CAST = [['tema', 'ТЁМА', '1', 'экспериментатор'], ['anya', 'АНЯ', '2', 'всё знает заранее'], ['prof', 'ПРОБИРКИН', '3', 'профессор'], ['zina', 'БАБА ЗИНА', '4', 'бабушка'], ['kolbik', 'КОЛБИК', '5', 'маскот канала']];
+function bg(w, h) {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#7b6cff'); g.addColorStop(1, '#c6b8ff'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 40; i++) { x.beginPath(); x.arc((i * 211) % w, (i * 137) % (h * .7), 30 + (i % 5) * 14, 0, TAU); x.fill(); }
+  x.fillStyle = '#5a4bd6'; x.fillRect(0, h * .86, w, h * .14);
+  x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, h * .86, w, 6);
+}
+function label(txt, num, cx, y, sub) {
+  if (sub) { x.font = '900 26px Rubik'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(sub.toUpperCase(), cx, y + 52); }
+  x.font = '900 40px Rubik'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const w = x.measureText(txt).width + 90;
+  x.beginPath(); x.roundRect(cx - w / 2, y - 32, w, 64, 32); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke();
+  x.beginPath(); x.arc(cx - w / 2 + 6, y, 30, 0, TAU); x.fillStyle = '#ffd23f'; x.fill(); x.stroke();
+  x.fillStyle = INK; x.fillText(num, cx - w / 2 + 6, y + 2); x.fillText(txt, cx + 18, y + 2);
+}
+const EMO = [
+  ['радость', { eyes: 'happy', brows: 'up', mouth: 'grin' }],
+  ['говорит', { eyes: 'open', brows: 'neutral', mouth: 'A', open: .8, look: [.3, 0] }],
+  ['испуг', { eyes: 'wide', brows: 'worried', mouth: 'o', sweat: 1 }],
+  ['хитрость', { eyes: 'half', brows: 'sly', mouth: 'smile', look: [.8, 0] }],
+  ['злость', { eyes: 'angry', brows: 'angry', mouth: 'frown' }],
+  ['грусть', { eyes: 'sad', brows: 'sad', mouth: 'frown', tears: 1 }],
+];
+window.renderFrame = t => {
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  if (mode === 'lineup') {
+    c.width = 1920; c.height = 1080; bg(1920, 1080);
+    x.font = '900 64px Rubik'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.lineWidth = 14; x.strokeStyle = INK; x.lineJoin = 'round';
+    x.strokeText('ПЕРСОНАЖИ «ЧТО ЕСЛИ ЛАБ»', 960, 80); x.fillText('ПЕРСОНАЖИ «ЧТО ЕСЛИ ЛАБ»', 960, 80);
+    const pos = [[220, .98], [570, .98], [975, .92], [1385, .92], [1730, 1.0]];
+    const poses = [
+      { turn: .25, hands: { r: [200, -330] }, hs: { r: 'thumb' }, face: { eyes: 'open', brows: 'up', mouth: 'grin', look: [.4, 0] } },
+      { turn: -.2, hands: { l: [-150, -200], r: [70, -190] }, hs: { l: 'open', r: 'open' }, face: { eyes: 'half', brows: 'sly', mouth: 'smile', look: [-.6, 0] } },
+      { turn: .2, hands: { r: [210, -720] }, hs: { r: 'point' }, face: { eyes: 'open', brows: 'up', mouth: 'A', open: .7, look: [.5, -.6] } },
+      { turn: -.2, hands: { l: [-150, -330], r: [130, -330] }, hs: { l: 'open', r: 'open' }, face: { eyes: 'open', brows: 'neutral', mouth: 'smile', look: [-.4, 0] } },
+      { turn: -.3, hands: { l: [-210, -330], r: [190, -380] }, hs: { l: 'open', r: 'wave' }, face: { eyes: 'happy', brows: 'up', mouth: 'grin' } },
+    ];
+    CAST.forEach(([who, name, n, sub], i) => { CH2.draw(x, { who, x: pos[i][0], y: 900, s: pos[i][1], ...poses[i] }, t); label(name, n, pos[i][0], 975, sub); });
+  } else {
+    c.width = 1920; c.height = 1080; bg(1920, 1080);
+    // эмоции: 5 строк × 6 голов (крупно, только верх тела)
+    const rowH = 1080 / 5;
+    CAST.forEach(([who, name], r) => {
+      const p = CH2.C[who];
+      EMO.forEach(([en, f], k) => {
+        x.save(); x.beginPath(); x.rect(140 + k * 296, r * rowH + 4, 290, rowH - 8); x.clip();
+        x.fillStyle = 'rgba(255,255,255,.18)'; x.fill();
+        const s = who === 'kolbik' ? .62 : (who === 'tema' || who === 'anya') ? .78 : .8;
+        const headY = who === 'kolbik' ? -205 : p.headY;
+        CH2.draw(x, { who, x: 140 + k * 296 + 145, y: r * rowH + rowH * .55 - headY * s, s, face: f }, k);
+        x.restore();
+        if (r === 0) { }
+      });
+      x.font = '900 30px Rubik'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.lineWidth = 8; x.strokeStyle = INK;
+      x.save(); x.translate(70, r * rowH + rowH / 2); x.rotate(-Math.PI / 2); x.strokeText(name.split(' ').pop(), 0, 0); x.fillText(name.split(' ').pop(), 0, 0); x.restore();
+    });
+    EMO.forEach(([en], k) => { x.font = '900 26px Rubik'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.lineWidth = 7; x.strokeStyle = INK; x.strokeText(en.toUpperCase(), 140 + k * 296 + 145, 30); x.fillText(en.toUpperCase(), 140 + k * 296 + 145, 30); });
+  }
+};
+document.fonts.load('900 40px Rubik', 'АБВ').then(() => { window.READY = true; window.setWords = () => {}; });
+</script></body></html>

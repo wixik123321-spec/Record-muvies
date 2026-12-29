@@ -1,0 +1,8 @@
+{
+ "src": "coventry_carol_concert_band_united_states_air_forc.ogg",
+ "edit": "0:00–0:13,50 + 0:31,55–0:48,82 (кроссфейд 0,1 с, затухание с 29,4 с)",
+ "seconds": 30.67,
+ "frames": 920,
+ "cut_seconds": [0.0, 4.80, 8.55, 13.42, 18.05, 22.85, 30.67],
+ "cut_frames": [0, 144, 257, 403, 542, 686, 920]
+}

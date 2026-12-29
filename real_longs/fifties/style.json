@@ -1,0 +1,23 @@
+{
+  "films_dir": "/tmp/claude-0/-home-user-Record-muvies/8aa72292-0a31-50de-b1a1-6a44f8aad31c/scratchpad/prel/films",
+  "music_dir": "/home/user/Record-muvies/whatif_sun/assets/music",
+  "years": {"DatingDo1949": 1949, "WhattoDo1950": 1950, "DateWith1950": 1950, "TableMan1947": 1947, "HowtoBeW1949": 1949,
+            "HabitPat1954": 1954, "ShyGuy1947": 1947, "GoingSte1951": 1951, "RelaxedW1957": 1957},
+  "preroll": 1.4,
+  "pause": 0.45, "pause_before_quote": 0.3, "pause_after_quote": 0.4, "pause_chapter_end": 0.8,
+  "music": [
+    {"from": "n00a", "track": "danube_usmb.ogg", "offset": 2},
+    {"from": "n01a", "track": "p_i_tchaikovsky_s_waltz_of_the_flowers_performed_b.ogg", "offset": 82},
+    {"from": "n02a", "track": "morning_musopen.ogg", "offset": 0},
+    {"from": "n03a", "track": "danube_usmb.ogg", "offset": 150},
+    {"from": "n04a", "track": "vivaldi_winter_mvt_1_allegro_non_molto_the_usaf_co.mp3", "offset": 0},
+    {"from": "n05a", "track": "p_i_tchaikovsky_s_waltz_of_the_flowers_performed_b.ogg", "offset": 200},
+    {"from": "n06a", "track": "mountain_king_musopen.ogg", "offset": 40},
+    {"from": "n07a", "track": "morning_musopen.ogg", "offset": 75},
+    {"from": "n08a", "track": "p_i_tchaikovsky_s_waltz_of_the_flowers_performed_b.ogg", "offset": 300},
+    {"from": "n09a", "track": "clair_de_lune_goedhart.mp3", "offset": 0},
+    {"from": "n10a", "track": "danube_usmb.ogg", "offset": 455}
+  ],
+  "music_lufs": -23, "duck_narr_db": -9, "duck_quote_db": -16,
+  "voice_lufs": -18, "quote_lufs": -19, "final_lufs": -16
+}

@@ -1,0 +1,41 @@
+{
+ "band_y": 560,
+ "title_y": 170,
+ "title_size": 80,
+ "title": [
+  [
+   [
+    "СПАСЛИ ",
+    false
+   ],
+   [
+    "СОБАКУ",
+    true
+   ]
+  ],
+  [
+   [
+    "ЗА 30 СЕКУНД ",
+    true
+   ],
+   [
+    "ДО КРУШЕНИЯ",
+    false
+   ]
+  ]
+ ],
+ "cap_y": 1500,
+ "cap_size": 108,
+ "work_w": 1920,
+ "credit": "Кадры: Береговая охрана США (DVIDS)",
+ "music": {
+  "file": "/home/user/Record-muvies/real_shorts/alaska/build/music_bed.wav",
+  "from": 0.0,
+  "level_db": -20,
+  "under_voice_db": -14,
+  "free_db": -7,
+  "fade_in": 0.3,
+  "fade_out": 1.8
+ },
+ "quote_dy": 70
+}

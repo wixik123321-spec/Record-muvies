@@ -1,0 +1,30 @@
+"""Звук 3D-шорта «Я сижу внутри робота»: голоса + PD-записи (Григ, Сати, Джоплин, Суза, Чайковский) + синтезированные эффекты.  python3 mix.py [VIDEO.mp4 OUT.mp4]"""
+import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "engine"))
+from mixkit import *  # noqa: F401,F403
+def tickt(): return click()
+def ratchet(d=.6, r=16): x = np.zeros(int((d + .1) * SR), np.float32); [put(x, click(), k / r, .6 + .4 * rng.random()) for k in range(int(d * r))]; return norm(x)
+def fire(d): t = T(d); x = lp(noise(d), 420) * (.7 + .3 * np.sin(2 * np.pi * .9 * t)) + bp(noise(d), 500, 1800) * .18; [put(x, crack(), rng.random() * (d - .4), .25 + .4 * rng.random()) for _ in range(int(d * 7))]; return norm(x)
+def hum(d): t = T(d); return norm(np.sin(2 * np.pi * 98 * t) + .4 * np.sin(2 * np.pi * 196 * t) + .15 * lp(noise(d), 300))
+def tap(f=1500): return knock(f)
+R2 = [w["s"] for w in D["cap"] if w["line"] == "q06" and "справа" in w["w"].lower()][1]
+hit = W("q15", "хватит") - .12; fr = W("q19", "правду") - .55
+m = bed([(0, S("q02") - .1, "mountain_king", 0), (S("q02") - .1, S("q04"), "maple", 0), (S("q04"), S("q07"), "toys", 0), (S("q07"), S("q08"), "gymnopedie", 14), (S("q08"), S("q10"), "entertainer", 0), (S("q10"), hit + .1, "mountain_king", 40), (hit + .9, S("q18"), "washington_post", 0), (S("q18"), fr, "maple", 40), (fr, S("q20"), "gymnopedie", 40), (S("q20"), DUR, "toys", 20)], open_=[(0, .3), (hit, hit + .7), (Ee("q20") + .1, DUR)], under=-11, gap=-4.5)
+def amb(a, b, f, v): d = b - a; G(fade(f(d), min(.4, d / 4), min(.5, d / 4)), a, v)
+nap0 = W("q01", "наполеон")
+every(.05, nap0 - .6, .5, tickt, .10); G(whoosh(.9, 250, 2200), nap0 - .95, .16); G(boom(1.2), nap0 - .02, .20)
+G(shimmer(1.0), S("q03"), .10); G(ratchet(.9, 14), W("q03", "сама") - .75, .10); G(tap(1300), W("q03", "сама") + .52, .20)
+G(sfx.creak(.6), W("q04", "открывает") - .35, .12); G(sfx.creak(.6), W("q04", "открывает") + .35, .10); every(W("q04", "открывает") + .7, S("q05") - .1, .16, tickt, .07); G(clang(.5), W("q04", "шестер") - .05, .08); G(ding(1318, .8), W("q04", "шестер"), .10)
+every(S("q05"), S("q06") - .1, .18, tickt, .05); G(pop(), W("q05", "никого") - .17, .2); [G(beep(880 + 120 * k, .05), Ee("q05") + .15 + k * .16, .05) for k in range(2)]
+s6 = S("q06"); [G(whoosh(.42, 500, 1700), s6 + .1 + i * .6, .09) for i in range(3) if s6 + .1 + i * .6 < W("q06", "слева") - .7]; l1 = W("q06", "слева"); G(whoosh(.4, 400, 2200), l1 - .62, .13); G(sfx.creak(.35), l1 - .35, .11); G(sfx.creak(.3), R2 - .8, .09); G(whoosh(.5, 400, 2400), R2 - .58, .16); G(sfx.creak(.35), R2 - .28, .11); G(ding(1568, .7), Ee("q06") + .05, .11)
+G(gulp(), S("q07") + .05, .07); G(shimmer(.8), W("q07", "свеча") - .05, .10); amb(W("q07", "дым") - .3, S("q08") - .05, lambda d: bp(noise(d), 900, 4200), .025); G(slide_whistle(.5, 500, 1100), W("q07", "дым") - .3, .05); G(pop(), W("q07", "тюрбан") - .12, .14)
+G(tap(900), W("q08", "доска") + .02, .12); [G(tap(2100 + 120 * i), W("q08", "магнит") - .06 + i * .07, .10) for i in range(5)]; G(whoosh(.5, 300, 1400), W("q08", "бер[её]т") - .05, .08); f = W("q08", "падает") - .22; G(clang(.5), f + .05, .13); G(ding(2093, .8), f + .05, .10)
+G(ratchet(.7, 18), W("q09", "рычаг") - .3, .10); G(ratchet(.8, 12), W("q09", "рука") - .1, .08); G(tap(1300), W("q09", "коня") - .15, .18); G(pop(), W("q09", "коня") - .1, .16)
+G(slide_whistle(.7, 380, 900), W("q10", "ходит") - .1, .06); G(tap(1300), W("q10", "ходит") + .75, .18); G(boom(1.1), W("q10", "правилам"), .15); G(buzzer(.3), Ee("q10") + .05, .05)
+G(ding(740, .9), W("q11", "заметит") + .1, .07); G(ding(1046, .9), S("q12") + .02, .13); G(ratchet(.7, 14), W("q12", "ставлю") - .1, .08); G(tap(1300), W("q12", "место") + .12, .22)
+G(slide_whistle(.5, 380, 900), W("q13", "ещё") - .2, .05); G(tap(1300), W("q13", "ещё") + .5, .18); G(ding(1174, .8), W("q13", "ещё") - .02, .10); G(ratchet(.6, 16), W("q14", "забираю"), .08); G(whoosh(.5, 300, 1900), W("q14", "забираю") + .05, .10); G(tap(1000), W("q14", "себе") + .16, .2)
+G(boom(1.0), S("q15"), .16); every(S("q15") + .8, hit - .35, .09, tickt, .12); G(whoosh(.45, 250, 2800), hit - .15, .26); G(thud(.6), hit + .06, .34); [G(knock(700 + 1500 * rng.random()), hit + .12 + i * .055 + rng.random() * .03, .20 - i * .006) for i in range(20)]; G(clang(.6), hit + .12, .12)
+G(tap(1400), S("q16") + .1, .10); G(ding(1318, 1), W("q16", "характер"), .11); G(ratchet(.7, 14), W("q17", "проиграл") - 1.0, .07); G(tap(1300), W("q17", "проиграл") - .28, .2); G(thud(.5), W("q17", "проиграл") + .28, .22); G(shimmer(1.2), W("q17", "проиграл") + .3, .14)
+y = W("q18", "больше"); [G(beep(700 + 40 * i, .04), y - .3 + i * .1, .045) for i in range(12)]; G(ding(1568, .9), y + .95, .10); G(page(), W("q18", "франклин") - 1.6, .25); G(ding(880, .8), W("q18", "франклин"), .09)
+G(pop(), S("q19") + .15, .15); G(whoosh(1.0, 200, 1500), fr - .15, .20); amb(fr - .1, S("q20") - .1, fire, .13); G(boom(1.4), fr, .16); G(page(), W("q19", "после") - .2, .4); G(pop(), W("q19", "после") - .15, .16)
+amb(S("q20") - .1, W("q20", "спросите"), hum, .025); [G(beep(1200 + 260 * (i % 3), .06), S("q20") + .1 + i * .13, .05) for i in range(4)]; G(sfx.creak(.6), W("q20", "спросите") - .05, .12); G(whoosh(1.6, 200, 900), W("q20", "внутри") - .5, .10); G(ding(1046, 1.2), Ee("q20") + .15, .10); every(Ee("q20") + .4, DUR - .1, .5, tickt, .10)
+finish(m)

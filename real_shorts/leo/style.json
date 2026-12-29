@@ -1,0 +1,22 @@
+{
+ "band_y": 560,
+ "title_y": 170,
+ "title_size": 80,
+ "src_wh": [1080, 1920],
+ "title": [
+  [["ПЁС СОРВАЛСЯ", true], [" СО СКАЛЫ", false]],
+  [["ВЫСОТОЙ 90 МЕТРОВ", false]]
+ ],
+ "cap_y": 1500,
+ "cap_size": 108,
+ "credit": "Кадры: Береговая охрана США",
+ "music": {
+  "file": "/home/user/Record-muvies/real_shorts/leo/build/music_bed.wav",
+  "from": 0.0,
+  "level_db": -20,
+  "under_voice_db": -13,
+  "free_db": -5,
+  "fade_in": 0.3,
+  "fade_out": 1.5
+ }
+}

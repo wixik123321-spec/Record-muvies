@@ -1,0 +1,105 @@
+{
+ "films_dir": "/tmp/claude-0/-home-user-Record-muvies/8aa72292-0a31-50de-b1a1-6a44f8aad31c/scratchpad/dv2/films",
+ "music_dir": "/home/user/Record-muvies/whatif_sun/assets/music",
+ "fgw": {
+  "cruise": 1620,
+  "cat": 1620,
+  "sharks": 1472,
+  "hawaii": 1440,
+  "ian": 1440,
+  "hoefle": 1920,
+  "erie": 1920,
+  "alr": 1920,
+  "alc": 1920,
+  "smash": 1920,
+  "p_haw_flir": 1920,
+  "p_haw_crew": 1920,
+  "p_cat": 1920
+ },
+ "chapter_word": "ИСТОРИЯ",
+ "title_ov": {
+  "kicker": "ЧТО ЕСЛИ ЛАБ ПРЕДСТАВЛЯЕТ",
+  "lines": [
+   "7 НЕВЕРОЯТНЫХ",
+   "СПАСЕНИЙ"
+  ],
+  "hl": [
+   0
+  ],
+  "sub": "настоящие съёмки береговой охраны США"
+ },
+ "end_ov": {
+  "h": "Спасибо за просмотр!",
+  "sub": "Какое спасение поразило вас больше всего? Пишите в комментариях"
+ },
+ "preroll": 1.4,
+ "pause": 0.4,
+ "pause_before_quote": 0.3,
+ "pause_after_quote": 0.4,
+ "pause_chapter_end": 0.8,
+ "music": [
+  {
+   "from": "n00a",
+   "track": "mountain_king_musopen.ogg",
+   "offset": 62
+  },
+  {
+   "from": "n01a",
+   "track": "holst_the_planets_op_32_5_saturn_the_bringer_of_ol.mp3",
+   "offset": 0
+  },
+  {
+   "from": "n02a",
+   "track": "mountain_king_musopen.ogg",
+   "offset": 20
+  },
+  {
+   "from": "n03a",
+   "track": "morning_musopen.ogg",
+   "offset": 0
+  },
+  {
+   "from": "n04a",
+   "track": "p_i_tchaikovsky_s_waltz_of_the_flowers_performed_b.ogg",
+   "offset": 82
+  },
+  {
+   "from": "n05a",
+   "track": "vivaldi_winter_mvt_1_allegro_non_molto_the_usaf_co.mp3",
+   "offset": 0
+  },
+  {
+   "from": "n06a",
+   "track": "clair_de_lune_goedhart.mp3",
+   "offset": 0
+  },
+  {
+   "from": "n07a",
+   "track": "mountain_king_musopen.ogg",
+   "offset": 46
+  },
+  {
+   "from": "n08a",
+   "track": "morning_musopen.ogg",
+   "offset": 75
+  }
+ ],
+ "music_lufs": -23,
+ "duck_narr_db": -9,
+ "duck_quote_db": -16,
+ "voice_lufs": -18,
+ "quote_lufs": -19,
+ "final_lufs": -16,
+ "src_url": {
+  "ian": "https://d34w7g4gy10iej.cloudfront.net/video/2209/DOD_109245646/DOD_109245646.mp4"
+ },
+ "pre": {
+  "ian": "crop=1440:1080:240:0,"
+ },
+ "audio_src": {
+  "hoefle": "https://d34w7g4gy10iej.cloudfront.net/video/2303/DOD_109493894/DOD_109493894.mp4"
+ },
+ "clip_crf": 19,
+ "hq_maxrate": "3500k",
+ "hq_bufsize": "7000k"
+}
