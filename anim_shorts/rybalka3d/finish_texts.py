@@ -1,7 +1,10 @@
-"""python3 finish_texts.py OUTDIR → субтитри_uk.srt і script.txt"""
+"""python3 finish_texts.py OUTDIR [ПАПКА uk|ru] → субтитри і script.txt"""
 import json, re, sys
 from pathlib import Path
-P = Path(__file__).resolve().parent; O = Path(sys.argv[1]); D = json.loads((P / "build/data.json").read_text()); WHO = {"vit": "", "did": "Дід: "}
+P = Path(__file__).resolve().parent; O = Path(sys.argv[1]).resolve(); L = "uk"
+if len(sys.argv) > 3: P = P.parent / sys.argv[2]; L = sys.argv[3]
+N = {"uk": ("ВІТАЛІК: ", "ДІД: ", "Дід: ", "ТЕКСТ МУЛЬТИКА «ДІД НА РИБАЛЦІ»"), "ru": ("ВИТАЛИК: ", "ДЕД: ", "Дед: ", "ТЕКСТ МУЛЬТИКА «ДЕД НА РЫБАЛКЕ»")}[L]
+D = json.loads((P / "build/data.json").read_text()); WHO = {"vit": "", "did": N[2]}
 ts = lambda t: f"{int(t // 3600):02d}:{int(t // 60 % 60):02d}:{int(t % 60):02d},{int(round(t % 1 * 1000)) % 1000:03d}"
 out, cur, first, last = [], [], True, None
 def flush():
@@ -12,8 +15,8 @@ for w in D["cap"]:
     cur.append(w)
 flush()
 for a, b in zip(out, out[1:]): a[1] = min(a[1], b[0] - .02)
-(O / "субтитри_uk.srt").write_text("\n".join(f"{i + 1}\n{ts(a)} --> {ts(b)}\n{t.replace('*', '')}\n" for i, (a, b, t) in enumerate(out)))
-s = ["ТЕКСТ МУЛЬТИКА «ДІД НА РИБАЛЦІ»", ""]
-for l in (P / "script_uk.txt").read_text().splitlines():
-    if l and l[0] != "#": r = l.split("|", 2); s.append({"vit": "ВІТАЛІК: ", "did": "ДІД: "}[r[1]] + r[2].replace("*", ""))
+(O / {"uk": "субтитри_uk.srt", "ru": "субтитры_ru.srt"}[L]).write_text("\n".join(f"{i + 1}\n{ts(a)} --> {ts(b)}\n{t.replace('*', '')}\n" for i, (a, b, t) in enumerate(out)))
+s = [N[3], ""]
+for l in (P / f"script_{L}.txt").read_text().splitlines():
+    if l and l[0] != "#": r = l.split("|", 2); s.append({"vit": N[0], "did": N[1]}[r[1]] + r[2].replace("*", ""))
 (O / "script.txt").write_text("\n".join(s) + "\n"); print(len(out), "субтитрів")

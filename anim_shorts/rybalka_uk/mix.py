@@ -1,6 +1,7 @@
 """Звук 3D-мультика «Дід на рибалці»: голоси + PD-записи (Джоплін, Гріг, Саті, Герберт, Суза) + синтезовані ефекти.  python3 mix.py [VIDEO.mp4 OUT.mp4]"""
 import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "engine"))
 from mixkit import *  # noqa: F401,F403
+PRE = {'r06': 1.35, 'r08': 0.95}; S0 = S; S = lambda i: S0(i) - PRE.get(i, 0)  # noqa: E731
 def tap(f=1500): return knock(f)
 def clink(): t = T(.7); return norm(sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * r) for f, a, r in ((2650, 1, 9), (4120, .6, 13), (5870, .35, 18))))
 def frog(): t = T(.42); g = np.where(t < .15, np.sin(np.pi * np.clip(t / .15, 0, 1)), np.sin(np.pi * np.clip((t - .19) / .23, 0, 1)) * (t > .19)); return norm(bp(np.sign(np.sin(2 * np.pi * np.cumsum(62 + 45 * t) / SR)).astype(np.float32), 350, 1900) * g)

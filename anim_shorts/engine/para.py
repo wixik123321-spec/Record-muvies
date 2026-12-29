@@ -2,7 +2,7 @@
 python3 engine/para.py ПАПКА job СІДИ      → engine/build/para_job.json (для voices_gen.py): групи з ПАПКА/groups.json
 python3 engine/para.py ПАПКА score         → розпізнавання всіх дублів, помилки слів, жвавість, найкращий сід кожної групи → build/para_pick.json
 python3 engine/para.py ПАПКА cut [g=сід…]  → нарізка на репліки build/voice/<id>.wav (один темп на персонажа, гучність по абзацу)
-groups.json: {"script": "script_ru.txt", "lang": "ru", "voices": {"vit": {"ref": "...", "text": "..."}}, "tempo": {"vit": 1.0}, "groups": [["r02","r03"], …], "say": {"r03": "вимова, якщо інша"}}"""
+groups.json: {"script": "script_ru.txt", "lang": "ru", "voices": {"vit": {"ref": "...", "text": "..."}}, "tempo": {"vit": 1.0, "r02-r04": 1.1}, "groups": [["r02","r03"], …], "say": {"r03": "вимова, якщо інша"}}"""
 import json, re, subprocess, sys
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -56,7 +56,7 @@ else:
             al = align_words([w for ws in words for w in ws], x, SR); k = 0; h = int(.01 * SR); e = np.array([np.sqrt(np.mean(x[a:a + h] ** 2)) for a in range(0, len(x) - h, h)]); e = np.convolve(e, np.ones(5) / 5, "same")
             for ws in words[:-1]:
                 k += len(ws); a, b = int(max(0, al[k - 1]["e"] - .15) * 100), int((al[k]["s"] + .15) * 100); cuts.append((a + int(np.argmin(e[a:max(b, a + 1)]))) * .01)
-        cuts.append(len(x) / SR); fr = [np.sqrt(np.mean(x[a:a + 480] ** 2)) for a in range(0, len(x) - 480, 480)]; fr = np.array(fr); gn = .11 / np.sqrt(np.mean(fr[fr > .06 * np.percentile(fr, 95)] ** 2)); t = TP.get(who, 1.0); pt = G.get("pitch", {}).get(who, 1.0)
+        cuts.append(len(x) / SR); fr = [np.sqrt(np.mean(x[a:a + 480] ** 2)) for a in range(0, len(x) - 480, 480)]; fr = np.array(fr); gn = .11 / np.sqrt(np.mean(fr[fr > .06 * np.percentile(fr, 95)] ** 2)); t = TP.get(name(g), TP.get(who, 1.0)); pt = G.get("pitch", {}).get(who, 1.0)
         for i, a, b in zip(g, cuts, cuts[1:]):
             y = x[int(a * SR):int(b * SR)].copy(); n = min(len(y) // 4, int(.008 * SR)); y[:n] *= np.linspace(0, 1, n); y[-n:] *= np.linspace(1, 0, n); tmp = B / "voice" / f"{i}.raw.wav"; _write_wav(tmp, y, SR)
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-af", f"highpass=f=65,volume={gn:.4f}," + (f"rubberband=tempo={t}:pitch={pt}:pitchq=quality:formant=preserved," if t != 1 or pt != 1 else "") + "alimiter=limit=.95:level=0", "-ar", str(SR), "-c:a", "pcm_s16le", str(B / "voice" / f"{i}.wav")], check=True)
