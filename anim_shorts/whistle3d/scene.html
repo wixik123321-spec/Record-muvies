@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../engine/node_modules/@fontsource/rubik/900.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="../engine/node_modules/three/build/three.min.js"></script>
+<script src="../plane3d/lib9.js"></script>
+<script src="../tesla3d/chars3d.js"></script>
+<script src="../tesla3d/props.js"></script>
+<script src="../plane3d/hud9.js"></script>
+<script src="../can3d/world.js"></script>
+<script src="world.js"></script>
+<script src="sets.js"></script>
+<script>
+// «Как научиться свистеть?»: три шага, разрез рта, кто свистнул первым. Тренер Свисток, Тёма, Баба Зина. 3D, 9:16.
+let TM = null;
+function T() { if (TM) return TM; const A = NWA; return TM = { sei: A(/сейчас/, 'w01', 1.4), den: A(/денег/, 'w02', .8), sh1: A(/шаг/, 'w03', .9), obl: A(/оближи/, 'w03', 1.9), gub: A(/губы/, 'w04', .9), tru: A(/трубочкой/, 'w04', 1.2), kot: A(/кота/, 'w04', 2.6), kon: A(/кончик/, 'w05', 1), niz: A(/нижним/, 'w05', 2), duy: A(/дуй/, 'w06', .3), tih: A(/тихонько/, 'w06', .9), nep: A(/не/, 'w07', .6),
+  sde: A(/сделай/, 'w08', 1.2), pom: A(/поменьше/, 'w08', 2.1), dvi: A(/двигай/, 'w08', 3), vpe: A(/вперёд|вперед/, 'w08', 4), naz: A(/назад/, 'w08', 4.5), pol: A(/получилось/, 'w09', .6), per: A(/первым/, 'w10', 1), nik: A(/никто/, 'w10', 2.6), kit: A(/китае/, 'w11', .4), dvu: A(/двух/, 'w11', 2.4), gom: A(/гомера/, 'w12', .8), raz: A(/разговаривают/, 'w12', 1.6), nes: A(/несколько/, 'w12', 3), bon: A(/бонни/, 'w13', .9), sam: A(/сама/, 'w13', 2.4), ty: A(/^ты/, 'w14', 1), ya: A(/^я/, 'w15', 1), dgi: A(/деньги/, 'w16', .8), gov: A(/говорили/, 'w17', .5), nes2: A(/^не$/, 'w17', 1.4) }; }
+const CP = {}; for (const k of ['tema', 'zina', 'cave', 'sage', 'shep', 'shep2', 'keep', 'bon']) CP[k] = makeChar(k); CP.wst = makeWhistle(); for (const k of ['tema', 'cave', 'sage', 'shep', 'shep2', 'keep']) addKiss(CP[k]); addKiss(CP.zina, { lip: 0xd8406a }); addKiss(CP.bon, { y: -.5, z: .98, lip: 0xa86a58, skin: ORM });
+for (const k in CP) { CP[k].visible = false; scene.add(CP[k]); }
+for (const k in CP) CP[k].userData.head.eyes.forEach(e => { e.gl = e.sock.children.filter(c => c.isMesh && c !== e.ball && Math.abs(c.scale.z - .4) < 1e-6); });
+const PIG = makePig(), BRD = [makeBird(0xff7a4a), makeBird(0x4a9aff)];
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444466, 1.4), sun = new THREE.DirectionalLight(0xffffff, 2), PL = new THREE.PointLight(0xffc890, 0, 9, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 6, bottom: -5, near: 1, far: 40 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(hemi, sun, sun.target, PL);
+const LIT = { room: [0xfff0e0, 0xa8785a, 1.7, 0xffe6bc, 1.75, [3, 6, 7], 0], diag: [0xffffff, 0x9ab0ff, 1.9, 0xffffff, 1.5, [-3, 5, 9], 0], cave: [0xffb890, 0x5a2a3a, 1.35, 0xffb070, 1.5, [-3, 4, 7], 5], china: [0xf4fff0, 0x7ab08a, 1.75, 0xfff0cc, 1.7, [4, 7, 7], 0], gom: [0xeaf6ff, 0xb0a070, 1.7, 0xfff2cc, 1.9, [-5, 8, 7], 0], zoo: [0xf4fff4, 0x9ab07a, 1.75, 0xfff2cc, 1.8, [4, 8, 7], 0] };
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+function lights(a, look, b, k = 0) { const A = LIT[a], B = LIT[b || a], cm = (o, i) => o.copy(_c1.set(A[i]).lerp(_c2.set(B[i]), k)); cm(hemi.color, 0); cm(hemi.groundColor, 1); hemi.intensity = mix(A[2], B[2], k); cm(sun.color, 3); sun.intensity = mix(A[4], B[4], k); sun.position.copy(look).add(V(...A[5]).lerp(V(...B[5]), k)); sun.target.position.copy(look); PL.intensity = mix(A[6], B[6], k); }
+const lvl = (t, id) => { const l = D.lines[id]; if (!l) return 0; const e = l.env, a = (t - S(id)) * 30, i = Math.floor(a); if (a < 0 || i >= e.length) return 0; return mix(e[i], e[Math.min(e.length - 1, i + 1)], a - i); };
+function vignette(k = .4, c = '40,16,40') { const g = x.createRadialGradient(540, 900, 520, 540, 960, 1250); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(1, `rgba(${c},${k})`); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+function P(k, p) { const c = CP[k]; if (!p.face) p.face = {}; { const bw = p.face.brow || (EMO[p.face.emo || 'talk'] || EMO.talk).brow; p.face.brow = [bw[0], -bw[1]]; } if (p.face.blink === undefined) p.face.blink = blinkAt(p.t, k.charCodeAt(0) + k.length); poseChar(c, p); const zz = p.face.blink > .55; c.userData.head.eyes.forEach(e => e.gl.forEach(m => { m.visible = !zz; })); return c; }
+const vis = (t, a, b) => t >= a && t < b ? seg(t, a, a + .25) * (1 - seg(t, b - .12, b)) : 0;
+const count = (t, a, b, v0, v1) => Math.round(mix(v0, v1, E.out(seg(t, a, b))));
+const HAND = (c, s) => c.userData.arms[s === 'R' ? 1 : 0].hand.getWorldPosition(V());
+const proj = v => { const p = v.clone().project(camera); return { x: (p.x * .5 + .5) * W, y: (-p.y * .5 + .5) * H }; };
+</script>
+<script src="shots.js"></script>
+<script>
+const ORDER = ['w01', 'w02', 'w03', 'w04', 'w05', 'w06', 'w06b', 'w07', 'w08', 'w08b', 'w09', 'w10', 'w11', 'w12', 'w13', 'w14', 'w15', 'w16', 'w17'], LEADS = { w02: .22 }, ST = id => id === 'w01' ? 0 : id === 'w06b' ? Ee('w06') + .12 : id === 'w08b' ? T().sde - .12 : S(id) - (LEADS[id] ?? .15);
+function shotAt(t) { let cur = 'w01', t0 = 0; for (const id of ORDER) if (t >= ST(id)) { cur = id; t0 = ST(id); } return [cur, t0]; }
+const WHO = { max: ['#5ff0dc', 'СВИСТОК'], zina: ['#ff9a8a', 'БАБА ЗИНА'], kid: ['#ffd23f', 'ТЁМА'] };
+let CC = null;
+function caps(t) { if (!CC) { CC = []; let cur = []; D.cap.forEach((w, i) => { const nx = D.cap[i + 1]; cur.push(w); const len = cur.reduce((a, c) => a + c.w.length + 1, 0); if (cur.length === 3 || len > 17 || /[.!?,:—…]$/.test(w.w) || !nx || nx.line !== w.line || nx.s - w.e > .35) { CC.push(cur); cur = []; } }); }
+  const cc = CC.find(c => t >= c[0].s - .08 && t < c[c.length - 1].e + .3); if (!cc || (cc[0].line === 'w01' && cc[0].s < T().sei - .05)) return; const [col, name] = WHO[cc[0].who], tx = cc.map(w => w.w.toUpperCase()); let fs = 92, sp, wd, tot; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.textBaseline = 'middle'; x.textAlign = 'left'; x.lineJoin = 'round';
+  for (;;) { x.font = `900 ${fs}px Rubik`; sp = x.measureText(' ').width + fs * .22; wd = tx.map(s => x.measureText(s).width); tot = wd.reduce((a, b) => a + b, 0) + sp * (tx.length - 1); if (tot < 930 || fs < 54) break; fs -= 3; } const k = cl((t - cc[0].s + .08) / .16), py = 1560; let px = 540 - tot / 2; if (name) { x.save(); x.font = '900 40px Rubik'; const w = x.measureText(name).width + 50; x.beginPath(); x.roundRect(540 - w / 2, py - 128, w, 58, 29); x.fillStyle = col; x.fill(); x.lineWidth = 6; x.strokeStyle = INK; x.stroke(); x.fillStyle = INK; x.textAlign = 'center'; x.fillText(name, 540, py - 97); x.restore(); }
+  x.translate(540, py); x.scale(.85 + .15 * E.back(k), .85 + .15 * E.back(k)); x.translate(-540, -py); tx.forEach((s, i) => { const w = cc[i], nx = cc[i + 1], on = t >= w.s - .03, act = on && t < (nx ? nx.s - .03 : w.e + .25); x.lineWidth = fs * .24; x.strokeStyle = INK; x.strokeText(s, px, py); x.fillStyle = act || w.hl ? col : '#ffffff'; if (!on) x.fillStyle = 'rgba(255,255,255,.62)'; x.fillText(s, px, py); px += wd[i] + sp; }); x.restore(); }
+let BUILT = false;
+function ensureWorld() { if (BUILT) return; buildAll2(); hideAll2(); BUILT = true; }
+function resetAll() { hideAll2(); for (const k in CP) { CP[k].visible = false; CP[k].scale.set(1, 1, 1); } PL.position.set(.8, 2, 1.5); PL.color.set(0xffc890); PIG.g.visible = false; BRD.forEach(b => { b.visible = false; }); for (const k in CP) { const h = CP[k].userData.head; if (h.kiss) { kiss(CP[k], 0); lick(CP[k], null); } } }
+window.renderFrame = t => { if (!D) return; ensureWorld(); resetAll(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; const [id, t0] = shotAt(t), r = SH[id](t, t - t0); lights(r.m[0], r.look, r.m[1], r.m[2] || 0); R3.render(scene, camera); x.drawImage(GL, 0, 0); r.over(); const kf = seg(t, t0, t0 + .16); if (kf < 1 && t0 > 0 && !r.nof) { x.fillStyle = `rgba(255,255,255,${.4 * (1 - kf)})`; x.fillRect(0, 0, W, H); } caps(t); };
+const _rf = window.renderFrame; window.renderFrame = t => location.hash === '#cover' ? renderCover() : _rf(t);
+Promise.all([document.fonts.load('900 60px Rubik', 'БАНКАЁ'), document.fonts.load('900 60px Rubik', '10?!+—…№×≈')]).then(() => { ensureWorld(); window.READY = true; });
+</script></body></html>
