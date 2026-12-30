@@ -1,5 +1,5 @@
 // 2D-версия шорта «Салют»: Искорка, костёр, чудище, котёл, хлопушки, шар в разрезе, рисованные залпы. Кисти — engine/kit.js, draw.js; люди — риг CH2.
-const ST_ = id => id === 'f01' ? 0 : S(id) - ({ f05: .05, f14: .55 }[id] ?? .15);
+const ST_ = id => id === 'f00' ? 0 : id === 'f01' ? S(id) - .35 : S(id) - ({ f05: .05, f14: .55 }[id] ?? .15);
 const wd = (id, rx, d = 0) => { const a = S(id), w = D.cap.find(w => w.line === id && rx.test(w.w.toLowerCase())); return w ? w.s : a + d; };
 const vis = (t, a, b) => t >= a && t < b ? seg(t, a, a + .22) * (1 - seg(t, b - .12, b)) : 0, HOP = (t, a, d, h) => Math.sin(seg(t, a, a + d) * Math.PI) * h;
 const noise1 = t => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return mix(hh(i), hh(i + 1), u) * 2 - 1; };
