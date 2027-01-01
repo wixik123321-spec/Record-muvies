@@ -12,13 +12,13 @@ _v.WhisperAligner = lambda *k: _one[0] if _one else (_one.append(_AL(*k)) or _on
 TM = json.loads((P / "timing.json").read_text()); CARD, POST, GAP = TM.get("card", {}), TM.get("post", {}), TM.get("gap", 1)  # паузы: длина карточек, добавка после реплики
 rows = [l.split("|") for l in (P / "lines.txt").read_text().splitlines() if l and l[0] != "#"]
 AF = B / "align.json"; AL = json.loads(AF.read_text()) if AF.exists() else {}
-t, items, cap, lines, cards, parts, missing, ch = .35, {}, [], {}, [], [], 0, "0"
+t, items, cap, lines, cards, parts, missing, ch = TM.get("start", .35), {}, [], {}, [], [], 0, "0"
 for n, r in enumerate(rows):
     if r[0] == "CARD":
         d = CARD.get(r[1], TM.get("card_default", 3.3)); cards.append({"id": r[1], "l1": r[2], "l2": r[3], "s": round(t, 3), "e": round(t + d, 3)}); t += d + .12; ch = r[1]; continue
     i, who, text = r[0], r[1], "|".join(r[2:]); f = B / f"voice/{i}.wav"; spoken, toks = parse(text)
     if f.exists():
-        key = f"{f.stat().st_size}:{int(f.stat().st_mtime)}:{spoken}"; x, sr = _read_wav(f); x = polish(trim(squeeze(_resample(x, sr, SR), SR, .42)))
+        key = f"{f.stat().st_size}:{int(f.stat().st_mtime)}:{spoken}{TM.get("squeeze", "")}"; x, sr = _read_wav(f); x = polish(trim(squeeze(_resample(x, sr, SR), SR, TM.get("squeeze", .42))))
         if AL.get(i, {}).get("key") != key:
             AL[i] = {"key": key, "w": [{"s": round(float(w["s"]), 3), "e": round(float(w["e"]), 3)} for w in align_words(spoken.split(), x, SR)]}; AF.write_text(json.dumps(AL))
         ws = AL[i]["w"]; parts.append((t, x)); d = len(x) / SR

@@ -16,7 +16,7 @@ for k, x in (("vit", "Була в мэнэ машына. Прыйихав я д�
     V[k] = {"ref": str(R / f"rybalka3d/build/refs/{k}.wav"), "text": x}  # українські голоси, придумані VoiceDesign (engine/build/uk_vd*.json); вимова — engine/uk2ru.py
 V["bern"] = {"ref": str(R / "bar2d/build/refs/bern.wav"), "text": "Слушай, я только что такое услышал! Бросай всё и беги сюда. Кажется, мы с тобой изменим весь мир!"}  # Бернард Силвер из лонга про штрихкод, придуман VoiceDesign
 L = [(i["id"], i.get("who", "narr"), i["text"], d) for d in ("quiet2d",) for i in json.loads((R / d / "script.json").read_text())["items"]]
-for d in ("jobs2d", "tower2d", "museum2d", "santa3d", "deer2d", "samoa3d", "medieval2d", "rjukan3d", "stubbs2d", "lift2d", "ducks3d", "mail2d", "year2d", "turk3d", "detective2d", "rybalka3d", "can3d", "bar2d", "salut3d", "whistle3d"):
+for d in ("jobs2d", "tower2d", "museum2d", "santa3d", "deer2d", "samoa3d", "medieval2d", "rjukan3d", "stubbs2d", "lift2d", "ducks3d", "mail2d", "year2d", "turk3d", "detective2d", "rybalka3d", "can3d", "bar2d", "salut3d", "whistle3d", "nfc3d"):
     for l in (R / d / "lines.txt").read_text().splitlines():
         r = l.split("|", 2)
         if l and l[0] != "#" and r[0] != "CARD": L.append((r[0], r[1], r[2], d))
