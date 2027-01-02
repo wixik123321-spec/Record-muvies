@@ -14,6 +14,18 @@ from .base import Offer, Source, SourceError
 SIDE = {"BUY": "ask", "SELL": "bid"}          # розділ «Купити» на біржі — це продавці. Звірено зі справжніми даними 2027-01-02
 
 
+def address(text: str) -> str:
+    """Адреса сервера з будь-якого скопійованого шматка: з пробілами, переносом рядка, зірочкою чи без https."""
+    t = re.sub(r"[\s\u200b-\u200f\u2060\ufeff]+", "", text).lower()
+    if m := re.search(r"[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev", t):
+        return "https://" + m.group().lstrip("-")
+    if "cloudflare.com" in t or "github" in t:
+        raise ValueError("Це не адреса сервера. Потрібна та, що закінчується на workers.dev: у Cloudflare відкрий свій сервер → Domains → рядок Production")
+    if m := re.match(r"(https://[a-z0-9-]+(?:\.[a-z0-9-]+)+|http://127\.0\.0\.1:\d+)(?:/|$)", t):
+        return m.group(1)
+    raise ValueError("Адреса сервера закінчується на workers.dev. Вона є в Cloudflare: твій сервер → Domains → рядок Production")
+
+
 class P2PArmy(Source):
     id, name = "p2p_army", "P2P.Army: оголошення Bybit"
     role = "Оголошення Bybit P2P без ручного вставляння. Це сторонній сервіс, не Bybit, тому перед угодою звір ціну на біржі"
@@ -55,16 +67,19 @@ class P2PArmy(Source):
         return d
 
     async def connect(self, url: str, key: str) -> None:
-        m = re.match(r"(https://[a-z0-9-]+(?:\.[a-z0-9-]+)+|http://127\.0\.0\.1:\d+)(?:/|$)", url.strip().lower() if "://" in url else "https://" + url.strip().lower())
+        url = address(url)
         key = key.strip()
-        if not m:
-            raise ValueError("Адреса сервера має бути такою: https://назва.workers.dev")
         if not re.fullmatch(r"[\x21-\x7e]{8,300}", key):
             raise ValueError("Встав ключ із кабінету P2P.Army")
         self.error, self.pause_until, self.fails = "", 0, 0
         old = self.desk.s["relay"]
-        new = {"url": m.group(1), "token": hashlib.sha256(("p2p-desk:" + key).encode()).hexdigest()}
-        await self.call("/setup", {"url": m.group(1), "token": old.get("token", "") if old.get("url") == m.group(1) else ""}, key=key)
+        new = {"url": url, "token": hashlib.sha256(("p2p-desk:" + key).encode()).hexdigest()}
+        try:
+            await self.call("/setup", {"url": url, "token": old.get("token", "") if old.get("url") == url else ""}, key=key)
+        except SourceError:
+            if self.fails:                     # не відповідь сервера, а збій зв'язку: адреса вимкнена, не та або сервер не встановився
+                raise SourceError(f"{url} не відповідає. У Cloudflare відкрий свій сервер → Domains і ввімкни перемикач Production. Потім відкрий цю адресу в Safari: там має бути напис «сервер працює»") from None
+            raise
         self.save(new)
 
     def save(self, relay: dict) -> None:

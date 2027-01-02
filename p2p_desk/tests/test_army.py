@@ -7,6 +7,7 @@ import httpx
 import pytest
 
 from desk.sources.base import SourceError
+from desk.sources.p2parmy import address
 
 KEY, URL = "army-test-key-123", "https://p2p-desk.example.workers.dev"
 TOKEN = hashlib.sha256(("p2p-desk:" + KEY).encode()).hexdigest()
@@ -87,11 +88,23 @@ def test_stale_ads_do_not_count(desk, relay):
     assert len(desk.fresh_offers(time.time())) == 3 and desk.fresh_offers(time.time() + 1000) == []
 
 
-@pytest.mark.parametrize("url,key,msg", [("http://p2p.example", KEY, "Адреса сервера"), ("щось", KEY, "Адреса"), (URL, "коротк", "ключ"), (URL, "", "ключ")])
+@pytest.mark.parametrize("url,key,msg", [("http://p2p.example", KEY, "Адреса|адреса"), ("щось", KEY, "Адреса"), (URL, "коротк", "ключ"), (URL, "", "ключ")])
 def test_bad_input(desk, relay, url, key, msg):
     with pytest.raises(ValueError, match=msg):
         go(desk.army.connect(url, key))
     assert relay.seen == [] and desk.s["relay"] == {}
+
+
+@pytest.mark.parametrize("text", ["https://my-repo.nick1.workers.dev", "my-repo.nick1.workers.dev", " https://my-repo.nick1.workers.dev/ \n", "my-\nrepo.nick1.workers.dev", "Production my- repo.nick1 .workers.dev"[11:], "*-my-repo.nick1.workers.dev",
+                                  "http://My-Repo.nick1.workers.dev/setup", "https://my-repo.nick1.workers.dev\u200b"])
+def test_address_from_any_copy(text):
+    assert address(text) == "https://my-repo.nick1.workers.dev"
+
+
+@pytest.mark.parametrize("text", ["", "my-repo.nick1", "https://dash.cloudflare.com/abc/workers", "https://github.com/a/b"])
+def test_not_an_address(text):
+    with pytest.raises(ValueError, match="workers.dev"):
+        address(text)
 
 
 def test_relay_error_is_shown(desk, relay):
@@ -104,7 +117,7 @@ def test_relay_error_is_shown(desk, relay):
 
 def test_not_our_server(desk):
     desk.http = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="<html>")))
-    with pytest.raises(SourceError, match="немає сервера P2P Desk"):
+    with pytest.raises(SourceError, match="Production"):
         go(desk.army.connect("p2p-desk.example.workers.dev", KEY))
     assert desk.s["relay"] == {}
 
