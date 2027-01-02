@@ -96,6 +96,7 @@ class Desk:
         self.context: dict = {"assets": [], "trade": None}
         self._offers = self._s = None
         self._sent: set = set()
+        self._normal: dict = {}
         if not self.db.one("SELECT id FROM watch LIMIT 1") and not self.db.one("SELECT key FROM settings WHERE key='seeded'"):
             for a, f in [("USDT", "PLN"), ("USDT", "EUR"), ("BTC", "PLN"), ("ETH", "PLN"), ("BNB", "PLN"), ("SOL", "PLN"), ("XRP", "PLN")]:
                 self.add_watch(a, f)
@@ -219,6 +220,8 @@ class Desk:
         try:
             self.rates, self.fx_label = await self.nbp.rates()
         except SourceError:
+            if "UAH" in self.rates and time.time() - self.fx_ts < 86400:       # у ЄЦБ немає гривні: курс НБП за сьогодні кращий, ніж жодного
+                raise
             self.rates, self.fx_label = await self.ecb.rates()
         self.fx_ts = time.time()
 
@@ -347,14 +350,28 @@ class Desk:
                 "locked": locked, "realized": realized, "potential": potential, "by_asset": sorted(by.items(), key=lambda x: -x[1]), "curve": curve, "closed": len(closed)}
 
     # ---- перерахунок ----------------------------------------------------
+    def normal(self, asset, fiat):
+        """Звичайна ціна для перевірки «надто гарної». Гривня на P2P стало дорожча за офіційний курс, тому, коли досвідчених людей з обох боків багато й вони згодні між собою, вірю їм, а не курсу."""
+        key = (asset, fiat)
+        if key not in self._normal:
+            fair, s, mid = self.fair(asset, fiat), self.s, []
+            if asset in STABLE:
+                for side in ("ask", "bid"):
+                    p = [dec(o["price"]) for o in self.fresh_offers(time.time()) if (o["asset"], o["fiat"], o["side"], o["source"]) == (*key, side, self.army.id) and (o["orders"] or 0) >= s["min_orders"] and (o["rate"] or 0) >= s["min_rate"]]
+                    mid += [statistics.median(p)] if len(p) >= 8 else []
+            good = len(mid) == 2 and abs(mid[1] / mid[0] - 1) <= Decimal("0.04") and (not fair or abs(sum(mid) / 2 / fair - 1) <= Decimal("0.08"))
+            self._normal[key] = sum(mid) / 2 if good else fair
+        return self._normal[key]
+
     def ctx(self):
-        return arbitrage.Ctx(self.s, risk.bank_moved(self.db, self.s), self.fx, self.fair, self.adverse)
+        self._normal = {}
+        return arbitrage.Ctx(self.s, risk.bank_moved(self.db, self.s), self.fx, self.normal, self.adverse)
 
     def recompute(self) -> None:
         now, ctx, watch = time.time(), self.ctx(), self.watch()
         fresh, on = self.fresh_offers(now), [w for w in watch if w["enabled"]]
         opps, market = {}, []
-        sane = [o for o in fresh if not risk.price_sanity(o, self.fair(o["asset"], o["fiat"]), "")]       # надто гарна ціна — пастка: вона не має малювати прибуток
+        sane = [o for o in fresh if not risk.price_sanity(o, self.normal(o["asset"], o["fiat"]), "")]       # надто гарна ціна — пастка: вона не має малювати прибуток
         for w in watch:
             book, good = ([o for o in x if o["asset"] == w["asset"] and o["fiat"] == w["fiat"]] for x in (fresh, sane))
             row = {**w, "fair": self.fair(w["asset"], w["fiat"]), "usdt": self.fair("USDT", w["fiat"]), "adverse": self.adverse(w["asset"])}
@@ -488,21 +505,32 @@ class Desk:
 
     async def pull(self, asset="", fiat="") -> str:
         """Людина сама попросила оновити. Ціни й уже зібрані сервером оголошення беремо завжди, а запит із місячного ліміту витрачаємо, лише коли оголошенням пари понад 5 хвилин."""
-        old, army = self.spot_ts, self.army
+        old = self.spot_ts
         await self.refresh(force=True)
         text = "Ціни оновлено" if self.spot_ts > old else "Ціни не оновилися. Перевір інтернет"
         if not (asset and fiat and self.s["relay"]):
             return text
+        return f"{text}. {await self.ads(asset, fiat)}"
+
+    async def ads(self, asset: str, fiat: str) -> str:
+        """Оголошення пари не старші за 5 хвилин. Повертає, що вийшло, одним реченням."""
+        army = self.army
+        if not army.info:
+            await self.job("army", 60, self.load_army)
+        w = next((w for w in self.watch() if (w["asset"], w["fiat"]) == (asset, fiat)), None)
         pair, age = f"{asset} за {fiat}", time.time() - army.seen.get((asset, fiat), 0)
-        if age < 300:
-            return f"{text}. Оголошення {pair} зібрано " + (f"{int(age // 60)} хв тому" if age >= 60 else "щойно")
+        if age < 300 and army.amount.get((asset, fiat), 0) == army.sum_of(w):
+            return f"Оголошення {pair} зібрано " + (f"{int(age // 60)} хв тому" if age >= 60 else "щойно")
         if army.info and army.info["month"] - army.info["used"] < 100:          # решту лишаємо для кнопки «Свіжі оголошення»
-            return f"{text}. Нові оголошення не запитано: ліміт місяця майже вичерпано"
+            return "Нові оголошення не запитано: ліміт місяця майже вичерпано"
         try:
             await self.load_army((asset, fiat))
         except SourceError as e:
-            return f"{text}. Оголошення не оновилися: {e}"
-        return f"{text}. Свіжих оголошень {pair}: {sum(o['source'] == army.id and (o['asset'], o['fiat']) == (asset, fiat) for o in self.offers())}"
+            return f"Оголошення {pair} не оновилися. {e}"
+        return f"Свіжих оголошень {pair}: {self.ads_n(asset, fiat)}"
+
+    def ads_n(self, asset, fiat) -> int:
+        return sum(o["source"] == self.army.id and (o["asset"], o["fiat"]) == (asset, fiat) for o in self.offers())
 
     async def run(self):
         last, clean = 0.0, 0.0

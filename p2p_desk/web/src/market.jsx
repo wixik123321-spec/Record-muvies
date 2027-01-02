@@ -170,9 +170,11 @@ function Calculator() {
 }
 
 export function Arbitrage() {
-  const { st, go } = useDesk(), [deal, setDeal] = useState(null), [min, setMin] = useState(""), [fx, setFx] = useState("all");
+  const { st, go, ask } = useDesk(), [deal, setDeal] = useState(null), [min, setMin] = useState(""), [fx, setFx] = useState("all");
+  const last = st.market.find((m) => m.asset === "USDT" && m.enabled && m.own.max_amount) || { fiat: st.settings.base_fiat, max_amount: st.settings.max_amount };
   const rows = st.opps.filter((o) => num(o.calc.net_pct) >= (num(min.replace(",", ".")) || 0) && (fx === "all" || (fx === "cross") === (o.fiat !== o.sell_fiat)));
   return <>
+    <Panel title="Знайти угоду"><form className="find" onSubmit={(e) => { const d = formData(e); ask(`Знайди угоду USDT за ${d.fiat} до ${d.max.replace(/[^\d.,]/g, "")} ${d.fiat}`); }}><Field label="Валюта"><Select name="fiat" defaultValue={last.fiat} options={st.lists.fiats} /></Field><Field label="Сума до"><input name="max" inputMode="decimal" defaultValue={last.max_amount} pattern=".*\d.*" required /></Field><button className="main">Знайти</button></form></Panel>
     <div className="bar"><Field label="Прибуток від, %"><input inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} placeholder={st.settings.min_profit} /></Field><Field label="Валюти"><Select value={fx} onChange={(e) => setFx(e.target.value)} options={[["all", "Усі пари"], ["same", "В одній валюті"], ["cross", "Між валютами"]]} /></Field></div>
     {rows.length ? <div className="cards">{rows.map((o) => <article key={o.key} className={"opp" + (o.ok ? "" : " blocked")}>
       <header><h3>{pair(o)}</h3><Risk level={o.risk} /></header>

@@ -127,7 +127,7 @@ def test_errors_pause_requests(desk, code, words):
 def test_fx_fallback(desk):
     def h(r):
         return httpx.Response(503) if "nbp" in r.url.host else httpx.Response(200, json={"date": "2026-12-31", "rates": {"PLN": 4.4, "USD": 1.1}})
-    net(desk, h)
+    net(desk, h); desk.rates = {}
     run(desk.load_fx())
     assert desk.fx_label.startswith("ЄЦБ") and round(desk.fx("USD", "PLN"), 6) == 4 and desk.fx("EUR", "PLN") == D("4.4")
 

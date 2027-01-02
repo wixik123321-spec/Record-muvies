@@ -6,6 +6,9 @@ import time
 import httpx
 import pytest
 
+from desk.commands import handle
+from desk.core import Desk
+from desk.money import dec
 from desk.sources.base import SourceError
 from desk.sources.p2parmy import address
 
@@ -21,12 +24,12 @@ def ad(nick, price, side, **o):
 class Relay:
     """Поводиться як relay/src/index.js."""
     def __init__(self):
-        self.key, self.seen, self.fail, self.used, self.pair = None, [], "", 0, None
+        self.key, self.seen, self.fail, self.used, self.pair, self.v, self.ads = None, [], "", 0, None, 2, None
 
     def __call__(self, req):
         b, p = json.loads(req.content), req.url.path
         self.seen.append((p, b))
-        info = {"used": self.used, "month": 1000, "vapid": "B" * 87, "push": False, "last": None}
+        info = {"v": self.v, "used": self.used, "month": 1000, "vapid": "B" * 87, "push": False, "last": None}
         if p == "/setup":
             self.key = b["key"]
             return httpx.Response(200, json=info)
@@ -36,7 +39,7 @@ class Relay:
             return httpx.Response(200, json={"error": self.fail})
         if p == "/load":
             self.used += 2
-            self.pair = {"asset": b["asset"], "fiat": b["fiat"], "at": int(time.time()), "BUY": [ad("Sell1", "4.10", "BUY"), ad("Sell2", "4.15", "BUY")], "SELL": [ad("Buy1", "4.09", "SELL")]}
+            self.pair = {"asset": b["asset"], "fiat": b["fiat"], "at": int(time.time()), "BUY": [ad("Sell1", "4.10", "BUY"), ad("Sell2", "4.15", "BUY")], "SELL": [ad("Buy1", "4.09", "SELL")], "amount": b.get("amount", 0), **(self.ads or {})}
         pairs = [self.pair] if self.pair and (p == "/load" or self.pair["at"] > b.get("since", 0)) else []
         return httpx.Response(200, json={**info, "used": self.used, "pairs": pairs})
 
@@ -74,7 +77,7 @@ def test_sync_is_free_and_sends_terms(desk, relay):
     desk.army.seen.clear()
     go(desk.load_army())
     path, b = relay.seen[-1]
-    assert path == "/sync" and relay.used == 2 and b["watch"] == {"asset": "USDT", "fiat": "PLN", "min_amount": 200.0, "max_amount": 5000.0, "min_profit": 1.0, "min_orders": 50, "min_rate": 95.0, "buy_pct": 0.2, "sell_pct": 0.2, "fixed": 0, "payments": []}
+    assert path == "/sync" and relay.used == 2 and b["watches"] == [b["watch"]] and b["watch"] == {"asset": "USDT", "fiat": "PLN", "amount": 0, "min_amount": 200.0, "max_amount": 5000.0, "min_profit": 1.0, "min_orders": 50, "min_rate": 95.0, "buy_pct": 0.2, "sell_pct": 0.2, "fixed": 0, "payments": []}
     assert len(desk.offers()) == 3
 
 
@@ -143,10 +146,66 @@ def test_pull_keeps_last_requests_and_tells_about_failures(desk, relay, pull, mo
     assert "ліміт місяця майже вичерпано" in pull("USDT", "PLN") and loads(relay) == 0
     relay.used, relay.fail = 0, "P2P.Army не відповідає"
     desk.army.info = {}
-    assert pull("USDT", "PLN") == "Ціни оновлено. Оголошення не оновилися: P2P.Army не відповідає"
+    assert pull("USDT", "PLN") == "Ціни оновлено. Оголошення USDT за PLN не оновилися. P2P.Army не відповідає"
     async def down(): raise SourceError("немає зв'язку")
     monkeypatch.setattr(desk, "load_spot", down)
     assert pull() == "Ціни не оновилися. Перевір інтернет"
+
+
+def uah(nick, price, side, **o): return ad(nick, price, side, fiat="UAH", min_fiat="1000", max_fiat="3000", payment_methods=["Monobank"], **o)
+
+
+@pytest.fixture
+def hryvnia(desk, relay, pull):
+    go(desk.army.connect(URL, KEY))
+    desk.rates.update({"UAH": dec("0.0923"), "USD": dec("4.18")}), desk.set({"platform_ok": {"Bybit": True}})
+    relay.ads = {"BUY": [uah(f"S{i}", 46.6 + i / 100, "BUY") for i in range(9)], "SELL": [uah("Cost", 47.1, "SELL", why="cost"), uah("Firm", 47.8, "SELL", why="firm"), *(uah(f"B{i}", 46.1 - i / 100, "SELL") for i in range(9))]}
+    return lambda text="Знайди мені угоду в гривнях до 3000 гривень з прибутком": go(handle(desk, text))
+
+
+def test_find_in_hryvnia_says_no_honestly(desk, relay, hryvnia):
+    r = hryvnia()
+    assert "USDT до 3 000,00 UAH: угоди з прибутком від 1% зараз немає. Найближча пара: купити по 46,6" in r["text"].replace("\u00a0", " ") and "−" in r["text"] and not r["opps"]
+    assert "Приховано 2:" in r["text"] and "віднімають «витрати»" in r["text"] and "47" not in r["text"]
+    assert [(b["asset"], b["fiat"], b["amount"]) for p, b in relay.seen if p == "/load"] == [("USDT", "UAH", 3000)]
+    assert [b["watches"][1]["amount"] for p, b in relay.seen if p == "/sync" and len(b["watches"]) == 2] == [3000]
+    assert [(w["fiat"], w["amount"], w["min_amount"]) for w in desk.army.want()] == [("PLN", 0, 200.0), ("UAH", 3000, 300.0)]      # і далі сервер сам стежить за обома
+
+
+def test_find_in_hryvnia_shows_real_profit(desk, relay, hryvnia):
+    relay.ads["BUY"].insert(0, uah("Cheap", 45.2, "BUY"))
+    r = hryvnia()
+    assert "1. USDT: купити по 45,2" in r["text"].replace("\u00a0", " ") and len(r["opps"]) >= 1
+    relay.seen.clear(); hryvnia()
+    assert loads(relay) == 0                                                                 # те саме одразу ще раз ліміту не витрачає
+    hryvnia("Знайди угоду в гривнях до 2000")
+    assert loads(relay) == 1                                                                 # інша сума — інші оголошення
+
+
+def test_old_server_gets_no_hryvnia(desk, relay, hryvnia):
+    relay.v = 1; go(desk.army.sync())
+    r = hryvnia()
+    assert "Твій сервер ще не вміє читати" in r["text"] and not loads(relay) and not [o for o in desk.offers() if o["fiat"] == "UAH"]
+
+
+def test_normal_price_trusts_people_only_when_they_agree(desk, relay, hryvnia):
+    hryvnia(); fair = desk.fair("USDT", "UAH")
+    desk._normal = {}; assert desk.normal("USDT", "UAH") > fair                               # гривня на P2P дорожча за курс: 9 + 9 досвідчених згодні
+    desk.army.seen.clear(); relay.ads["SELL"] = [uah(f"Trap{i}", 52, "SELL") for i in range(20)]; go(desk.load_army(("USDT", "UAH")))
+    desk._normal = {}; assert desk.normal("USDT", "UAH") == fair
+
+
+def test_missing_rate(desk, relay, hryvnia, monkeypatch):
+    async def down(): raise SourceError("немає зв'язку")
+    async def ecb(): return {"PLN": dec(1), "EUR": dec("4.4"), "USD": dec("4.2")}, "ЄЦБ"
+    monkeypatch.setattr(desk.nbp, "rates", down), monkeypatch.setattr(desk.ecb, "rates", ecb)
+    with pytest.raises(SourceError):
+        go(Desk.load_fx(desk))                                                               # гривневий курс не губиться через одну невдачу НБП
+    assert "UAH" in desk.rates
+    desk.fx_ts = 0; go(Desk.load_fx(desk)); assert desk.fair("USDT", "UAH") is None
+    assert "немає з чим звірити" not in hryvnia()["text"]                                    # досвідчені з обох боків згодні між собою
+    relay.ads["SELL"] = [uah(f"Trap{i}", 52, "SELL") for i in range(20)]
+    desk.army.seen.clear(); assert "немає з чим звірити" in hryvnia()["text"]
 
 
 def test_relay_error_is_shown(desk, relay):
@@ -176,4 +235,4 @@ def test_wall_of_traps_changes_nothing(desk, relay):
 
 def test_buyers_paying_from_other_accounts_are_dropped(desk):
     p = {"at": time.time(), "BUY": [ad("a", "4.10", "BUY")], "SELL": [ad("b", "4.12", "SELL", third=True), ad("c", "4.11", "SELL", third=False)]}
-    assert {o.nick for o in desk.army._offers(p, "USDT", "PLN")} == {"a", "c"} and desk.army.hidden["USDT", "PLN"] == 1
+    assert {o.nick for o in desk.army._offers(p, "USDT", "PLN")} == {"a", "c"} and desk.army.hidden["USDT", "PLN"] == {"third": 1}

@@ -36,7 +36,7 @@ function Assistant({ go, desk }) {
   desk.ask = send;
   return <div className={"assistant" + (open && log.length ? " open" : "")}>
     {open && log.length > 0 && <div className="talk" role="log"><button type="button" className="icon fold" onClick={() => setOpen(false)} aria-label="Згорнути розмову">✕</button>
-      {log.map((m, i) => <div key={i} className={m.me ? "me" : "it" + (m.bad ? " bad" : "")}><p>{m.text}</p>
+      {log.map((m, i) => <div key={i} className={m.me ? "me" : "it" + (m.bad ? " bad" : "")}><p>{m.text.replace(/(\d) (?=\d{3})/g, "$1\u00a0")}</p>
         {!m.me && (m.opps?.length > 0 || m.trades?.length > 0 || m.tab) && <div className="row">
           {m.opps?.length > 0 && <button type="button" onClick={() => { go("arbitrage"); setOpen(false); }}>Відкрити в «Арбітраж»</button>}
           {m.trades?.length > 0 && <button type="button" onClick={() => { go("trades"); setOpen(false); }}>До угоди</button>}

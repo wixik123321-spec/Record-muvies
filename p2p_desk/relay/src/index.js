@@ -7,18 +7,19 @@ import { DurableObject } from "cloudflare:workers";
 import { newKeys, push } from "./push.js";
 import { slim, spread } from "./spread.js";
 
-const API = "https://p2p.army/v1/api/get_p2p_order_book", MONTH = 1000, SPARE = 300;       // 300 запитів на місяць лишаються для кнопки «Оновити»
-const CODE = /^[A-Z0-9]{2,12}$/, fmt = (n, d = 4) => n.toLocaleString("uk-UA", { maximumFractionDigits: d }), month = () => new Date().toISOString().slice(0, 7);
+const API = "https://p2p.army/v1/api/get_p2p_order_book", MONTH = 1000, SPARE = 300, V = 2;       // 300 запитів на місяць лишаються для кнопки «Оновити»
+const CODE = /^[A-Z0-9]{2,12}$/, fmt = (n, d = 4) => n.toLocaleString("uk-UA", { maximumFractionDigits: d }), month = () => new Date().toISOString().slice(0, 7), sum = (x) => (+x > 0 && +x < 1e9 ? Math.round(+x) : 0);
 
 export class Desk extends DurableObject {
   async used() { return (await this.ctx.storage.get("used:" + month())) || 0; }
 
-  async load(asset, fiat) {
+  /** amount — лише оголошення, що приймають саме цю суму: для малих сум у загальному списку майже нічого немає. */
+  async load(asset, fiat, amount) {
     const sides = [];
     for (const side of ["BUY", "SELL"]) {
       if ((await this.used()) >= MONTH) throw new Error(`Ліміт P2P.Army на цей місяць вичерпано (${MONTH})`);
       await this.ctx.storage.put("used:" + month(), (await this.used()) + 1);
-      const r = await fetch(this.env.P2PARMY_API || API, { method: "POST", headers: { "X-APIKEY": await this.ctx.storage.get("key"), "content-type": "application/json" }, body: JSON.stringify({ market: "bybit", asset, fiat, side, limit: 100 }), signal: AbortSignal.timeout(15000) })
+      const r = await fetch(this.env.P2PARMY_API || API, { method: "POST", headers: { "X-APIKEY": await this.ctx.storage.get("key"), "content-type": "application/json" }, body: JSON.stringify({ market: "bybit", asset, fiat, side, limit: 100, ...(amount && { amount }) }), signal: AbortSignal.timeout(15000) })
         .catch(() => { throw new Error("P2P.Army не відповідає. Спробуй за хвилину"); });
       const d = await r.json().catch(() => null);
       const why = String(d?.errText || "").slice(0, 200);                    // помилки приходять із кодом 200 і полем errText
@@ -30,7 +31,7 @@ export class Desk extends DurableObject {
       if (!r.ok || !Array.isArray(d?.ads)) throw new Error(why ? `P2P.Army відповів: ${why}` : `P2P.Army відповів незрозуміло (HTTP ${r.status})`);
       sides.push(d.ads.map((a) => slim(a, side === "SELL")));
     }
-    const res = { asset, fiat, at: Math.floor(Date.now() / 1000), BUY: sides[0], SELL: sides[1] };
+    const res = { v: V, asset, fiat, amount, at: Math.floor(Date.now() / 1000), BUY: sides[0], SELL: sides[1] };
     await this.ctx.storage.put({ [`pair:${asset}:${fiat}`]: res, good: true });
     return res;
   }
@@ -50,15 +51,16 @@ export class Desk extends DurableObject {
     if ((await s.get("origin")) !== origin) await s.put("origin", origin);
     if (path === "/load") {
       if (!CODE.test(b.asset) || !CODE.test(b.fiat)) throw new Error("Невідома монета або валюта");
-      const old = await s.get(`pair:${b.asset}:${b.fiat}`);
-      return { pairs: [old && Date.now() / 1000 - old.at < 60 ? old : await this.load(b.asset, b.fiat)], ...(await this.info()) };     // подвійний дотик не витрачає ліміт
+      const old = await s.get(`pair:${b.asset}:${b.fiat}`), amount = sum(b.amount);
+      return { pairs: [old?.v === V && old.amount === amount && Date.now() / 1000 - old.at < 60 ? old : await this.load(b.asset, b.fiat, amount)], ...(await this.info()) };     // подвійний дотик не витрачає ліміт
     }
     if (path === "/sync") {
-      if (b.watch) {
-        const w = { asset: String(b.watch.asset), fiat: String(b.watch.fiat), ...Object.fromEntries(["min_amount", "max_amount", "min_profit", "min_orders", "min_rate", "buy_pct", "sell_pct", "fixed"].map((k) => [k, +b.watch[k] || 0])), payments: (Array.isArray(b.watch.payments) ? b.watch.payments : []).slice(0, 50).map((p) => String(p).slice(0, 60).toLowerCase()) };
-        if (CODE.test(w.asset) && CODE.test(w.fiat) && JSON.stringify(await s.get("watch")) !== JSON.stringify(w)) await s.put("watch", w);
+      const list = Array.isArray(b.watches) ? b.watches : b.watch ? [b.watch] : null;
+      if (list) {
+        const w = list.slice(0, 4).filter((x) => CODE.test(x?.asset) && CODE.test(x?.fiat)).map((x) => ({ asset: x.asset, fiat: x.fiat, amount: sum(x.amount), ...Object.fromEntries(["min_amount", "max_amount", "min_profit", "min_orders", "min_rate", "buy_pct", "sell_pct", "fixed"].map((k) => [k, +x[k] || 0])), payments: (Array.isArray(x.payments) ? x.payments : []).slice(0, 50).map((p) => String(p).toLowerCase().slice(0, 40)) }));
+        if (JSON.stringify(await s.get("watch")) !== JSON.stringify(w)) await s.put("watch", w);
       }
-      const pairs = [...(await s.list({ prefix: "pair:" })).values()].filter((p) => p.at > (+b.since || 0));
+      const pairs = [...(await s.list({ prefix: "pair:" })).values()].filter((p) => p.v === V && p.at > (+b.since || 0))         /* зібране старою версією не має позначок про пастки */;
       return { pairs, ...(await this.info()) };
     }
     if (path === "/push") {
@@ -83,7 +85,7 @@ export class Desk extends DurableObject {
 
   async info() {
     const s = this.ctx.storage;
-    return { used: await this.used(), month: MONTH, vapid: (await this.keys()).pub, push: !!(await s.get("sub")), last: (await s.get("last")) || null };
+    return { v: V, used: await this.used(), month: MONTH, vapid: (await this.keys()).pub, push: !!(await s.get("sub")), last: (await s.get("last")) || null };
   }
 
   async say(msg) {
@@ -96,18 +98,20 @@ export class Desk extends DurableObject {
 
   /** Фонова перевірка за розкладом. Будь-яка невдача потрапляє в last, щоб програма її показала. */
   async check() {
-    const s = this.ctx.storage, w = await s.get("watch"), at = Math.floor(Date.now() / 1000);
-    if (!w) return;
+    const s = this.ctx.storage, list = [(await s.get("watch")) || []].flat(), turn = (await s.get("turn")) || 0, at = Math.floor(Date.now() / 1000);
+    if (!list.length) return;
+    const w = list[turn % list.length], name = `${w.asset} · ${w.fiat}`, last = (text) => s.put("last", { at, text: `${name}. ${text}` });           // пари чекають по черзі: ліміт на місяць один на всіх
+    await s.put("turn", (turn + 1) % list.length);
     try {
-      if ((await this.used()) >= MONTH - SPARE) return await s.put("last", { at, text: "Фонові перевірки зупинено до кінця місяця: ліміт майже вичерпано" });
-      const p = await this.load(w.asset, w.fiat), top = spread(p.BUY, p.SELL, w);
-      if (!top || top.pct < w.min_profit) return await s.put("last", { at, text: top ? `Найкраще зараз ${top.pct > 0 ? "+" : "−"}${fmt(Math.abs(top.pct), 2)}%, це менше за твої ${fmt(w.min_profit, 2)}%` : "Підхожих оголошень немає" });
-      const pay = (p) => (p.length ? ` (${p.slice(0, 3).join(", ")})` : ""), text = `Купити ${fmt(top.buy)} у «${top.from}»${pay(top.payFrom)}, продати ${fmt(top.sell)} «${top.to}»${pay(top.payTo)}, до ${fmt(top.sum, 0)} ${w.fiat}. Відкрий програму й перевір.`, was = await s.get("sent"), who = top.from + "|" + top.to;
-      await s.put("last", { at, text: `+${fmt(top.pct, 2)}%. ${text}` });
+      if ((await this.used()) >= MONTH - SPARE) return await last("Фонові перевірки зупинено до кінця місяця: ліміт майже вичерпано");
+      const p = await this.load(w.asset, w.fiat, w.amount), top = spread(p.BUY, p.SELL, w);
+      if (!top || top.pct < w.min_profit) return await last(top ? `Найкраще зараз ${top.pct > 0 ? "+" : "−"}${fmt(Math.abs(top.pct), 2)}%, це менше за твої ${fmt(w.min_profit, 2)}%` : "Підхожих оголошень немає");
+      const pay = (p) => (p.length ? ` (${p.slice(0, 3).join(", ")})` : ""), text = `Купити ${fmt(top.buy)} у «${top.from}»${pay(top.payFrom)}, продати ${fmt(top.sell)} «${top.to}»${pay(top.payTo)}, до ${fmt(top.sum, 0)} ${w.fiat}. Відкрий програму й перевір.`, memo = `sent:${w.asset}:${w.fiat}`, was = await s.get(memo), who = top.from + "|" + top.to;
+      await last(`+${fmt(top.pct, 2)}%. ${text}`);
       if (was && was.who === who && Math.abs(was.pct - top.pct) < 0.5 && at - was.at < 6 * 3600) return;                 // про те саме двічі не пишемо
-      await this.say({ title: `${w.asset} · ${w.fiat}: різниця +${fmt(top.pct, 2)}%`, body: text, tag: "spread" });
-      await s.put("sent", { at, who, pct: top.pct });
-    } catch (e) { await s.put("last", { at, text: e.message }); }
+      await this.say({ title: `${name}: різниця +${fmt(top.pct, 2)}%`, body: text, tag: "spread" + w.fiat });
+      await s.put(memo, { at, who, pct: top.pct });
+    } catch (e) { await last(e.message); }
   }
 }
 

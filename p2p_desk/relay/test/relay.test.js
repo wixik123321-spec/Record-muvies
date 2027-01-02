@@ -4,7 +4,7 @@ import * as ece from "http_ece";
 import { createECDH, createPublicKey, randomBytes, verify } from "node:crypto";
 import { createServer } from "node:http";
 import { newKeys, push, seal, sign } from "../src/push.js";
-import { slim, spread } from "../src/spread.js";
+import { slim, spread, why } from "../src/spread.js";
 
 const c = { min_amount: 200, max_amount: 5000, min_orders: 50, min_rate: 95, buy_pct: 0.2, sell_pct: 0.2, fixed: 0 };
 const ad = (user_name, price, o = {}) => ({ user_name, price: String(price), min_fiat: "100", max_fiat: "9000", surplus_amount: "5000", user_orders: 300, user_rate: 99, ...o });
@@ -45,10 +45,20 @@ test("стіна однакових пасток не зсуває середи�
   assert.equal(spread([ad("s", 4.15)], [...pros, ad("b", 4.2)], c), null);                          // навіть якщо пастки мають «досвід»
 });
 test("покупці, що платять із чужих рахунків, відсіюються, заборони продавців — ні", () => {
-  for (const t of ["Third-party payment", "might send using friend acc", "may be processed through a partner account", "Working as a  Group.", "accept 3rd party", "оплата от третьих лиц"]) assert.ok(slim({ text: t }, true).third, t);
-  for (const t of ["fast payment", "no blik", "ZEN, Revolut only", "", null]) assert.ok(!slim({ text: t }, true).third, t);
-  assert.equal(slim({ text: "No third party payments" }, false).third, false);
-  assert.equal(spread([ad("s", 4.1)], [ad("b", 4.2, { third: true }), ad("d", 4.15)], c).to, "d");
+  for (const t of ["Third-party payment", "might send using friend acc", "may be processed through a partner account", "Working as a  Group.", "accept 3rd party", "оплата от третьих лиц"]) assert.equal(slim({ text: t }, true).why, "third", t);
+  for (const t of ["fast payment", "no blik", "ZEN, Revolut only", "", null]) assert.equal(slim({ text: t }, true).why, "", t);
+  assert.equal(slim({ text: "No third party payments" }, false).why, "");
+  assert.equal(spread([ad("s", 4.1)], [ad("b", 4.2, { why: "third" }), ad("d", 4.15)], c).to, "d");
+});
+test("гривневі оголошення: відраховані «витрати», чужі картки, лише фірмам", () => {
+  const is = (want, buyer, list) => list.forEach((x) => assert.equal(why(x, buyer), want, x));
+  is("cost", true, ["Онлайн. При межбанковском переводе банковские расходы около 390-790", "На інші банки витрати становлять близько 390", "Meжбaнк Pacxoды 6О-24О,оплата 2 мин", "комісія ваша повністю", "Якщо є комісія вона на вас"]);
+  is("third", true, ["оплачую швидко від дoв осіб", "Иногда оплата от доверенных лиц", "Оплата від 3-х осіб через банківські ліміти", "с карты родственников", "як від 1 так і від 3 особи", "через рахунки наших партнерів", "с карт третьих лиц"]);
+  is("firm", true, ["оплата тільки на ФОП або ТОВ квед: 92", "В этом оплата только на ТОВ", "Оплата лише за фоп!"]);
+  is("", true, ["С 3 лицами не работаю ! Не перевожу!", "Оплата з картки моно банку", "Не переводжу на картки 3-х осіб", "Плачу без додаткових витрат", "без комиссий, с личной карты", "Мінімум 300 осіб онлайн"]);
+  is("", false, ["Третіх осіб не приймаю", "Не від довіреної і не від однофамільців", "ПРИНИМАЮ ТОЛЬКО от первых лиц", "Комісія на вас"]);
+  is("third", false, ["оплата на довірену особу", "оплату принимаю на доверенное лицо", "картка моєї дівчини", "можу прийняти на картки родичів"]);
+  is("outside", false, ["High-volume welcome. WhatsApp: +100"]); is("outside", true, ["Telegram: @someone"]);
 });
 test("лише мої способи оплати", () => {
   const s = [ad("s", 4.1, { payment_methods: ["BLIK"] })], b = [ad("r", 4.2, { payment_methods: ["Revolut"] }), ad("k", 4.15, { payment_methods: ["BLIK", "ZEN"] })];

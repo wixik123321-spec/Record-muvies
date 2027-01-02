@@ -57,7 +57,7 @@ def scan(offers: list[dict], w: dict, ctx: "Ctx", sell_fiats=None, top=5) -> lis
     """Усі сумісні пари для однієї позиції моніторингу, найвигідніші зверху (разом зі збитковими: їх видно в ринку, але не в можливостях)."""
     pays = {p.lower() for p in (w.get("payments") or ctx.s["payments"])}
 
-    def ok(o): return not pays or any(p.lower() in pays for p in o["payments"])
+    def ok(o): return (not pays or any(p.lower() in pays for p in o["payments"])) and dec(o["min_fiat"], ZERO) <= dec(w["max_amount"]) * (ctx.fx(w["fiat"], o["fiat"]) or 1) * Decimal("1.1")
     asks = [o for o in offers if o["side"] == "ask" and o["asset"] == w["asset"] and o["fiat"] == w["fiat"] and ok(o)]
     bids = [o for o in offers if o["side"] == "bid" and o["asset"] == w["asset"] and o["fiat"] in (sell_fiats or [w["fiat"]]) and ok(o)]
     asks.sort(key=lambda o: dec(o["price"]))

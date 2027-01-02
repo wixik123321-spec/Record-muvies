@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, day, Dialog, Err, Field, formData, Panel, PHONE, useAct, useDesk } from "./lib.jsx";
+import { api, day, Dialog, Err, f, Field, formData, Panel, PHONE, useAct, useDesk } from "./lib.jsx";
 
 const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
@@ -24,8 +24,9 @@ export function Army() {
       {/не прийняв ключ/.test(error?.message) && <p className="hint">Сервер працює, не підійшов саме ключ. Відкрий P2P.Army, скопіюй ключ кнопкою копіювання й звір кількість символів і кінець. Айфон міг сам підставити сюди збережений пароль.</p>}<button className="main" disabled={busy}>{busy ? "Підключаю…" : "Підключити"}</button></form></Panel>;
   return <Panel title="Автоматичні оголошення" right={<small className={a.error ? "down" : "up"}>{a.error ? "Є проблема" : "Працює"}</small>}>
     {a.error && <p className="err">{a.error}</p>}
+    {a.v === 1 && <p className="err">Сервер старої версії: у гривнях він не шукає, бо не бачить пасток у тексті оголошень. Його треба оновити.</p>}
     <p>{a.last ? `Остання перевірка у фоні, ${day(a.last.at)}: ${a.last.text}` : "Перша перевірка у фоні буде протягом двох годин, удень."}</p>
-    <p className="hint">Сервер сам перевіряє USDT за {st.settings.base_fiat} раз на дві години, з ранку до вечора{a.month && `. Витрачено запитів цього місяця: ${a.used} з ${a.month}`}. Умови бере з «Налаштувань»: сума, мінімальний прибуток, комісії, досвід людини.</p>
+    <p className="hint">Раз на дві години, з ранку до вечора, сервер сам перевіряє {a.pairs.length > 1 ? "по черзі " : ""}{a.pairs.map((p) => `${p.asset} за ${p.fiat} до ${f(p.max_amount, "", 0)}`).join(", ") || "нічого: усі пари вимкнено"}{a.month && `. Витрачено запитів цього місяця: ${a.used} з ${a.month}`}. Умови бере з «Налаштувань»: сума, мінімальний прибуток, комісії, досвід людини.</p>
     <Err e={error} /><div className="row">{PHONE && a.vapid && (a.push ? <button type="button" disabled={busy} onClick={() => act(() => api("/army/push", "POST", { sub: null }), "Сповіщення вимкнено")}>Вимкнути сповіщення</button> : <button type="button" className="main" disabled={busy} onClick={() => act(async () => api("/army/push", "POST", { sub: await subscribe(a.vapid) }), "Зараз прийде перше сповіщення")}>Увімкнути сповіщення</button>)}
       <button type="button" className="danger" disabled={busy} onClick={() => setOff(true)}>Відключити</button></div>
     {off && <Dialog title="Відключити P2P.Army?" onClose={() => setOff(false)}><p>Оголошення звідти зникнуть, сповіщення припиняться. Підключити знову можна тим самим ключем.</p><div className="row"><button type="button" className="danger" disabled={busy} onClick={() => act(() => api("/army", "DELETE"), "Відключено").then((r) => r && setOff(false))}>Відключити</button><button type="button" onClick={() => setOff(false)}>Скасувати</button></div></Dialog>}</Panel>;

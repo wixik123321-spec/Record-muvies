@@ -22,6 +22,7 @@ HELP = """Що я розумію:
 • Стеж за USDT, BTC, ETH за PLN · Зупини моніторинг BTC
 • Перевір всі доступні монети
 • Знайди найвигіднішу купівлю USDT за PLN · найвигідніший продаж
+• Знайди угоду в гривнях до 3000
 • Де купити дешевше і продати дорожче?
 • Перевір арбітраж між PLN та EUR
 • Можливості між клієнтами
@@ -73,7 +74,9 @@ def parse(text: str, desk) -> dict:
     nums = re.search(N + r"[^\d]{0,30}?(?:по|за ціною|at|@)\s*" + N + r".{0,40}?(?:прод\w*|sell)\D{0,20}" + N, t)
     if nums:
         a["qty"], a["buy"], a["sell"] = (dec(x) for x in nums.groups())
-    elif m := re.search(N + r"\s*(?:pln|eur|usd|uah|gbp|злот|євро|евро|долар|доллар|гривн|zł|€|\$)", t):
+    elif m := re.search(N + r"\s*(?:pln|eur|usd|uah|gbp|злот|євро|евро|долар|доллар|грив[не]|₴|zł|€|\$)", t):
+        a["amount"] = dec(m.group(1))
+    elif m := re.search(r"(?<!\w)(?:до|на|максимум|не більше|не больше|up to|max)\s+" + N + r"(?!\s*(?:%|відсот|процент|percent)|[\d.,])", t):
         a["amount"] = dec(m.group(1))
 
     if has(r"зупин|останов|стоп|\bstop|вимкн|выключ|прибер|убери|не стеж|не след|видал|удали|remove|unwatch") and (assets or has(r"моніт|монит|стеж|слеж|monitor|watch")):
@@ -106,6 +109,8 @@ def parse(text: str, desk) -> dict:
         i = "cross"
     elif a["pct"] is not None and has(r"прибут|прибыл|profit|дохід|доход|маржа|margin|спред|spread"):
         i = "list_profit"
+    elif has(r"знайд|найди|найти|шука|ищи|поищи|підбер|подбер|\bfind\b", r"угод|сделк|\bdeal|прибут|прибыл|зароб|вигод|выгод"):
+        i = "find_arbitrage" if not has(r"куп[иіуо]|купл|\bbuy|прода|\bsell") or has(BUY, SELL) else "best_buy" if has(BUY) else "best_sell"
     elif has(r"стеж|слід|следи|след[иі]ть|монітор|монитор|відстеж|отслеж|додай|добавь|\bwatch|\btrack|monitor"):
         i = "watch"
     elif has(r"\bвс[іие]\b|\bусі\b|\bвсіх\b|\bвсех\b|\ball\b", r"монет|coin|крипт|crypto"):
@@ -187,7 +192,7 @@ async def do_watch(desk, a, text):
             return {"text": f"Не впевнений, які саме {n}. Востаннє ми говорили про: {', '.join(assets)}. Перелічи всі назви одним повідомленням."}
     for x in assets:
         for f in _fiats(desk, a):
-            desk.add_watch(x, f)
+            _take(desk, x, f, a["amount"])
     await _update(desk)
     have = {o["asset"] for o in _fresh(desk)}
     no = [x for x in assets if x not in have]
@@ -247,7 +252,41 @@ async def do_best_buy(desk, a, text): return await _best(desk, a, "ask")
 async def do_best_sell(desk, a, text): return await _best(desk, a, "bid")
 
 
+def _take(desk, asset, fiat, amount=None):
+    """Пара в роботу. Названа сума стає її межею, а найменша угода — десятою частиною цієї суми."""
+    w = desk.add_watch(asset, fiat)
+    if amount:
+        desk.edit_watch(w["id"], {"max_amount": float(amount), "min_amount": round(float(amount) / 10, 2)})
+
+
+async def _look(desk, a, pct):
+    """Людина назвала валюту або суму: свіжі оголошення саме під це і чесна відповідь, навіть коли вона «ні»."""
+    pairs, notes = [(x, f) for x in a["assets"] or ["USDT"] for f in _fiats(desk, a)], []
+    for x, f in pairs:
+        _take(desk, x, f, a["amount"])
+        if desk.s["relay"]:
+            notes += [await desk.ads(x, f), desk.army.hid(x, f)]
+    desk.due["army"] = 0                        # сервер має одразу дізнатися про нову пару й суму
+    await _update(desk)
+    notes += [f"Ціни {x} за {f} немає з чим звірити, тому не поспішай" for x, f in pairs if desk.normal(x, f) is None]
+    min_ = dec(pct if pct is not None else desk.s["min_profit"])
+    rows = [o for o in desk.opps if (o["asset"], o["fiat"]) in pairs and (o["asset"], o["sell_fiat"]) in pairs and o["calc"]["net_pct"] >= min_]
+    notes = "".join(f"\n{n}." for n in notes if n)
+    if rows:
+        return {"text": "\n".join(f"{i}. {_opp(o)}" for i, o in enumerate(rows[:7], 1)) + notes, "opps": [o["key"] for o in rows[:7]], "tab": "arbitrage"}
+    out = []
+    for m in desk.market:
+        if (m["asset"], m["fiat"]) in pairs:
+            up = f" до {fmt(m['max_amount'], m['fiat'])}" if a["amount"] else f" за {m['fiat']}"
+            near = f"Найближча пара: {_opp({**m['pair'], 'ok': True}).split(': ', 1)[1]}." if m["pair"] else "Жодна пара не сходиться за сумою і способом оплати." if m["ask_n"] and m["bid_n"] else NO_OFFERS
+            out.append(f"{m['asset']}{up}: угоди з прибутком від {fg(min_)}% зараз немає. {near}")
+    bg = [w for w in desk.army.want() if (w["asset"], w["fiat"]) in pairs] if desk.s["relay"] else []
+    return {"text": "\n".join(out) + notes + ("\nСервер перевірятиме це удень сам і напише, коли з'явиться." if bg and desk.army.info.get("push") and desk.army.info["v"] > 1 else ""), "tab": "arbitrage"}
+
+
 async def do_find_arbitrage(desk, a, text, pct=None):
+    if a["fiats"] or a["amount"]:
+        return await _look(desk, a, pct)
     await _update(desk)
     rows = [o for o in desk.opps if (not a["assets"] or o["asset"] in a["assets"]) and (pct is None or o["calc"]["net_pct"] >= dec(pct))]
     if not rows:
