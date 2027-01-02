@@ -37,7 +37,7 @@ function open(name) {
   l.beat = setInterval(() => { if (Date.now() - l.at > QUIET) ws.close(); else if (feed.ping && ws.readyState === 1) ws.send(feed.ping); }, 20000);
 }
 const all = () => Object.keys(FEEDS).forEach(open);
-const wake = () => { if (!document.hidden && users) Object.keys(FEEDS).forEach((n) => { const l = line[n]; if (!l?.ws || l.ws.readyState > 1 || Date.now() - l.at > 8000) { if (l) l.wait = 1000; open(n); } }); };
+export const wake = () => { if (!document.hidden && users) Object.keys(FEEDS).forEach((n) => { const l = line[n]; if (!l?.ws || l.ws.readyState > 1 || Date.now() - l.at > 8000) { if (l) l.wait = 1000; open(n); } }); };
 document.addEventListener("visibilitychange", wake); addEventListener("online", wake); addEventListener("pageshow", wake);      // айфон глушить з'єднання, щойно програму згорнули
 
 /** Чи є така пара на Bybit: питаємо в самої біржі, до 3 секунд. */

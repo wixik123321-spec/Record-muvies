@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Chart from "./chart.jsx";
 import { Live } from "./live.jsx";
-import { api, clock, Dialog, Empty, Err, f, Field, formData, left, money, num, Panel, pct, PHONE, round, Risk, Risks, Select, signed, tone, useAct, useDesk } from "./lib.jsx";
+import { api, clock, Dialog, Empty, Err, f, Field, formData, left, money, num, Panel, pct, PHONE, round, Risk, Risks, Select, signed, tone, useAct, useDesk, view } from "./lib.jsx";
 
 export const pair = (o) => `${o.asset} · ${o.fiat}${o.sell_fiat && o.sell_fiat !== o.fiat ? " → " + o.sell_fiat : ""}`;
 
@@ -118,10 +118,11 @@ function PairChart({ w }) {
 export function Market() {
   const { st, load } = useDesk(), { act, busy, error } = useAct(), [sel, setSel] = useState(st.market[0]?.id), [dlg, setDlg] = useState(null);
   const w = st.market.find((m) => m.id === sel) || st.market[0];
+  useEffect(() => { view.pair = w ? { asset: w.asset, fiat: w.fiat } : null; return () => { view.pair = null; }; }, [w?.asset, w?.fiat]);
   return <>
     <div className="bar"><button type="button" className="main" onClick={() => setDlg("paste")}>Вставити оголошення</button>
       <form className="inline" onSubmit={(e) => { const d = formData(e), el = e.currentTarget; act(() => api("/watch", "POST", d), "Додано").then((r) => r && (setSel(r.id), el.reset())); }}><input name="asset" placeholder="Монета, напр. SOL" aria-label="Монета" required maxLength={12} /><Select name="fiat" aria-label="Валюта" defaultValue={st.settings.base_fiat} options={st.lists.fiats} /><button disabled={busy}>Додати</button></form>
-      <button type="button" disabled={busy} onClick={() => act(() => api("/refresh", "POST", {}), "Оновлено")}>Оновити все</button></div>
+      <button type="button" disabled={busy} onClick={() => act(() => api("/refresh", "POST", {}))}>Оновити все</button></div>
     {st.army.on && w && <div className="row"><button type="button" disabled={busy} onClick={() => act(() => api("/army/refresh", "POST", { asset: w.asset, fiat: w.fiat }))}>Свіжі оголошення Bybit: {w.asset} за {w.fiat}</button>{st.army.month && <small className="muted">Лишилося цього місяця: {Math.floor((st.army.month - st.army.used) / 2)}</small>}</div>}
     <Err e={error} />
     <Panel><div className="scroll"><table className="pick"><thead><tr><th>Стежу</th><th>Пара</th><th className="n">Біржа</th><th className="n">P2P купити</th><th className="n">P2P продати</th><th className="n">Оголошень</th><th className="n">Ліквідність</th><th className="n">Після витрат</th><th /></tr></thead>

@@ -21,6 +21,23 @@ export function engine() {
 }
 export const call = (cmd, data) => new Promise((ok, no) => { const id = ++seq; wait.set(id, [ok, no]); engine().postMessage({ id, cmd, ...data }); });
 
+/** Чи вийшла нова версія програми. Якщо так, чекаємо, поки вона стане на телефон: далі досить перезавантажити сторінку. */
+let fresh = false;
+if (PHONE && "serviceWorker" in navigator) {
+  const first = !navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { fresh = !first; });
+  navigator.serviceWorker.register("sw.js");
+}
+export async function newer(found) {
+  const reg = !fresh && await navigator.serviceWorker?.getRegistration();
+  await reg?.update().catch(() => {});
+  const w = reg?.installing || reg?.waiting;
+  if (w) { found(); await new Promise((ok) => { w.onstatechange = () => /activated|redundant/.test(w.state) && ok(); w.onstatechange(); setTimeout(ok, 30000); }); }
+  return fresh || w?.state === "activated";
+}
+/** Пара, на яку зараз дивляться: її оголошення й оновлює жест. */
+export const view = { pair: null };
+
 /** Віддати файл: на айфоні через «Поділитися», деінде звичайним завантаженням. */
 export async function give(name, type, data) {
   const file = new File([data], name, { type });

@@ -113,6 +113,42 @@ def test_not_an_address(text):
         address(text)
 
 
+@pytest.fixture
+def pull(desk, relay, monkeypatch):
+    """Оновлення жестом: біржа відповідає, сервер теж."""
+    async def spot(): desk.spot_ts = time.time() + 1
+    async def skip(): pass
+    monkeypatch.setattr(desk, "load_spot", spot), monkeypatch.setattr(desk, "load_fx", skip), monkeypatch.setattr(desk, "load_vol", skip)
+    return lambda *pair: (relay.seen.clear(), go(desk.pull(*pair)))[1]
+
+
+def loads(relay): return [p for p, _ in relay.seen].count("/load")
+
+
+def test_pull_spends_requests_only_on_old_ads(desk, relay, pull):
+    assert pull("USDT", "PLN") == "Ціни оновлено" and not relay.seen                       # сервер не підключено
+    go(desk.army.connect(URL, KEY))
+    assert pull() == "Ціни оновлено" and loads(relay) == 0                                 # інша вкладка: лише безкоштовне
+    assert pull("USDT", "PLN") == "Ціни оновлено. Свіжих оголошень USDT за PLN: 3" and loads(relay) == 1
+    assert pull("USDT", "PLN").endswith("USDT за PLN зібрано щойно") and loads(relay) == 0
+    desk.army.seen["USDT", "PLN"] -= 200; relay.pair = None
+    assert pull("USDT", "PLN").endswith("зібрано 3 хв тому") and loads(relay) == 0
+    desk.army.seen["USDT", "PLN"] -= 200
+    assert pull("USDT", "PLN").endswith("Свіжих оголошень USDT за PLN: 3") and loads(relay) == 1
+
+
+def test_pull_keeps_last_requests_and_tells_about_failures(desk, relay, pull, monkeypatch):
+    go(desk.army.connect(URL, KEY))
+    relay.used = 901
+    assert "ліміт місяця майже вичерпано" in pull("USDT", "PLN") and loads(relay) == 0
+    relay.used, relay.fail = 0, "P2P.Army не відповідає"
+    desk.army.info = {}
+    assert pull("USDT", "PLN") == "Ціни оновлено. Оголошення не оновилися: P2P.Army не відповідає"
+    async def down(): raise SourceError("немає зв'язку")
+    monkeypatch.setattr(desk, "load_spot", down)
+    assert pull() == "Ціни не оновилися. Перевір інтернет"
+
+
 def test_relay_error_is_shown(desk, relay):
     go(desk.army.connect(URL, KEY))
     relay.fail = "Ліміт P2P.Army на цей місяць вичерпано (1000)"

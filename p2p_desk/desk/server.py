@@ -150,9 +150,9 @@ def create_app(desk: Desk | None = None, loop=True) -> FastAPI:
         return JSONResponse(out(await commands.handle(D(), str(b.get("text") or ""))))
 
     @app.post("/api/refresh")
-    async def refresh():
-        await D().refresh(force=True)
-        return await done()
+    async def refresh(b: dict = Body()):
+        text = await D().pull(str(b.get("asset") or "").upper(), str(b.get("fiat") or "").upper())
+        return await done({"message": text})
 
     @app.post("/api/calc")
     async def do_calc(b: dict = Body()):

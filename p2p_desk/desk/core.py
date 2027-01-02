@@ -486,6 +486,24 @@ class Desk:
         done += await asyncio.gather(*jobs)
         return any(done)
 
+    async def pull(self, asset="", fiat="") -> str:
+        """Людина сама попросила оновити. Ціни й уже зібрані сервером оголошення беремо завжди, а запит із місячного ліміту витрачаємо, лише коли оголошенням пари понад 5 хвилин."""
+        old, army = self.spot_ts, self.army
+        await self.refresh(force=True)
+        text = "Ціни оновлено" if self.spot_ts > old else "Ціни не оновилися. Перевір інтернет"
+        if not (asset and fiat and self.s["relay"]):
+            return text
+        pair, age = f"{asset} за {fiat}", time.time() - army.seen.get((asset, fiat), 0)
+        if age < 300:
+            return f"{text}. Оголошення {pair} зібрано " + (f"{int(age // 60)} хв тому" if age >= 60 else "щойно")
+        if army.info and army.info["month"] - army.info["used"] < 100:          # решту лишаємо для кнопки «Свіжі оголошення»
+            return f"{text}. Нові оголошення не запитано: ліміт місяця майже вичерпано"
+        try:
+            await self.load_army((asset, fiat))
+        except SourceError as e:
+            return f"{text}. Оголошення не оновилися: {e}"
+        return f"{text}. Свіжих оголошень {pair}: {sum(o['source'] == army.id and (o['asset'], o['fiat']) == (asset, fiat) for o in self.offers())}"
+
     async def run(self):
         last, clean = 0.0, 0.0
         while True:

@@ -1,11 +1,13 @@
 import "@fontsource-variable/onest";
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { api, Ctx, day, PHONE, useLive } from "./lib.jsx";
+import { api, Ctx, day, newer, PHONE, useLive, view } from "./lib.jsx";
+import { wake } from "./live.jsx";
 import { Arbitrage, Dashboard, Market, Signals } from "./market.jsx";
 import { Clients, History, Portfolio, Security, Settings, Trades } from "./work.jsx";
 import { Intro } from "./intro.jsx";
 import { Boot, Install, needInstall } from "./phone.jsx";
+import { Pull } from "./pull.jsx";
 import "./style.css";
 
 const TABS = [["dashboard", "Огляд", Dashboard], ["market", "Ринок P2P", Market], ["arbitrage", "Арбітраж", Arbitrage], ["clients", "Клієнти", Clients], ["trades", "Угоди", Trades],
@@ -67,6 +69,13 @@ function App() {
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("theme", theme); }, [theme]);
   useEffect(() => { if (msg) { const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); } }, [msg]);
   const [intro, setIntro] = useState(PHONE);
+  const renew = async (say) => {
+    wake();
+    const pair = view.pair || (location.hash === "#arbitrage" && { asset: "USDT", fiat: st.settings.base_fiat }) || {};
+    const [up, got] = await Promise.all([newer(() => say("Ставлю нову версію…")).catch(() => false), api("/refresh", "POST", pair).catch((e) => e)]);
+    if (up) return location.reload();
+    await load(); setMsg(got.message);
+  };
   const desk = useMemo(() => ({}), []);
   Object.assign(desk, { st, load, go, toast: setMsg });
   const value = useMemo(() => ({ ...desk, ask: (q) => desk.ask?.(q) }), [st, load, go]);
@@ -82,6 +91,7 @@ function App() {
       <header className="top"><h1>{cur[1]}</h1>
         <div className="status"><span className={"dot " + (!online ? "down" : stale ? "warn" : "ok")} /><span>{!online ? (PHONE ? "Немає інтернету" : "Немає зв'язку з програмою") : stale ? (st.spot_ts ? "Ціни застаріли" : "Чекаю на ціни") : "Ціни оновлюються"}</span><span className="mode" title="Режим роботи">{MODE[st.settings.mode]}</span></div>
         <button type="button" className="icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Світла або темна тема"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" /></svg></button><Bell st={st} load={load} /></header>
+      {PHONE && <Pull run={renew} />}
       {st.banner && <div className="banner" role="note"><p>{st.banner}</p><button type="button" onClick={() => go("security")}>Безпека й API</button></div>}
       <main key={cur[0]}><Guard><Page /></Guard></main>
       <Assistant go={go} desk={desk} />
@@ -97,4 +107,3 @@ function Start() {
   return ask ? <Install skip={() => setAsk(false)} /> : <App />;
 }
 createRoot(document.getElementById("root")).render(<Start />);
-if (PHONE && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
