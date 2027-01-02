@@ -117,7 +117,7 @@ export function History() {
         : v === "events" ? <T head={["Час", "Угода", "Етап", "Примітка"]} rows={d.events.map((e) => [day(e.ts), "№" + e.trade_id, (STEP_NAME[e.src] || ST[e.src] || "") + " → " + (STEP_NAME[e.dst] || ST[e.dst] || e.dst), e.note])} />
         : v === "ledger" ? <T head={["Час", "Сума", "Причина"]} rows={d.ledger.map((e) => [day(e.ts), <span className={tone(e.amount)}>{(num(e.amount) > 0 ? "+" : "") + f(e.amount, e.currency)}</span>, e.reason])} />
         : v === "imported" ? <T head={["Час", "Тип", "Кількість", "Ціна", "Сума", "Контрагент", "Стан"]} rows={d.imported.map((o) => [day(o.ts), o.side === "BUY" ? "Купівля" : "Продаж", f(o.qty, o.asset), f(o.price, o.fiat), money(o.total, o.fiat), o.nick, o.status])} />
-        : v === "signals" ? <T head={["Час", "Сигнал", "Пара", "Чистими", "Причина"]} rows={d.signals.map((s) => [day(s.ts), <Kind t={s.type} />, s.asset + " · " + s.fiat, `${signed(s.net, s.fiat)} (${pct(s.net_pct)})`, s.reason])} />
+        : v === "signals" ? <T head={["Час", "Сигнал", "Пара", "Чистими", "Причина"]} rows={d.signals.map((s) => [day(s.ts), <Kind t={s.type} />, s.asset + " · " + s.fiat, `${s.key?.startsWith("px:") ? "за орієнтиром " : ""}${signed(s.net, s.fiat)} (${pct(s.net_pct)})`, s.reason])} />
         : <T head={["Час", "Дія", "Деталі"]} rows={d.audit.map((a) => [day(a.ts), a.action, a.detail])} />}</Panel></>;
 }
 

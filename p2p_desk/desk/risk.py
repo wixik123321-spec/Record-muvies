@@ -42,7 +42,7 @@ def price_sanity(o: dict, fair, who: str) -> list[dict]:
     good = -dev if o["side"] == "ask" else dev
     if good > 10:
         return [item("too_good", "critical", f"{who}: ціна на {fpct(good)} вигідніша за ринок. Це помилка в цифрах або шахрайство")]
-    if good > 4:
+    if good > (3 if o.get("asset") in STABLE else 4):                      # доларова монета сама так не дешевшає
         return [item("too_good", "high", f"{who}: ціна на {fpct(good)} вигідніша за ринок. Підозріло, перевір оголошення")]
     return []
 

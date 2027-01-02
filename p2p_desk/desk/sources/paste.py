@@ -10,13 +10,16 @@ from ..money import dec
 NUM = r"\d[\d \u00a0\u202f.,']*\d|\d"          # без переносу рядка: інакше «kantor24⏎6400 orders» стає 246400
 SIGN = {"zł": "PLN", "€": "EUR", "$": "USD", "₴": "UAH", "£": "GBP", "Kč": "CZK", "₺": "TRY", "lei": "RON"}
 PAY = ["BLIK", "Revolut", "Wise", "SEPA Instant", "SEPA", "PayPal", "Skrill", "ZEN", "Monobank", "PrivatBank", "ПриватБанк", "Santander", "mBank", "ING", "PKO Bank", "PKO",
-       "Pekao", "Millennium", "Alior", "N26", "Bunq", "Advcash", "Payeer", "Western Union", "Cash", "Готівка", "Bank Transfer", "Przelew bankowy", "Банківський переказ", "Банковский перевод"]
+       "Pekao", "Millennium", "Millenium", "Alior", "N26", "Bunq", "Advcash", "Payeer", "Western Union", "Cash", "Готівка", "Bank Transfer", "Przelew bankowy", "Банківський переказ", "Банковский перевод"]
 ORDERS = re.compile(r"(" + NUM + r")\s*(?:orders?|trades?|ордер\w*|замовлен\w*|угод\w*|сдел\w*|zlece\w*|transakcj\w*)|(?:ордер\w*|замовлен\w*|orders?)\s*:?\s*(" + NUM + r")", re.I)
 RATE = re.compile(r"(\d{1,3}(?:[.,]\d+)?)\s*%")
 LIMIT = re.compile(r"(" + NUM + r")\s*([^\d\s]{1,4})?\s*[-–—~]\s*[^\d\s]{0,4}\s*(" + NUM + r")")
 AVAIL = re.compile(r"(?:available|доступн\w*|dostępn\w*|кількість|количество|quantity|amount)\D{0,12}(" + NUM + r")", re.I)
 WAIT = re.compile(r"(?<![\d.,])\d{1,3}\s*(?:min(?:ut\w*|s)?|хв(?:илин\w*)?|мин(?:ут\w*)?)(?!\w)(?:\(s\))?\.?", re.I)     # час на оплату: «15 min» — не ціна
-STOP = re.compile(r"^(buy|sell|купити|продати|купить|продать|kup|sprzedaj|limits?|ліміт\w*|лимит\w*|price|ціна|цена|cena|available|доступн\w*|dostępn\w*|online|онлайн|verified|advertiser\w*|payment\w*|trade|p2p)\b", re.I)
+LEVEL = r"(?:рів|lv|level|poziom|ур)\w*\.?\s*\d+"                        # Bybit: «Рів. 4 (98%)» замість кількості ордерів
+GLUED = re.compile(r"^(.*[^\W\d_].*?)\s+(\d[\d ]*\s*(?:orders?|ордер|замовлен|zlece)\w*.*|" + LEVEL + r".*)$", re.I)   # нік і ордери в одному рядку
+CLOSED = re.compile(r"\b(?:ineligible|not eligible|restricted)\b", re.I)   # біржа не пускає саме цього користувача
+STOP = re.compile(r"^(ineligible|not eligible|restricted|express|купівля|продаж|kupno|sprzedaż|кількість|сума|швидке|fast|orders?|ads|чат|chat|profile|buy|sell|купити|продати|купить|продать|kup|sprzedaj|limits?|ліміт\w*|лимит\w*|price|ціна|цена|cena|available|доступн\w*|dostępn\w*|online|онлайн|verified|advertiser\w*|payment\w*|trade|p2p)\b", re.I)
 
 
 def _pays(t):
@@ -31,25 +34,37 @@ def _cash(t, default):
     return next((f for f in FIATS if re.search(rf"\b{f}\b", t)), next((v for k, v in SIGN.items() if k in t), default))
 
 
+def _nickish(l):
+    return bool(re.search(r"[^\W\d_]{2}", l)) and len(l) <= 40 and not STOP.match(l) and not _pays(l) and not LIMIT.search(l) and not AVAIL.search(l) \
+        and not ORDERS.search(l) and not RATE.search(l) and not re.search(rf"\b({'|'.join(ASSETS + FIATS)})\b", l)
+
+
 def parse_text(text: str, asset: str, fiat: str, side: str) -> list[dict]:
-    """Блок = одне оголошення. Новий блок починається з рядка-ніка після того, як попередній уже має ціну."""
-    lines = [re.sub(r"[ \t]+", " ", WAIT.sub(" ", l)).strip(" |·") for l in text.replace("\u00a0", " ").splitlines()]
-    lines = [l for l in lines if l]
-    blocks, cur = [], []
+    """Оголошення починається з ніка над рядком з ордерами. Усе до першого ніка (годинник, меню) відкидаємо."""
+    lines = []
+    for l in text.replace("\u00a0", " ").splitlines():
+        l = re.sub(r"[ \t]+", " ", WAIT.sub(" ", l)).strip(" |·")
+        l = re.sub(r"^(\w) (?=\1)", "", l, flags=re.I)                       # літера з аватарки: «G GenaCid»
+        m = GLUED.match(l)
+        lines += [x for x in (m.groups() if m and _nickish(m.group(1)) else (l,)) if x]
 
-    def has_price(b):
-        return _block(b, asset, fiat, side)["price"] is not None
+    def block(a, z):
+        return _block(lines[a:z], asset, fiat, side)
 
+    starts, last = [], -1
     for i, l in enumerate(lines):
-        is_nick = bool(re.search(r"[^\W\d_]{2}", l)) and len(l) <= 40 and not STOP.match(l) and not _pays(l) and not LIMIT.search(l) and not AVAIL.search(l) \
-            and not ORDERS.search(l) and not RATE.search(l) and not re.search(rf"\b({'|'.join(ASSETS + FIATS)})\b", l)
-        if is_nick and cur and has_price(cur):
-            blocks.append(cur)
-            cur = []
-        cur.append(l)
-    if cur:
-        blocks.append(cur)
-    return [r for r in (_block(b, asset, fiat, side) for b in blocks) if r["price"] is not None]
+        if ORDERS.search(l) or re.match(LEVEL, l, re.I):
+            nick = next((k for k in range(i - 1, max(last, i - 4), -1) if _nickish(lines[k])), None)
+            if nick is not None or not starts or block(starts[-1], i)["price"] is not None:
+                starts.append(i if nick is None else nick)
+            last = i
+    if not starts:                                                          # ордерів немає: новий блок після того, як попередній має ціну
+        for i, l in enumerate(lines):
+            if not starts or (_nickish(l) and block(starts[-1], i)["price"] is not None):
+                starts.append(i)
+    rows = [block(a, z) for a, z in zip(starts, starts[1:] + [len(lines)])]
+    full = [r for r in rows if r["min_fiat"] is not None or r["available"] is not None]
+    return [r for r in full or rows if r["price"] is not None]              # обрізане знизу оголошення без лімітів не беремо
 
 
 def _block(b: list[str], asset, fiat, side) -> dict:
@@ -69,12 +84,11 @@ def _block(b: list[str], asset, fiat, side) -> dict:
             if v and v > 0:
                 price = v
                 break
-    nick = next((l for l in b if re.search(r"[^\W\d_]", l) and not STOP.match(l) and not _pays(l) and not LIMIT.search(l) and not ORDERS.search(l) and not AVAIL.search(l)
-                 and not re.search(rf"\b({'|'.join(FIATS)})\b", l)), "")
+    nick = next(filter(_nickish, b), "")
     return {"asset": asset, "fiat": _cash(t, fiat), "side": side, "price": price, "available": dec(av.group(1), group=True) if av else None,
             "min_fiat": dec(lim.group(1), group=True) if lim else None, "max_fiat": dec(lim.group(3), group=True) if lim else None,
             "payments": _pays(t), "nick": nick[:40], "orders": int(dec(orders.group(1) or orders.group(2), group=True) or 0) if orders else None,
-            "rate": float(dec(rate.group(1))) if rate else None}
+            "rate": float(dec(rate.group(1))) if rate else None, "closed": bool(CLOSED.search(t))}
 
 
 COLS = {"side": ("side", "тип", "сторона"), "asset": ("asset", "coin", "монета"), "fiat": ("fiat", "валюта"), "price": ("price", "ціна"), "available": ("available", "кількість", "доступно"),

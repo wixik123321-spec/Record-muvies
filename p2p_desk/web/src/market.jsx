@@ -44,14 +44,14 @@ export function Dashboard() {
 /* ---------- Ринок ---------- */
 const HEAD = { nick: "Нік", price: "Ціна", available: "Монет", min_fiat: "Ліміт від", max_fiat: "Ліміт до", orders: "Ордерів", rate: "Виконання, %" };
 function Paste({ onClose, start }) {
-  const { st } = useDesk(), { act, busy, error } = useAct(), [items, setItems] = useState(null);
-  const [q, setQ] = useState({ venue: "Binance", asset: start?.asset || "USDT", fiat: start?.fiat || st.settings.base_fiat, side: "ask", text: "" });
+  const { st } = useDesk(), { act, busy, error } = useAct(), [items, setItems] = useState(null), [closed, setClosed] = useState([]);
+  const [q, setQ] = useState({ venue: localStorage.getItem("venue") || "Binance", asset: start?.asset || "USDT", fiat: start?.fiat || st.settings.base_fiat, side: "ask", text: "" });
   const up = (k) => (e) => setQ({ ...q, [k]: e.target.value });
   const blank = { asset: q.asset, fiat: q.fiat, side: q.side, price: "", available: "", min_fiat: "", max_fiat: "", nick: "", orders: "", rate: "", payments: [] };
   const edit = (i, k, v) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const assets = [...new Set([...st.lists.assets, ...st.market.map((m) => m.asset)])];
   return <Dialog title="Оголошення з P2P" onClose={onClose} wide>
-    {!items ? <form onSubmit={(e) => { e.preventDefault(); act(() => api("/offers/parse", "POST", q)).then((r) => r && setItems(r.items.length ? r.items : [blank])); }}>
+    {!items ? <form onSubmit={(e) => { e.preventDefault(); act(() => api("/offers/parse", "POST", q)).then((r) => { if (r) { setItems(r.items.length || r.closed.length ? r.items : [blank]); setClosed(r.closed); localStorage.setItem("venue", q.venue); } }); }}>
       {PHONE && <p className="hint">Зроби знімок екрана зі списком на біржі й відкрий його у «Фото». Затримай палець на тексті → «Вибрати все» → «Копіювати», і встав сюди. Далі перевіриш, чи програма все правильно прочитала.</p>}
       <div className="grid4"><Field label="Біржа"><input value={q.venue} onChange={up("venue")} list="venues" /><datalist id="venues"><option>Binance</option><option>Bybit</option><option>OKX</option></datalist></Field>
         <Field label="Монета"><Select value={q.asset} onChange={up("asset")} options={assets} /></Field><Field label="Валюта"><Select value={q.fiat} onChange={up("fiat")} options={st.lists.fiats} /></Field>
@@ -60,6 +60,7 @@ function Paste({ onClose, start }) {
       <Err e={error} /><div className="row"><button className="main" disabled={busy || !q.text.trim()}>Розпізнати</button><button type="button" onClick={() => setItems([blank])}>Ввести вручну</button></div>
     </form> : <form onSubmit={(e) => { e.preventDefault(); act(() => api("/offers", "POST", { venue: q.venue, items: items.filter((x) => String(x.price).trim()) }), "Оголошення збережено").then((r) => r && onClose()); }}>
       <p className="hint">Звір ціни й ліміти з біржею: від них залежить увесь розрахунок. {q.side === "ask" ? "Це продавці: ти купуєш у них." : "Це покупці: ти продаєш їм."}</p>
+      {closed.length > 0 && <p className="hint">Пропущено: {closed.join(", ")}. Біржа пише «ineligible»: твій акаунт не підходить під умови цих людей, купити чи продати їм не вийде.</p>}
       <div className="scroll"><table className="edit"><thead><tr><th>Нік</th><th>Ціна, {q.fiat}</th><th>Монет</th><th>Ліміт від</th><th>Ліміт до</th><th>Ордерів</th><th>Виконання, %</th><th>Оплата</th><th /></tr></thead>
         <tbody>{items.map((x, i) => <tr key={i}>{["nick", "price", "available", "min_fiat", "max_fiat", "orders", "rate"].map((k) => <td key={k} data-l={HEAD[k]}><input aria-label={HEAD[k]} className={k === "nick" ? "" : "n"} inputMode={k === "nick" ? "text" : "decimal"} value={x[k] ?? ""} onChange={(e) => edit(i, k, e.target.value)} /></td>)}
           <td data-l="Оплата"><input aria-label="Оплата" value={x.payments.join(", ")} onChange={(e) => edit(i, "payments", e.target.value.split(/,\s*/))} /></td><td><button type="button" className="icon" aria-label="Прибрати рядок" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button></td></tr>)}</tbody></table></div>
@@ -176,7 +177,8 @@ export function Signals() {
   return <><div className="bar"><label className="check"><input type="checkbox" checked={hold} onChange={(e) => setHold(e.target.checked)} /><span>Показувати HOLD</span></label></div>
     {rows.length ? <div className="cards">{rows.map((s) => <article key={s.key} className="signal"><header><Kind t={s.type} /><b>{s.asset} · {s.fiat}{s.data.sell_fiat && s.data.sell_fiat !== s.fiat ? " → " + s.data.sell_fiat : ""}</b><Risk level={s.risk} /></header>
       <p>{s.reason}</p>
-      <dl>{[["Ринкова ціна", f(s.price)], ["Ціна купівлі", f(s.buy)], ["Ціна продажу", f(s.sell)], ["Сума", money(s.size, s.fiat)], ["Чистими", `${signed(s.net, s.fiat)} (${pct(s.net_pct)})`], ["Упевненість", s.confidence + "%"]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <dl>{[["Ринкова ціна", f(s.price)], [s.data.side === "bid" ? "Купити за орієнтиром" : "Ціна купівлі", f(s.buy)], [s.data.side === "ask" ? "Продати за орієнтиром" : "Ціна продажу", f(s.sell)], ["Сума", money(s.size, s.fiat)], [s.data.side ? "Тоді вийшло б" : "Чистими", `${signed(s.net, s.fiat)} (${pct(s.net_pct)})`], ["Упевненість", s.confidence + "%"]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {s.data.side && <small>Це оцінка за курсом біржі: {s.data.side === "ask" ? "покупця на P2P" : "продавця на P2P"} ще треба знайти.</small>}
       <small className="muted">Створено {clock(s.ts)} · діє ще {left(s.valid_until - st.now)}{s.confidence_why && " · " + s.confidence_why}</small></article>)}</div>
       : <Empty title="Сигналів немає">Сигнал з'являється лише тоді, коли є свіжі P2P-ціни. Без них програма мовчить.</Empty>}
     <p className="hint">Упевненість — це якість даних (звідки ціна, наскільки свіжа, чи відомий контрагент), а не ймовірність заробити.</p></>;

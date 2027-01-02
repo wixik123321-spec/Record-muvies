@@ -181,7 +181,8 @@ def create_app(desk: Desk | None = None, loop=True) -> FastAPI:
     # оголошення
     @app.post("/api/offers/parse")
     async def parse_offers(b: dict = Body()):
-        return JSONResponse(out({"items": parse(str(b.get("text") or "")[:200_000], str(b.get("asset") or "USDT").upper(), str(b.get("fiat") or "PLN"), "bid" if b.get("side") == "bid" else "ask")}))
+        found = parse(str(b.get("text") or "")[:200_000], str(b.get("asset") or "USDT").upper(), str(b.get("fiat") or "PLN"), "bid" if b.get("side") == "bid" else "ask")
+        return JSONResponse(out({"items": [o for o in found if not o.get("closed")], "closed": [o["nick"] or str(o["price"]) for o in found if o.get("closed")]}))
 
     @app.post("/api/offers")
     async def save_offers(b: dict = Body()):

@@ -52,7 +52,7 @@ def build(desk, now=None) -> list[dict]:
                 continue
             best = (min if side == "ask" else max)(side_offers, key=lambda o: dec(o["price"]))
             p = dec(best["price"])
-            edge = (fair / p - 1) * 100 if side == "ask" else (p / fair - 1) * 100
+            edge = (1 - p / fair if side == "ask" else p / fair - 1) * 100
             buy, sell = (p, fair) if side == "ask" else (fair, p)
             amt = min([dec(w["max_amount"])] + [x for x in (dec(best["max_fiat"]), dec(best["available"]) * p if best["available"] else None) if x])
             c = calc(amt / buy, buy, sell, s["costs"])

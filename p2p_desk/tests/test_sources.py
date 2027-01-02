@@ -41,6 +41,59 @@ def test_paste_bybit_payment_time_is_not_price(wait):
     assert (b["nick"], b["price"], b["max_fiat"], b["payments"]) == ("Anna", D("4.13"), 4000, ["Revolut"])
 
 
+SCREEN = """10:15
+LTE 77
+Express P2P Блокова то
+PLN
+Купівля Продаж
+DOGS
+USDT
+Сума
+Всі способи оплати
+A ALFAUSER
+31 Ордери (100%)
+zł 3,95
+Ліміти транзакцій 10,00 - 12,50 PLN
+Кількість 4 USDT
+Cash Deposit to B... ING Santander Poland
+Bank Transfer PKO Bank
+ineligible
+BetaCoin
+305 Ордери (100%)
+7хв
+zł 4,05
+Ліміти транзакцій 250,00 - 6000,00 PLN
+Кількість 2400 USDT
+Bank Pekao Santander Poland Millenium
+Bank Transfer PKO Bank
+Купівля
+GammaGamma777
+Рів. 4 (98%)
+2хв Швидке відправлення
+zł 4,14
+Ліміти транзакцій 600,00 - 600,00 PLN
+Кількість 911,2345 USDT
+Bank Transfer PKO Bank
+ineligible
+Delta24
+170 Ордери (100%)
+P2P
+Orders
+Ads
+Чат
+Profile"""
+
+
+@pytest.mark.parametrize("text", [SCREEN, SCREEN.replace("zł ", "zł\n").replace("транзакцій ", "транзакцій\n").replace("Кількість ", "Кількість\n").replace("Poland ", "Poland\n"),
+                                  SCREEN.replace("\n31 Орд", " 31 Орд").replace("\n305 Орд", " 305 Орд").replace("\nРів.", " Рів."), SCREEN + "\n" + SCREEN.replace("10:15", "10:16")])
+def test_paste_bybit_screen(text):
+    a, b, c = parse(text, "USDT", "PLN", "ask")[:3]
+    assert [(o["nick"], o["price"], o["available"], o["min_fiat"], o["max_fiat"], o["orders"], o["rate"], o["closed"]) for o in (a, b, c)] == [
+        ("ALFAUSER", D("3.95"), 4, 10, D("12.5"), 31, 100, True), ("BetaCoin", D("4.05"), 2400, 250, 6000, 305, 100, False), ("GammaGamma777", D("4.14"), D("911.2345"), 600, 600, None, 98, True)]
+    assert {"Santander", "Pekao", "Millenium", "PKO Bank", "Bank Transfer"} <= set(b["payments"])
+    assert len(parse(text, "USDT", "PLN", "ask")) in (3, 6)          # обрізане знизу й рядки меню не стають оголошеннями
+
+
 def test_paste_csv_and_garbage():
     a, b = parse("side;price;min;max;nick;payments\nпокупець;4,31;100;5000;Petro;BLIK|Revolut\nпродавець;4,29;;;;", "USDT", "PLN", "ask")
     assert (a["side"], a["price"], a["payments"]) == ("bid", D("4.31"), ["BLIK", "Revolut"]) and b["side"] == "ask"

@@ -66,6 +66,14 @@ def test_too_good_price_is_critical(desk):
     assert all(s["type"] in ("HIGH RISK", "HOLD") for s in desk.signals)
 
 
+def test_cheap_dollar_coin_is_suspicious(desk):
+    fair = desk.fair("USDT", "PLN")
+    put(desk, offer("ask", str(round(fair * D("0.965"), 4)), "Cheap"), offer("bid", str(fair), "B"))
+    assert desk.opps[0]["risk"] == "high" and not desk.opps[0]["ok"] and desk.advise()["kind"] == "wait"
+    s = next(s for s in desk.signals if s["key"] == "px:ask:USDT:PLN")
+    assert s["type"] == "HIGH RISK" and s["reason"].count("3,5") == 2               # той самий відсоток у поясненні та в ризику
+
+
 def test_eea_gate(desk):
     desk.set({"platform_ok": {"Binance": False}})
     put(desk, offer("ask", "4.10", "S"), offer("bid", "4.20", "B"))
@@ -97,7 +105,7 @@ def test_payment_filter(desk):
 
 
 def test_signal_fields(desk):
-    put(desk, offer("ask", "4.05", "S"), offer("bid", "4.20", "B"))
+    put(desk, offer("ask", "4.08", "S"), offer("bid", "4.20", "B"))          # на 2,9% нижче орієнтира 4,2; від 3% це вже підозріло
     s = next(s for s in desk.signals if s["type"] == "ARBITRAGE OPPORTUNITY")
     assert all(s[k] is not None for k in ("asset", "fiat", "price", "buy", "sell", "size", "net", "net_pct", "risk", "confidence", "reason", "ts", "valid_until")) and s["valid_until"] > s["ts"]
     assert any(s["type"] == "STRONG BUY" for s in desk.signals)
