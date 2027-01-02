@@ -4,7 +4,7 @@ import * as ece from "http_ece";
 import { createECDH, createPublicKey, randomBytes, verify } from "node:crypto";
 import { createServer } from "node:http";
 import { newKeys, push, seal, sign } from "../src/push.js";
-import { spread } from "../src/spread.js";
+import { slim, spread } from "../src/spread.js";
 
 const c = { min_amount: 200, max_amount: 5000, min_orders: 50, min_rate: 95, buy_pct: 0.2, sell_pct: 0.2, fixed: 0 };
 const ad = (user_name, price, o = {}) => ({ user_name, price: String(price), min_fiat: "100", max_fiat: "9000", surplus_amount: "5000", user_orders: 300, user_rate: 99, ...o });
@@ -39,3 +39,18 @@ test("пастки, новачки, чужі ліміти й сам із соб�
   assert.deepEqual([r.from, r.to], ["me", "low"]);                 // 4,01 → 4,07; «me» → «me» було б більше, але це та сама людина
 });
 test("порожньо — немає відповіді", () => { assert.equal(spread([], [ad("a", 4)], c), null); });
+test("стіна однакових пасток не зсуває середину ринку", () => {
+  const traps = Array.from({ length: 30 }, (_, i) => ad("trap" + i, 5.05, { user_orders: 23 })), pros = Array.from({ length: 30 }, (_, i) => ad("pro" + i, 5.05));
+  assert.equal(spread([ad("s", 4.15)], [...traps, ad("b", 4.2)], c).to, "b");
+  assert.equal(spread([ad("s", 4.15)], [...pros, ad("b", 4.2)], c), null);                          // навіть якщо пастки мають «досвід»
+});
+test("покупці, що платять із чужих рахунків, відсіюються, заборони продавців — ні", () => {
+  for (const t of ["Third-party payment", "might send using friend acc", "may be processed through a partner account", "Working as a  Group.", "accept 3rd party", "оплата от третьих лиц"]) assert.ok(slim({ text: t }, true).third, t);
+  for (const t of ["fast payment", "no blik", "ZEN, Revolut only", "", null]) assert.ok(!slim({ text: t }, true).third, t);
+  assert.equal(slim({ text: "No third party payments" }, false).third, false);
+  assert.equal(spread([ad("s", 4.1)], [ad("b", 4.2, { third: true }), ad("d", 4.15)], c).to, "d");
+});
+test("лише мої способи оплати", () => {
+  const s = [ad("s", 4.1, { payment_methods: ["BLIK"] })], b = [ad("r", 4.2, { payment_methods: ["Revolut"] }), ad("k", 4.15, { payment_methods: ["BLIK", "ZEN"] })];
+  assert.equal(spread(s, b, { ...c, payments: ["blik"] }).to, "k"); assert.equal(spread(s, b, c).to, "r");
+});
