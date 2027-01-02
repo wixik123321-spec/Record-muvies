@@ -14,7 +14,7 @@ def confidence(offers: list[dict], s: dict, now: float, cross=False) -> tuple[in
     base = min(0.95 if o["origin"] == "api" else 0.75 for o in offers)
     age = max((now - o["fetched"]) / (s["max_age_api"] if o["origin"] == "api" else s["max_age_user"]) for o in offers)
     c = base * (1 - 0.3 * min(age, 1))
-    notes = ["дані з API" if base > 0.9 else "ціни внесено вручну", f"свіжість {100 - int(min(age, 1) * 100)}%"]
+    notes = ["дані з API" if base > 0.9 else "ціни зібрав P2P.Army" if any(o["origin"] == "army" for o in offers) else "ціни внесено вручну", f"свіжість {100 - int(min(age, 1) * 100)}%"]
     if any(o.get("orders") is None for o in offers):
         c -= 0.1
         notes.append("профіль контрагента невідомий")

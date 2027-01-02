@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as ece from "http_ece";
+import { createECDH, createPublicKey, randomBytes, verify } from "node:crypto";
+import { createServer } from "node:http";
+import { newKeys, push, seal, sign } from "../src/push.js";
+import { spread } from "../src/spread.js";
+
+const c = { min_amount: 200, max_amount: 5000, min_orders: 50, min_rate: 95, buy_pct: 0.2, sell_pct: 0.2, fixed: 0 };
+const ad = (user_name, price, o = {}) => ({ user_name, price: String(price), min_fiat: "100", max_fiat: "9000", surplus_amount: "5000", user_orders: 300, user_rate: 99, ...o });
+
+test("телефон розшифрує сповіщення", async () => {
+  const me = createECDH("prime256v1"), auth = randomBytes(16); me.generateKeys();
+  const body = await seal({ p256dh: me.getPublicKey("base64url"), auth: auth.toString("base64url") }, "привіт, +1,6%");
+  assert.equal(ece.decrypt(Buffer.from(body), { version: "aes128gcm", privateKey: me, authSecret: auth.toString("base64url") }).toString(), "привіт, +1,6%");
+});
+test("підпис VAPID справжній", async () => {
+  const k = await newKeys(), h = await sign(k, "https://web.push.apple.com/abc", "https://x.example"), [, t, pub] = /^vapid t=([^,]+), k=(.+)$/.exec(h), [a, b, s] = t.split(".");
+  assert.equal(pub, k.pub); assert.equal(JSON.parse(Buffer.from(b, "base64url")).aud, "https://web.push.apple.com");
+  const { d, ...open } = k.priv;
+  assert.ok(d && verify("sha256", Buffer.from(a + "." + b), { key: createPublicKey({ key: open, format: "jwk" }), dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url")));
+});
+test("сповіщення доходить цілим і з правильними заголовками", async () => {
+  const me = createECDH("prime256v1"), auth = randomBytes(16); me.generateKeys();
+  let got; const srv = createServer((q, r) => { const c = []; q.on("data", (x) => c.push(x)); q.on("end", () => { got = { h: q.headers, b: Buffer.concat(c) }; r.writeHead(201).end(); }); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const sub = { endpoint: `http://127.0.0.1:${srv.address().port}/x`, keys: { p256dh: me.getPublicKey("base64url"), auth: auth.toString("base64url") } };
+  assert.equal(await push(await newKeys(), sub, "https://x.example", { title: "USDT" }), 201); srv.close();
+  assert.equal(got.h["content-encoding"], "aes128gcm"); assert.ok(got.h.ttl && got.h.authorization.startsWith("vapid t="));
+  assert.deepEqual(JSON.parse(ece.decrypt(got.b, { version: "aes128gcm", privateKey: me, authSecret: auth.toString("base64url") })), { title: "USDT" });
+});
+test("різниця рахується після комісій", () => {
+  const r = spread([ad("A", 4.05), ad("B", 4.02)], [ad("C", 4.1), ad("D", 4.08)], c);
+  assert.deepEqual([r.from, r.to, r.sum], ["B", "C", 5000]); assert.ok(Math.abs(r.pct - 1.586) < 0.01, String(r.pct));
+});
+test("пастки, новачки, чужі ліміти й сам із собою не рахуються", () => {
+  const sell = [ad("trap", 3.6), ad("new", 4.0, { user_orders: 2 }), ad("tiny", 4.0, { max_fiat: "12" }), ad("me", 4.01), ad("ok", 4.05), ad("x", 4.06), ad("y", 4.06)];
+  const r = spread(sell, [ad("me", 4.1), ad("low", 4.07), ad("z", 4.06)], c);
+  assert.deepEqual([r.from, r.to], ["me", "low"]);                 // 4,01 → 4,07; «me» → «me» було б більше, але це та сама людина
+});
+test("порожньо — немає відповіді", () => { assert.equal(spread([], [ad("a", 4)], c), null); });

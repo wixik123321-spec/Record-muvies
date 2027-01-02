@@ -122,6 +122,7 @@ export function Market() {
     <div className="bar"><button type="button" className="main" onClick={() => setDlg("paste")}>Вставити оголошення</button>
       <form className="inline" onSubmit={(e) => { const d = formData(e), el = e.currentTarget; act(() => api("/watch", "POST", d), "Додано").then((r) => r && (setSel(r.id), el.reset())); }}><input name="asset" placeholder="Монета, напр. SOL" aria-label="Монета" required maxLength={12} /><Select name="fiat" aria-label="Валюта" defaultValue={st.settings.base_fiat} options={st.lists.fiats} /><button disabled={busy}>Додати</button></form>
       <button type="button" disabled={busy} onClick={() => act(() => api("/refresh", "POST", {}), "Оновлено")}>Оновити все</button></div>
+    {st.army.on && w && <div className="row"><button type="button" disabled={busy} onClick={() => act(() => api("/army/refresh", "POST", { asset: w.asset, fiat: w.fiat }))}>Свіжі оголошення Bybit: {w.asset} за {w.fiat}</button>{st.army.month && <small className="muted">Лишилося цього місяця: {Math.floor((st.army.month - st.army.used) / 2)}</small>}</div>}
     <Err e={error} />
     <Panel><div className="scroll"><table className="pick"><thead><tr><th>Стежу</th><th>Пара</th><th className="n">Біржа</th><th className="n">P2P купити</th><th className="n">P2P продати</th><th className="n">Оголошень</th><th className="n">Ліквідність</th><th className="n">Після витрат</th><th /></tr></thead>
       <tbody>{st.market.map((m) => <tr key={m.id} className={(m.id === w?.id ? "sel " : "") + (m.enabled ? "" : "off")} onClick={() => setSel(m.id)}>
@@ -130,7 +131,7 @@ export function Market() {
         <td className="n">{num(m.ask_liq) || num(m.bid_liq) ? f(Math.min(num(m.ask_liq) || Infinity, num(m.bid_liq) || Infinity), m.asset) : "—"}</td><td className={"n " + tone(m.pair?.calc.net_pct)}>{m.pair ? pct(m.pair.calc.net_pct) : "—"}</td>
         <td><button type="button" className="mini" onClick={(e) => { e.stopPropagation(); setDlg(m); }}>Умови</button></td></tr>)}</tbody></table></div>
       {!st.market.length && <Empty title="Список порожній">Додай монету вище або скажи: «Стеж за USDT, BTC, ETH».</Empty>}
-      <p className="hint">«Біржа» — орієнтир зі спотового ринку Binance і курсу {st.fx.label || "НБП"}. Ціни P2P беруться лише з оголошень, які ти вставив або які дав офіційний API.</p></Panel>
+      <p className="hint">«Біржа» — орієнтир зі спотового ринку Binance і курсу {st.fx.label || "НБП"}. Ціни P2P беруться лише з оголошень: вставлених, від P2P.Army або з офіційного API.</p></Panel>
     {w && <Panel title={`${w.asset} · ${w.fiat}`} right={w.adverse && <small className="muted">за час угоди ціна може піти проти на {f(w.adverse, "", 2)}%</small>}>
       <PairChart w={w} /><div className="cols"><Book w={w} side="ask" /><Book w={w} side="bid" /></div>
       {w.maker && <p className="hint">Спред для власних оголошень: {pct(w.maker.spread_pct)}. Купувати по {f(w.maker.buy_at)}, продавати по {f(w.maker.sell_at)} {w.fiat} дало б {pct(w.maker.calc.net_pct)} чистими, якщо обидва виконають. Цього ніхто не гарантує.</p>}

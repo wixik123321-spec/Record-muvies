@@ -42,17 +42,19 @@ def permissions(d: Desk) -> list[dict]:
     st = {x["id"]: x["status"] for x in [*(s.status() for s in d.sources), ai.status(d)]}
     def row(name, why, rights, state): return {"name": name, "why": why, "rights": rights, "state": state}
     def key(id_): return {"inactive": "off", "error": "error"}.get(st[id_], "on")
+    army = row("P2P.Army через твій сервер", "Оголошення Bybit без ручного вставляння", "Серверу йдуть ключ P2P.Army, валюта й твої умови (сума, прибуток, комісії). Угод, клієнтів і балансів він не бачить", key("p2p_army"))
     if PHONE:
         return [
             {"id": "A", "title": "Обов'язкові", "items": [row("Інтернет: stream.bybit.com, data-stream.binance.vision, data-api.binance.vision, api.nbp.pl, api.frankfurter.dev", "Біржові ціни й курси валют", "Тільки читання публічних даних, без ключів", "on"),
                                                           row("Сховище браузера", "Угоди, клієнти, налаштування", "Лише на цьому телефоні. Нікуди не надсилаються", "on")]},
-            {"id": "B", "title": "Додаткові", "items": [row("Ключі Binance, Bybit, Claude, Telegram", "На телефоні не використовуються", "Вони є лише у версії для комп'ютера", "never")]},
+            {"id": "B", "title": "Додаткові", "items": [army, row("Ключі Binance, Bybit, Claude, Telegram", "На телефоні не використовуються", "Вони є лише у версії для комп'ютера", "never")]},
+            {"id": "D", "title": "Для повідомлень", "items": [row("Сповіщення айфона", "Пише, коли з'являється вигідна різниця, навіть якщо програма закрита", "Вмикаєш ти. Надсилає лише твій сервер", "on" if d.army.info.get("push") else "off")]},
             {"id": "E", "title": "Для управління фінансами та угодами", "items": [row("Торгівля, виведення, банк", "Не запитую", "Оплату, підтвердження платежу й відпускання монет робиш тільки ти на платформі", "never")]},
         ]
     return [
         {"id": "A", "title": "Обов'язкові", "items": [row("Інтернет: stream.bybit.com, data-stream.binance.vision, data-api.binance.vision, api.nbp.pl, api.frankfurter.dev", "Біржові ціни й курси валют", "Тільки читання публічних даних, без ключів", "on"),
                                                       row("Папка даних програми", "База, журнал, ключ шифрування", "Лише власна папка " + str(data_dir()), "on")]},
-        {"id": "B", "title": "Додаткові", "items": [row("Binance API: читання", "Імпорт твоїх P2P-ордерів і балансів", "Тільки «Enable Reading», бажано з прив'язкою до IP. Ключ із торгівлею чи виведенням програма відхилить", key("binance_account")),
+        {"id": "B", "title": "Додаткові", "items": [army, row("Binance API: читання", "Імпорт твоїх P2P-ордерів і балансів", "Тільки «Enable Reading», бажано з прив'язкою до IP. Ключ із торгівлею чи виведенням програма відхилить", key("binance_account")),
                                                     row("Bybit P2P API", "Живі оголошення замість ручного вставляння", "Читання P2P. Bybit дає його лише рекламодавцям (General Advertiser)", key("bybit_p2p")),
                                                     row("Claude API", "Розуміння складних фраз", "Бачить лише текст твого повідомлення", key("claude"))]},
         {"id": "C", "title": "Для автоматизації", "items": [row("Режим «Автоматизація»", "Сам оновлює історію ордерів кожні 15 хв", "Нових прав не треба. Грошових дій режим не виконує", "on" if d.s["mode"] == "auto" else "off")]},
@@ -66,7 +68,7 @@ def state(d: Desk) -> dict:
     now = time.time()
     book = sorted(d.offers(), key=lambda o: -o["fetched"])[:400]
     return {
-        "now": now, "phone": PHONE, "settings": d.s, "banner": d.banner(), "advice": d.advise(), "market": d.market, "opps": d.opps, "signals": [s for s in d.signals if s["valid_until"] > now],
+        "now": now, "phone": PHONE, "settings": {k: v for k, v in d.s.items() if k != "relay"}, "army": d.army.view(), "banner": d.banner(), "advice": d.advise(), "market": d.market, "opps": d.opps, "signals": [s for s in d.signals if s["valid_until"] > now],
         "offers": [{**o, "fresh": now - o["fetched"] <= d.max_age(o), "valid_until": d.valid_until(o)} for o in book],
         "trades": [d.trades.view(t) for t in d.open_trades()], "portfolio": d.portfolio(),
         "clients": d.clients.all(), "requests": d.clients.requests(), "matches": d.clients.matches(), "legal_ok": bool(d.s["c2c_legal"]), "kyc": [{"id": k, "text": v} for k, v in KYC.items()],
@@ -199,6 +201,38 @@ def create_app(desk: Desk | None = None, loop=True) -> FastAPI:
     async def save_offers(b: dict = Body()):
         n = D().add_user_offers(str(b.get("venue") or ""), b.get("items") or [])
         return await done({"saved": n})
+
+    @app.post("/api/army/connect")
+    async def army_connect(b: dict = Body()):
+        await D().army.connect(str(b.get("url") or "")[:200], str(b.get("key") or "")[:400])
+        try:
+            await D().load_army(("USDT", D().s["base_fiat"]))            # одразу перевіряємо ключ справжнім запитом
+        except SourceError:
+            D().army.save({})
+            raise
+        return await done({"message": "Підключено, оголошення вже тут"})
+
+    @app.post("/api/army/refresh")
+    async def army_refresh(b: dict = Body()):
+        a, f = str(b.get("asset") or "").upper(), str(b.get("fiat") or "").upper()
+        await D().load_army((a, f))
+        n = sum(o["source"] == "p2p_army" and o["asset"] == a and o["fiat"] == f for o in D().offers())
+        return await done({"message": f"Оголошень {a} за {f}: {n}"})
+
+    @app.post("/api/army/push")
+    async def army_push(b: dict = Body()):
+        await D().army.call("/push", sub=b.get("sub"))
+        return await done()
+
+    @app.delete("/api/army")
+    async def army_off():
+        """Спершу сервер забуває підписку на сповіщення, щоб він не писав відключеній програмі."""
+        with contextlib.suppress(SourceError):
+            await D().army.call("/push", sub=None)
+        D().army.save({})
+        D().db.x("DELETE FROM offers WHERE source='p2p_army'")
+        D()._offers = None
+        return await done()
 
     @app.post("/api/offers/{id_}/confirm")
     async def confirm_offer(id_: str):

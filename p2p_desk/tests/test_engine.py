@@ -144,3 +144,12 @@ def test_notifications_do_not_spam(desk):
     desk.recompute()
     desk.recompute()
     assert len(desk.db.q("SELECT * FROM notifications WHERE kind='opportunity'")) == 1
+
+
+def test_trap_price_never_draws_profit(desk):
+    """Пастка видна в списку й у ризиках, але не в найкращих цінах і спредах, і не ховає справжньої пари."""
+    put(desk, offer("ask", "3.50", "trap"), offer("ask", "4.10", "seller"), offer("bid", "4.19", "buyer"))
+    row = next(m for m in desk.market if (m["asset"], m["fiat"]) == ("USDT", "PLN"))
+    assert row["ask"]["nick"] == "seller" and row["pair"]["ask"]["nick"] == "seller" and row["ask_n"] == 2 and row["pair"]["calc"]["net_pct"] < 3
+    risks = {o["ask"]["nick"]: o["risk"] for o in desk.opps}
+    assert risks["trap"] == "critical" and risks["seller"] != "critical" and desk.opps[0]["ask"]["nick"] == "seller"

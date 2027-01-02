@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { api, Err, f, num, Panel, pct, tone, useAct, useDesk } from "./lib.jsx";
+import { api, clock, Err, f, num, Panel, pct, tone, useAct, useDesk } from "./lib.jsx";
 
 /* Живі ціни прямо з бірж у цю сторінку. Потоки публічні: без ключа і без входу в акаунт. */
 const FEEDS = {
@@ -77,5 +77,5 @@ export function Live() {
     <form className="inline" onSubmit={add}><input value={text} onChange={(e) => { setText(e.target.value); setError(null); }} placeholder="Монета: BTC, SOL" aria-label="Монета" maxLength={80} autoCapitalize="characters" autoCorrect="off" /><button className="main" disabled={busy || !text.trim()}>Стежити</button></form>
     <Err e={error} />
     {rows.length > 0 && <ul className="live-list">{rows.map((m) => <Coin key={m.asset} m={m} snap={snap} />)}</ul>}
-    <p className="hint">Відсоток: зміна за добу. Це ціни біржі. {p2p ? "Оголошення P2P теж оновлюються самі." : <>Оголошення P2P Bybit віддає лише рекламодавцям, тому поки що їх треба <button type="button" className="link" onClick={() => go("market")}>вставляти</button>.</>}</p></Panel>;
+    <p className="hint">Відсоток: зміна за добу. Це ціни біржі. {p2p ? "Оголошення P2P теж оновлюються самі." : st.army.on ? <>Оголошення P2P приходять з P2P.Army: {st.army.last ? st.army.last.text + " (" + clock(st.army.last.at) + ")" : "фонова перевірка ще не починалася"}. <button type="button" className="link" onClick={() => go("market")}>Ринок P2P</button></> : <>Оголошення P2P Bybit віддає лише рекламодавцям, тому поки що їх треба <button type="button" className="link" onClick={() => go("market")}>вставляти</button> або <button type="button" className="link" onClick={() => go("security")}>підключити P2P.Army</button>.</>}</p></Panel>;
 }

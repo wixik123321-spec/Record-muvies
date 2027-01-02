@@ -21,16 +21,16 @@ class AsyncClient:
     def __init__(self, timeout=15, transport=None, **_):
         self.timeout, self.transport = timeout, transport
 
-    async def request(self, method, url, params=None, headers=None, **_):
+    async def request(self, method, url, params=None, headers=None, content=None, **_):
         if params:
             url += "?" + urlencode(params)
         if self.transport:
-            return self.transport(method, url)
+            return self.transport(method, url) if content is None else self.transport(method, url, content)
         import asyncio
         from pyodide.http import pyfetch
         try:                                       # власні заголовки не шлемо: через них браузер вимагає додаткового дозволу
             async with asyncio.timeout(self.timeout):
-                r = await pyfetch(url, method=method, cache="no-store", credentials="omit", referrerPolicy="no-referrer")
+                r = await pyfetch(url, method=method, cache="no-store", credentials="omit", referrerPolicy="no-referrer", **({} if content is None else {"body": content}))
                 text = await r.text()
         except TimeoutError:
             raise TimeoutException("час вийшов") from None

@@ -20,6 +20,7 @@ from .sources.base import Offer, SourceError
 from .sources.binance import BinanceAccount, BinanceP2PAds, BinanceSpot
 from .sources.bybit import BybitP2P
 from .sources.fx import Ecb, Nbp
+from .sources.p2parmy import P2PArmy
 from .sources.paste import offer_id
 from .telegram import Telegram
 from .trades import HOLDING, Trades
@@ -83,8 +84,9 @@ class Desk:
         self.fx_label = ""
         self.vol: dict[str, Decimal] = {}
         self.binance, self.account, self.bybit = BinanceSpot(self), BinanceAccount(self), BybitP2P(self)
+        self.army = P2PArmy(self)
         self.nbp, self.ecb, self.telegram = Nbp(self), Ecb(self), Telegram(self)
-        self.sources = [self.binance, self.nbp, self.ecb, BinanceP2PAds(self), self.bybit, self.account, self.telegram]
+        self.sources = [self.binance, self.nbp, self.ecb, BinanceP2PAds(self), self.army, self.bybit, self.account, self.telegram]
         self.trades, self.clients = Trades(self), Clients(self)
         self.opps: list[dict] = []
         self.market: list[dict] = []
@@ -239,6 +241,16 @@ class Desk:
             self.db.x("DELETE FROM offers WHERE source=? AND asset=? AND fiat=?", self.bybit.id, asset, fiat)
             self.save_offers(offers)
 
+    async def load_army(self, pair=None):
+        """Оголошення з твого сервера. Без pair бере те, що сервер уже зібрав, і ліміту не витрачає; pair — свіжий запит."""
+        for (a, f), offers in (await (self.army.fresh(*pair) if pair else self.army.sync())).items():
+            with self.db.tx():
+                self.db.x("DELETE FROM offers WHERE asset=? AND fiat=? AND (source=? OR (origin='user' AND venue='Bybit' AND fetched<?))", a, f, self.army.id, self.army.seen[a, f])
+                self.save_offers(offers)
+            if not self.db.one("SELECT id FROM watch WHERE asset=? AND fiat=?", a, f):
+                self.add_watch(a, f, True)
+        self._offers = None
+
     # ---- оголошення ---------------------------------------------------
     def save_offers(self, offers: list[Offer]) -> None:
         for o in offers:
@@ -342,21 +354,23 @@ class Desk:
         now, ctx, watch = time.time(), self.ctx(), self.watch()
         fresh, on = self.fresh_offers(now), [w for w in watch if w["enabled"]]
         opps, market = {}, []
+        sane = [o for o in fresh if not risk.price_sanity(o, self.fair(o["asset"], o["fiat"]), "")]       # надто гарна ціна — пастка: вона не має малювати прибуток
         for w in watch:
-            book = [o for o in fresh if o["asset"] == w["asset"] and o["fiat"] == w["fiat"]]
+            book, good = ([o for o in x if o["asset"] == w["asset"] and o["fiat"] == w["fiat"]] for x in (fresh, sane))
             row = {**w, "fair": self.fair(w["asset"], w["fiat"]), "usdt": self.fair("USDT", w["fiat"]), "adverse": self.adverse(w["asset"])}
             for side, pick in (("ask", min), ("bid", max)):
                 so = [o for o in book if o["side"] == side]
-                best = pick(so, key=lambda o: dec(o["price"])) if so else None
+                best = pick([o for o in good if o["side"] == side] or so, key=lambda o: dec(o["price"]), default=None)
                 row[side] = best
                 row[side + "_n"] = len(so)
                 row[side + "_liq"] = sum((dec(o["available"]) for o in so if o["available"]), ZERO)
             row["pair"] = row["maker"] = None
             if w["enabled"]:
-                found = arbitrage.scan(fresh, w, ctx, sell_fiats=list({x["fiat"] for x in on if x["asset"] == w["asset"]} | {w["fiat"]}))
+                into = list({x["fiat"] for x in on if x["asset"] == w["asset"]} | {w["fiat"]})
+                found = arbitrage.scan(sane, w, ctx, sell_fiats=into)
                 row["pair"] = next((p for p in found if p["sell_fiat"] == w["fiat"]), None)
-                row["maker"] = arbitrage.maker(fresh, w, ctx)
-                for p in found:
+                row["maker"] = arbitrage.maker(sane, w, ctx)
+                for p in found + (arbitrage.scan(fresh, w, ctx, sell_fiats=into) if len(sane) < len(fresh) else []):       # пастки лишаються видимими як ризик
                     if p["calc"]["net"] > 0 and p["calc"]["net_pct"] >= dec(w["min_profit"]):
                         opps[p["key"]] = {**p, "max_risk": w["max_risk"], "ok": RISK_ORDER.index(p["risk"]) <= RISK_ORDER.index(w["max_risk"]), "valid_until": self.valid_until(p["ask"], p["bid"])}
                 self._history(w, row, now)
@@ -465,6 +479,8 @@ class Desk:
         jobs = [self.job("vol", 3600, self.load_vol)]
         if self.bybit.status()["status"] not in ("inactive", "unavailable"):
             jobs += [self.job(f"p2p:{w['asset']}:{w['fiat']}", w["interval"], lambda w=w: self.load_p2p(w["asset"], w["fiat"])) for w in self.watch() if w["enabled"]]
+        if s["relay"]:
+            jobs.append(self.job("army", 60, self.load_army))
         if s["mode"] == "auto" and self.account.status()["status"] not in ("inactive", "unavailable"):
             jobs.append(self.job("orders", 900, self.sync_orders))
         done += await asyncio.gather(*jobs)

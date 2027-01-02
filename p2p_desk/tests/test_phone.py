@@ -24,7 +24,8 @@ async def main():
     n = len(store)
     assert (await go("POST", "/ledger", currency="PLN", amount="10000"))[0] == 200 and len(store) == n + 1
     s, st = await go("GET", "/state")
-    assert st["phone"] and st["portfolio"]["total"] == "10000" and not any(x["status"] == "inactive" for x in st["sources"])
+    assert st["phone"] and st["portfolio"]["total"] == "10000" and [x["id"] for x in st["sources"] if x["status"] == "inactive"] == ["p2p_army"]
+    assert st["army"]["on"] is False and "relay" not in st["settings"]
     assert (await go("POST", "/secrets", BINANCE_API_KEY="k" * 30))[0] == 400
     assert (await go("PATCH", "/settings", min_profit="x"))[0] == 400
     assert (await go("POST", "/trades/77/move", to="paid"))[0] == 400

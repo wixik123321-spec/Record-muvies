@@ -1,0 +1,30 @@
+import { useState } from "react";
+import { api, day, Dialog, Err, Field, formData, Panel, PHONE, useAct, useDesk } from "./lib.jsx";
+
+const key = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+const DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/wixik123321-spec/Record-muvies/tree/relay";          // гілка relay = вміст папки relay: назв зі скісною рискою Cloudflare не розуміє
+
+/** Дозвіл питаємо лише після дотику: інакше айфон відмовляє мовчки. */
+async function subscribe(vapid) {
+  if (!("Notification" in window) || !("PushManager" in window)) throw new Error("Сповіщення працюють лише в програмі, відкритій з іконки на екрані «Додому»");
+  if ((await Notification.requestPermission()) !== "granted") throw new Error("Айфон не дозволив сповіщення. Увімкни їх: «Параметри» → «Сповіщення» → «P2P Desk»");
+  const reg = await navigator.serviceWorker.ready, old = await reg.pushManager.getSubscription();
+  if (old) await old.unsubscribe();                                     // підписка могла лишитися від іншого сервера
+  return (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(vapid) })).toJSON();
+}
+
+export function Army() {
+  const { st } = useDesk(), a = st.army, { act, busy, error } = useAct(), [off, setOff] = useState(false);
+  if (!a.on) return <Panel title="Автоматичні оголошення"><p className="hint">Оголошення Bybit може збирати P2P.Army. Це сторонній сервіс, не Bybit; безкоштовно він дає 1000 запитів на місяць. Ключ програма передасть твоєму серверу і в себе не збереже.</p>
+    <ol><li>Зареєструйся на <a href="https://p2p.army/en/p2p-api" target="_blank" rel="noreferrer">P2P.Army</a>, обери тариф Free і скопіюй ключ.</li><li><a href={DEPLOY} target="_blank" rel="noreferrer">Створи свій безкоштовний сервер</a> у Cloudflare: увійди, дозволь доступ до GitHub і натисни Deploy. Потім скопіюй адресу, яка закінчується на workers.dev.</li><li>Встав адресу й ключ сюди.</li></ol>
+    <form onSubmit={(e) => { const d = formData(e); act(() => api("/army/connect", "POST", d)); }}><Field label="Адреса сервера"><input name="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="https://p2p-desk.назва.workers.dev" required /></Field>
+      <Field label="Ключ P2P.Army" hint="Не пароль від біржі. Пароль, коди й seed-фразу сюди не вводь."><input name="key" type="password" autoComplete="off" required /></Field><Err e={error} /><button className="main" disabled={busy}>{busy ? "Підключаю…" : "Підключити"}</button></form></Panel>;
+  return <Panel title="Автоматичні оголошення" right={<small className={a.error ? "down" : "up"}>{a.error ? "Є проблема" : "Працює"}</small>}>
+    {a.error && <p className="err">{a.error}</p>}
+    <p>{a.last ? `Остання перевірка у фоні, ${day(a.last.at)}: ${a.last.text}` : "Перша перевірка у фоні буде протягом двох годин, удень."}</p>
+    <p className="hint">Сервер сам перевіряє USDT за {st.settings.base_fiat} раз на дві години, з ранку до вечора{a.month && `. Витрачено запитів цього місяця: ${a.used} з ${a.month}`}. Умови бере з «Налаштувань»: сума, мінімальний прибуток, комісії, досвід людини.</p>
+    <Err e={error} /><div className="row">{PHONE && a.vapid && (a.push ? <button type="button" disabled={busy} onClick={() => act(() => api("/army/push", "POST", { sub: null }), "Сповіщення вимкнено")}>Вимкнути сповіщення</button> : <button type="button" className="main" disabled={busy} onClick={() => act(async () => api("/army/push", "POST", { sub: await subscribe(a.vapid) }), "Зараз прийде перше сповіщення")}>Увімкнути сповіщення</button>)}
+      <button type="button" className="danger" disabled={busy} onClick={() => setOff(true)}>Відключити</button></div>
+    {off && <Dialog title="Відключити P2P.Army?" onClose={() => setOff(false)}><p>Оголошення звідти зникнуть, сповіщення припиняться. Підключити знову можна тим самим ключем.</p><div className="row"><button type="button" className="danger" disabled={busy} onClick={() => act(() => api("/army", "DELETE"), "Відключено").then((r) => r && setOff(false))}>Відключити</button><button type="button" onClick={() => setOff(false)}>Скасувати</button></div></Dialog>}</Panel>;
+}

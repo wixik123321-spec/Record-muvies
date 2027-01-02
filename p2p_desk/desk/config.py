@@ -57,4 +57,5 @@ DEFAULTS = {
     "claude_model": "",
     "notify": {"opportunity": True, "price": True, "trade": True, "risk": True, "telegram": False},
     "price_alert_pct": 2.0,
+    "relay": {},                    # {"url", "token"}: твій сервер для P2P.Army; назовні не віддаємо
 }

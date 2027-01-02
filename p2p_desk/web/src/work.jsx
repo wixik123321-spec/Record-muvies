@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Chart from "./chart.jsx";
 import { api, Check, day, Dialog, Empty, Err, f, Field, formData, give, money, num, Panel, pct, PHONE, Risk, Risks, Select, signed, tone, useAct, useDesk } from "./lib.jsx";
+import { Army } from "./army.jsx";
 import { Breakdown, Kind, pair } from "./market.jsx";
 import { Copy } from "./phone.jsx";
 
@@ -155,6 +156,7 @@ export function Security() {
   return <>
     <Panel title="Мої підтвердження">{["Binance", "Bybit"].map((v) => <Check key={v} checked={!!st.settings.platform_ok[v]} onChange={(e) => act(() => api("/settings", "PATCH", { platform_ok: { [v]: e.target.checked } }))}>P2P на {v} працює в моєму акаунті й дозволений для моєї країни ({st.settings.country})</Check>)}
       <form onSubmit={(e) => { const d = formData(e); act(() => api("/settings", "PATCH", d), "Збережено"); }}><Field label="Правова підстава роботи з клієнтами" hint="Наприклад номер дозволу CASP або висновок юриста. Порожньо: модуль «Клієнти» лише рахує."><input name="c2c_legal" defaultValue={st.settings.c2c_legal} maxLength={300} key={st.settings.c2c_legal} /></Field><button disabled={busy}>Зберегти</button></form></Panel>
+    <Army />
     {PHONE && <Copy />}
     <Panel title="Які доступи потрібні">{st.permissions.map((g) => <div key={g.id} className="perm"><h3><b>{g.id}</b>{g.title}</h3>{g.items.map((i) => <div key={i.name}><span className={"st " + STATE[i.state][2]}><i aria-hidden="true">{STATE[i.state][0]}</i>{STATE[i.state][1]}</span><div><b>{i.name}</b><p>{i.why}. {i.rights}.</p></div></div>)}</div>)}</Panel>
     {!PHONE && <Panel title="Ключі"><p className="hint">Зберігаються зашифрованими на цьому комп'ютері й назад не показуються. Ніколи не вводь сюди seed-фразу, пароль або код 2FA: програмі вони не потрібні.</p>
