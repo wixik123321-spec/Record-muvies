@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api, day, Dialog, Err, Field, formData, Panel, PHONE, useAct, useDesk } from "./lib.jsx";
 
-const key = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
 const DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/wixik123321-spec/Record-muvies/tree/relay";          // гілка relay = вміст папки relay: назв зі скісною рискою Cloudflare не розуміє
 
@@ -11,15 +11,17 @@ async function subscribe(vapid) {
   if ((await Notification.requestPermission()) !== "granted") throw new Error("Айфон не дозволив сповіщення. Увімкни їх: «Параметри» → «Сповіщення» → «P2P Desk»");
   const reg = await navigator.serviceWorker.ready, old = await reg.pushManager.getSubscription();
   if (old) await old.unsubscribe();                                     // підписка могла лишитися від іншого сервера
-  return (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(vapid) })).toJSON();
+  return (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(vapid) })).toJSON();
 }
 
 export function Army() {
-  const { st } = useDesk(), a = st.army, { act, busy, error } = useAct(), [off, setOff] = useState(false);
+  const { st } = useDesk(), a = st.army, { act, busy, error } = useAct(), [off, setOff] = useState(false), [key, setKey] = useState(""), [show, setShow] = useState(false), k = key.replace(/\s+/g, "");
   if (!a.on) return <Panel title="Автоматичні оголошення"><p className="hint">Оголошення Bybit може збирати P2P.Army. Це сторонній сервіс, не Bybit; безкоштовно він дає 1000 запитів на місяць. Ключ програма передасть твоєму серверу і в себе не збереже.</p>
     <ol><li>Зареєструйся на <a href="https://p2p.army/en/p2p-api" target="_blank" rel="noreferrer">P2P.Army</a>, обери тариф Free і скопіюй ключ.</li><li><a href={DEPLOY} target="_blank" rel="noreferrer">Створи свій безкоштовний сервер</a> у Cloudflare: увійди, дозволь доступ до GitHub і натисни Deploy. Потім відкрий там Domains, увімкни Production і скопіюй адресу з цього рядка: вона закінчується на workers.dev.</li><li>Встав адресу й ключ сюди.</li></ol>
     <form onSubmit={(e) => { const d = formData(e); act(() => api("/army/connect", "POST", d)); }}><Field label="Адреса сервера"><input name="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="https://….workers.dev" required /></Field>
-      <Field label="Ключ P2P.Army" hint="Не пароль від біржі. Пароль, коди й seed-фразу сюди не вводь."><input name="key" type="password" autoComplete="off" required /></Field><Err e={error} /><button className="main" disabled={busy}>{busy ? "Підключаю…" : "Підключити"}</button></form></Panel>;
+      <Field label="Ключ P2P.Army" hint="Не пароль від біржі. Пароль, коди й seed-фразу сюди не вводь."><input name="key" className={show ? "" : "secret"} value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></Field>
+      <div className="row">{navigator.clipboard?.readText && <button type="button" onClick={() => navigator.clipboard.readText().then((t) => setKey(t.trim()), () => {})}>Вставити ключ</button>}<button type="button" onClick={() => setShow(!show)}>{show ? "Сховати" : "Показати"}</button>{k && <small className="muted">Символів: {k.length}, закінчується на {k.slice(-4)}</small>}</div><Err e={error} />
+      {/не прийняв ключ/.test(error?.message) && <p className="hint">Сервер працює, не підійшов саме ключ. Відкрий P2P.Army, скопіюй ключ кнопкою копіювання й звір кількість символів і кінець. Айфон міг сам підставити сюди збережений пароль.</p>}<button className="main" disabled={busy}>{busy ? "Підключаю…" : "Підключити"}</button></form></Panel>;
   return <Panel title="Автоматичні оголошення" right={<small className={a.error ? "down" : "up"}>{a.error ? "Є проблема" : "Працює"}</small>}>
     {a.error && <p className="err">{a.error}</p>}
     <p>{a.last ? `Остання перевірка у фоні, ${day(a.last.at)}: ${a.last.text}` : "Перша перевірка у фоні буде протягом двох годин, удень."}</p>

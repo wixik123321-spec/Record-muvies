@@ -61,6 +61,12 @@ def test_connect_and_sides(desk, relay):
     assert desk.army.status()["status"] == "active" and desk.army.view()["used"] == 2
 
 
+@pytest.mark.parametrize("text", [f"X-APIKEY: {KEY}", f'"{KEY}"', KEY[:6] + "\n" + KEY[6:], KEY + "\u200b"])
+def test_key_from_any_copy(desk, relay, text):
+    go(desk.army.connect(URL, text))
+    assert relay.key == KEY and desk.s["relay"]["token"] == TOKEN
+
+
 def test_sync_is_free_and_sends_terms(desk, relay):
     desk.set({"costs": {"buy_fee_pct": 0.2, "sell_fee_pct": 0.2}})
     go(desk.army.connect(URL, KEY))

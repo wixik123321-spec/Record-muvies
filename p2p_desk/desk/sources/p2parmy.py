@@ -68,7 +68,7 @@ class P2PArmy(Source):
 
     async def connect(self, url: str, key: str) -> None:
         url = address(url)
-        key = key.strip()
+        key = re.sub(r"(?i)^x-?api-?key[:=]", "", re.sub(r"[\s\u200b-\u200f\u2060\ufeff'\"`«»]+", "", key))       # разом із ключем часто копіюють зайве
         if not re.fullmatch(r"[\x21-\x7e]{8,300}", key):
             raise ValueError("Встав ключ із кабінету P2P.Army")
         self.error, self.pause_until, self.fails = "", 0, 0
