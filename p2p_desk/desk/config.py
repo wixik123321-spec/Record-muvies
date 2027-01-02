@@ -23,6 +23,8 @@ def data_dir() -> Path:
 
 
 EEA = set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE".split())
+EEA_LIMITS = {"Binance": "Binance з літа 2026 обмежив послуги для країн ЄЕЗ, зокрема Польщі, включно з P2P",
+              "Bybit": "Bybit переводить клієнтів з ЄЕЗ, зокрема Польщі, на bybit.eu і обмежує старі акаунти"}
 STABLE = {"USDT", "USDC", "FDUSD", "DAI", "EURC", "EURI"}
 ASSETS = ["USDT", "USDC", "BTC", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "TRX", "LTC", "TON"]
 FIATS = ["PLN", "EUR", "USD", "UAH", "GBP", "CZK", "RON", "HUF", "CHF", "SEK", "NOK", "DKK", "TRY"]

@@ -153,7 +153,7 @@ const KEYS = [["Binance, лише читання", ["BINANCE_API_KEY", "BINANCE_
 export function Security() {
   const { st } = useDesk(), { act, busy, error } = useAct(), [which, setWhich] = useState(null), sec = Object.fromEntries(st.secrets.map((s) => [s.name, s]));
   return <>
-    <Panel title="Мої підтвердження"><Check checked={!!st.settings.platform_ok.Binance} onChange={(e) => act(() => api("/settings", "PATCH", { platform_ok: { Binance: e.target.checked } }))}>Свій акаунт перевірено: P2P на Binance у ньому працює і дозволений для моєї країни ({st.settings.country})</Check>
+    <Panel title="Мої підтвердження">{["Binance", "Bybit"].map((v) => <Check key={v} checked={!!st.settings.platform_ok[v]} onChange={(e) => act(() => api("/settings", "PATCH", { platform_ok: { [v]: e.target.checked } }))}>P2P на {v} працює в моєму акаунті й дозволений для моєї країни ({st.settings.country})</Check>)}
       <form onSubmit={(e) => { const d = formData(e); act(() => api("/settings", "PATCH", d), "Збережено"); }}><Field label="Правова підстава роботи з клієнтами" hint="Наприклад номер дозволу CASP або висновок юриста. Порожньо: модуль «Клієнти» лише рахує."><input name="c2c_legal" defaultValue={st.settings.c2c_legal} maxLength={300} key={st.settings.c2c_legal} /></Field><button disabled={busy}>Зберегти</button></form></Panel>
     {PHONE && <Copy />}
     <Panel title="Які доступи потрібні">{st.permissions.map((g) => <div key={g.id} className="perm"><h3><b>{g.id}</b>{g.title}</h3>{g.items.map((i) => <div key={i.name}><span className={"st " + STATE[i.state][2]}><i aria-hidden="true">{STATE[i.state][0]}</i>{STATE[i.state][1]}</span><div><b>{i.name}</b><p>{i.why}. {i.rights}.</p></div></div>)}</div>)}</Panel>

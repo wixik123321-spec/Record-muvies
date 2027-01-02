@@ -75,6 +75,16 @@ def test_eea_gate(desk):
     assert desk.opps[0]["risk"] != "critical" and not desk.banner()
 
 
+@pytest.mark.parametrize("venue", ["Bybit", "bybit", "Bybit EU"])
+def test_eea_gate_bybit(desk, venue):
+    desk.add_user_offers(venue, [offer("ask", "4.10", "S"), offer("bid", "4.20", "B")])
+    desk.recompute()
+    assert desk.opps[0]["risk"] == "critical" and "bybit.eu" in str(desk.opps[0]["risks"]) and not desk.banner()
+    desk.set({"platform_ok": {"Bybit": True}})
+    desk.recompute()
+    assert desk.opps[0]["risk"] != "critical"
+
+
 def test_same_person_is_not_a_pair(desk):
     put(desk, offer("ask", "4.10", "X"), offer("bid", "4.20", "x"))
     assert desk.opps == []

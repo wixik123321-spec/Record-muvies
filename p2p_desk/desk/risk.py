@@ -2,7 +2,7 @@
 import time
 from decimal import Decimal
 
-from .config import EEA, RISK_ORDER, STABLE
+from .config import EEA, EEA_LIMITS, RISK_ORDER, STABLE
 from .money import dec, fg, fmt, fpct
 
 # Наскільки легко платник може повернути платіж (евристика, не правило банку)
@@ -49,8 +49,9 @@ def price_sanity(o: dict, fair, who: str) -> list[dict]:
 
 def platform(venues, asset, s: dict) -> list[dict]:
     r = []
-    if s["country"] in EEA and "Binance" in venues and not s["platform_ok"].get("Binance"):
-        r.append(item("platform_eea", "critical", "Binance з літа 2026 обмежив послуги для країн ЄЕЗ, зокрема Польщі, включно з P2P. Перевір свій акаунт і підтвердь доступ у «Безпека й API»"))
+    for name, why in EEA_LIMITS.items():
+        if s["country"] in EEA and not s["platform_ok"].get(name) and any(name.lower() in (v or "").lower() for v in venues):
+            r.append(item("platform_eea", "critical", f"{why}. Перевір, чи працює P2P у твоєму акаунті, і підтвердь це в «Безпека й API»"))
     if s["country"] in EEA and asset == "USDT":
         r.append(item("usdt_mica", "info", "USDT не має дозволу MiCA: ліцензовані біржі ЄС обмежують торгівлю ним"))
     return r

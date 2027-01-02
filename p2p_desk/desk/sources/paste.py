@@ -15,6 +15,7 @@ ORDERS = re.compile(r"(" + NUM + r")\s*(?:orders?|trades?|ордер\w*|замо
 RATE = re.compile(r"(\d{1,3}(?:[.,]\d+)?)\s*%")
 LIMIT = re.compile(r"(" + NUM + r")\s*([^\d\s]{1,4})?\s*[-–—~]\s*[^\d\s]{0,4}\s*(" + NUM + r")")
 AVAIL = re.compile(r"(?:available|доступн\w*|dostępn\w*|кількість|количество|quantity|amount)\D{0,12}(" + NUM + r")", re.I)
+WAIT = re.compile(r"(?<![\d.,])\d{1,3}\s*(?:min(?:ut\w*|s)?|хв(?:илин\w*)?|мин(?:ут\w*)?)(?!\w)(?:\(s\))?\.?", re.I)     # час на оплату: «15 min» — не ціна
 STOP = re.compile(r"^(buy|sell|купити|продати|купить|продать|kup|sprzedaj|limits?|ліміт\w*|лимит\w*|price|ціна|цена|cena|available|доступн\w*|dostępn\w*|online|онлайн|verified|advertiser\w*|payment\w*|trade|p2p)\b", re.I)
 
 
@@ -32,7 +33,7 @@ def _cash(t, default):
 
 def parse_text(text: str, asset: str, fiat: str, side: str) -> list[dict]:
     """Блок = одне оголошення. Новий блок починається з рядка-ніка після того, як попередній уже має ціну."""
-    lines = [re.sub(r"[ \t]+", " ", l).strip() for l in text.replace("\u00a0", " ").splitlines()]
+    lines = [re.sub(r"[ \t]+", " ", WAIT.sub(" ", l)).strip(" |·") for l in text.replace("\u00a0", " ").splitlines()]
     lines = [l for l in lines if l]
     blocks, cur = [], []
 

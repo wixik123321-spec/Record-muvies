@@ -33,6 +33,14 @@ def test_paste_ukrainian():
     assert (o["price"], o["available"], o["min_fiat"], o["max_fiat"], o["orders"], o["rate"]) == (D("41.85"), 12500, 1000, 50000, 300, 99.1)
 
 
+@pytest.mark.parametrize("wait", ["15 min", "15 Min(s)", "15 хв", "| 15 минут", "Payment time 15 minutes"])
+def test_paste_bybit_payment_time_is_not_price(wait):
+    text = f"KryptoJan\n1254 Order(s) | 99%\n{wait}\n4.115 PLN\n5,230.5500 USDT\n500.00 ~ 20,000.00 PLN\nBLIK\nBuy USDT\nAnna\n870 Order(s) | 97%\n{wait}\n4.13 PLN\n1,000.0000 USDT\n100 ~ 4,000 PLN\nRevolut\nBuy USDT"
+    a, b = parse(text, "USDT", "PLN", "ask")
+    assert (a["nick"], a["price"], a["available"], a["min_fiat"], a["max_fiat"], a["orders"], a["rate"]) == ("KryptoJan", D("4.115"), D("5230.55"), 500, 20000, 1254, 99)
+    assert (b["nick"], b["price"], b["max_fiat"], b["payments"]) == ("Anna", D("4.13"), 4000, ["Revolut"])
+
+
 def test_paste_csv_and_garbage():
     a, b = parse("side;price;min;max;nick;payments\nпокупець;4,31;100;5000;Petro;BLIK|Revolut\nпродавець;4,29;;;;", "USDT", "PLN", "ask")
     assert (a["side"], a["price"], a["payments"]) == ("bid", D("4.31"), ["BLIK", "Revolut"]) and b["side"] == "ask"

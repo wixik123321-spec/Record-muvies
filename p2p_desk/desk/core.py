@@ -539,8 +539,8 @@ class Desk:
 
     def banner(self) -> str:
         s = self.s
-        if s["country"] in EEA and not s["platform_ok"].get("Binance"):
-            return "За повідомленнями ЗМІ, Binance з 1 липня 2026 обмежив P2P для мешканців ЄС, зокрема Польщі. Перевір свій акаунт: поки не підтвердиш доступ, угоди на Binance заблоковано."
+        if s["country"] in EEA and not any(s["platform_ok"].values()):
+            return "За повідомленнями ЗМІ, Binance і Bybit обмежили глобальні платформи для мешканців ЄС, зокрема Польщі. Перевір, чи працює P2P у твоєму акаунті: поки не підтвердиш, угоди на цих біржах заблоковано."
         return ""
 
 
