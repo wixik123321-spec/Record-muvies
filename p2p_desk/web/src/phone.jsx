@@ -13,10 +13,8 @@ export function Install({ skip }) {
     <small>Те, що введеш тут без встановлення, в іконці не з'явиться.</small></main>;
 }
 
-export function Boot({ err, step }) {
-  return <main className="boot first"><Logo /><h1>{err ? "Не вдалося відкрити" : "P2P Desk"}</h1>
-    <p role="status">{err ? err.message : step || "Запускаю…"}</p>
-    {err ? <><button type="button" className="main" onClick={() => location.reload()}>Спробувати ще раз</button><Files /></> : <><div className="bar-wait" aria-hidden="true"><i /></div><small>Першого разу це довше: програма завантажується на телефон.</small></>}</main>;
+export function Boot({ err }) {
+  return <main className="boot first"><Logo /><h1>Не вдалося відкрити</h1><p role="status">{err.message}</p><button type="button" className="main" onClick={() => location.reload()}>Спробувати ще раз</button><Files /></main>;
 }
 
 function Files() {

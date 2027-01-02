@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { api, Ctx, day, PHONE, useLive } from "./lib.jsx";
 import { Arbitrage, Dashboard, Market, Signals } from "./market.jsx";
 import { Clients, History, Portfolio, Security, Settings, Trades } from "./work.jsx";
+import { Intro } from "./intro.jsx";
 import { Boot, Install, needInstall } from "./phone.jsx";
 import "./style.css";
 
@@ -65,10 +66,12 @@ function App() {
   useEffect(() => { const h = () => setTab(location.hash.slice(1) || "dashboard"); addEventListener("hashchange", h); return () => removeEventListener("hashchange", h); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("theme", theme); }, [theme]);
   useEffect(() => { if (msg) { const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); } }, [msg]);
+  const [intro, setIntro] = useState(PHONE);
   const desk = useMemo(() => ({}), []);
   Object.assign(desk, { st, load, go, toast: setMsg });
   const value = useMemo(() => ({ ...desk, ask: (q) => desk.ask?.(q) }), [st, load, go]);
-  if (PHONE && !st) return <Boot err={err} step={step} />;
+  if (PHONE && !st && err) return <Boot err={err} />;
+  if (intro) return <Intro step={step} ready={!!st} done={() => setIntro(false)} />;
   if (!st) return <main className="boot"><p>{err ? (err.status === 401 ? err.message : "Програма не відповідає. Перевір, чи відкрите вікно запуску.") : "Завантажую…"}</p></main>;
   const cur = TABS.find((t) => t[0] === tab) || TABS[0], Page = cur[2], count = { trades: st.trades.length, arbitrage: st.opps.filter((o) => o.ok).length };
   const age = st.now - st.spot_ts, stale = age > 120;
