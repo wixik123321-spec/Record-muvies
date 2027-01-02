@@ -2,7 +2,7 @@
   "name": "p2p-desk-web",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build" },
+  "scripts": { "dev": "vite", "build": "vite build", "phone": "node ../phone/build.mjs" },
   "dependencies": { "@fontsource-variable/onest": "^5", "react": "^19", "react-dom": "^19" },
-  "devDependencies": { "@vitejs/plugin-react": "^5", "vite": "^7" }
+  "devDependencies": { "@vitejs/plugin-react": "^5", "pyodide": "314.0.8", "vite": "^7" }
 }

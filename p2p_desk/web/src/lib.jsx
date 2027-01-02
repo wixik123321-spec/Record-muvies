@@ -3,7 +3,40 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 export const Ctx = createContext(null);
 export const useDesk = () => useContext(Ctx);
 
+/** Телефонна збірка: замість сервера — фоновий потік у цьому ж браузері. */
+export const PHONE = import.meta.env.MODE === "phone";
+const wait = new Map(), hear = new Set();
+let worker, seq = 0;
+export function engine() {
+  if (!worker) {
+    worker = new Worker(new URL(`app/${import.meta.env.VITE_REL}/worker.js`, document.baseURI), { type: "module" });
+    worker.onmessage = ({ data: m }) => {
+      if (m.event) return hear.forEach((f) => f(m));
+      const [ok, no] = wait.get(m.id); wait.delete(m.id);
+      m.error ? no(new Error(m.error)) : ok(m);
+    };
+    worker.onerror = (e) => hear.forEach((f) => f({ event: "fatal", text: "Не вдалося запустити програму. Онови iOS до останньої версії та спробуй ще раз. " + (e.message || "") }));
+  }
+  return worker;
+}
+export const call = (cmd, data) => new Promise((ok, no) => { const id = ++seq; wait.set(id, [ok, no]); engine().postMessage({ id, cmd, ...data }); });
+
+/** Віддати файл: на айфоні через «Поділитися», деінде звичайним завантаженням. */
+export async function give(name, type, data) {
+  const file = new File([data], name, { type });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
 export async function api(path, method = "GET", body) {
+  if (PHONE) {
+    const { status, text } = await call("api", { method, path: "/api" + path, body: body && JSON.stringify(body) }), d = path.endsWith(".csv") && status === 200 ? text : JSON.parse(text);
+    if (status >= 400) throw Object.assign(new Error(d.error), { field: d.field, status });
+    return d;
+  }
   const r = await fetch("/api" + path, { method, headers: { "x-desk": "1", ...(body ? { "content-type": "application/json" } : {}) }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || "Помилка " + r.status), { field: d.field, status: r.status });
@@ -12,10 +45,21 @@ export async function api(path, method = "GET", body) {
 
 /** Стан приходить цілим знімком: сервер каже «changed», ми перечитуємо. Запізніла стара відповідь не затирає новішу. */
 export function useLive() {
-  const [st, setSt] = useState(null), [online, setOnline] = useState(false), [err, setErr] = useState(null);
+  const [st, setSt] = useState(null), [online, setOnline] = useState(false), [err, setErr] = useState(null), [step, setStep] = useState("");
   const load = useCallback(() => api("/state").then((s) => (setSt((old) => (old && old.now > s.now ? old : s)), setErr(null)), setErr), []);
   useEffect(() => {
     let ws, t, dead = false, wait = 1000, queued;
+    if (PHONE) {
+      const on = (m) => {
+        if (m.event === "step") setStep(m.text);
+        else if (m.event === "fatal") setErr(Object.assign(new Error(m.text), { fatal: true }));
+        else { setOnline(true); clearTimeout(queued); queued = setTimeout(load, 60); }
+      };
+      hear.add(on); engine();
+      const net = () => setOnline(navigator.onLine);
+      addEventListener("online", net); addEventListener("offline", net);
+      return () => { hear.delete(on); removeEventListener("online", net); removeEventListener("offline", net); };
+    }
     const open = () => {
       ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
       ws.onopen = () => { setOnline(true); wait = 1000; load(); };
@@ -25,7 +69,7 @@ export function useLive() {
     load(); open();
     return () => { dead = true; clearTimeout(t); ws.close(); };
   }, [load]);
-  return { st, online, err, load };
+  return { st, online, err, load, step };
 }
 
 export const num = (x) => (x === null || x === undefined || x === "" ? null : Number(x));

@@ -32,9 +32,11 @@ JSON_COLS = {"payments", "data", "costs", "kyc"}
 
 
 class DB:
-    def __init__(self, path: Path | str):
+    def __init__(self, path: Path | str, image: bytes | None = None):
         self.lock = threading.RLock()
         self.con = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
+        if image:
+            self.con.deserialize(image)
         self.con.row_factory = sqlite3.Row
         self.con.executescript("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;" + SCHEMA)
         if str(path) != ":memory:":

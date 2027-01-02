@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import ai, commands
 from .clients import KYC
-from .config import APP, ASSETS, EEA, FIATS, data_dir
+from .config import APP, ASSETS, EEA, FIATS, PHONE, data_dir
 from .core import Desk
 from .money import calc, dec, out, price_for_profit
 from .sources.base import SourceError
@@ -42,6 +42,13 @@ def permissions(d: Desk) -> list[dict]:
     st = {x["id"]: x["status"] for x in [*(s.status() for s in d.sources), ai.status(d)]}
     def row(name, why, rights, state): return {"name": name, "why": why, "rights": rights, "state": state}
     def key(id_): return {"inactive": "off", "error": "error"}.get(st[id_], "on")
+    if PHONE:
+        return [
+            {"id": "A", "title": "Обов'язкові", "items": [row("Інтернет: data-api.binance.vision, api.nbp.pl, api.frankfurter.dev", "Біржові ціни й курси валют", "Тільки читання публічних даних, без ключів", "on"),
+                                                          row("Сховище браузера", "Угоди, клієнти, налаштування", "Лише на цьому телефоні. Нікуди не надсилаються", "on")]},
+            {"id": "B", "title": "Додаткові", "items": [row("Ключі Binance, Bybit, Claude, Telegram", "На телефоні не використовуються", "Вони є лише у версії для комп'ютера", "never")]},
+            {"id": "E", "title": "Для управління фінансами та угодами", "items": [row("Торгівля, виведення, банк", "Не запитую", "Оплату, підтвердження платежу й відпускання монет робиш тільки ти на платформі", "never")]},
+        ]
     return [
         {"id": "A", "title": "Обов'язкові", "items": [row("Інтернет: data-api.binance.vision, api.nbp.pl, api.frankfurter.dev", "Біржові ціни й курси валют", "Тільки читання публічних даних, без ключів", "on"),
                                                       row("Папка даних програми", "База, журнал, ключ шифрування", "Лише власна папка " + str(data_dir()), "on")]},
@@ -59,7 +66,7 @@ def state(d: Desk) -> dict:
     now = time.time()
     book = sorted(d.offers(), key=lambda o: -o["fetched"])[:400]
     return {
-        "now": now, "settings": d.s, "banner": d.banner(), "advice": d.advise(), "market": d.market, "opps": d.opps, "signals": [s for s in d.signals if s["valid_until"] > now],
+        "now": now, "phone": PHONE, "settings": d.s, "banner": d.banner(), "advice": d.advise(), "market": d.market, "opps": d.opps, "signals": [s for s in d.signals if s["valid_until"] > now],
         "offers": [{**o, "fresh": now - o["fetched"] <= d.max_age(o), "valid_until": d.valid_until(o)} for o in book],
         "trades": [d.trades.view(t) for t in d.open_trades()], "portfolio": d.portfolio(),
         "clients": d.clients.all(), "requests": d.clients.requests(), "matches": d.clients.matches(), "legal_ok": bool(d.s["c2c_legal"]), "kyc": [{"id": k, "text": v} for k, v in KYC.items()],

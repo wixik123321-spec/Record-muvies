@@ -6,6 +6,8 @@ from decimal import Decimal
 
 import httpx
 
+from ..config import PHONE
+
 UA = {"User-Agent": "p2p-desk/1.0"}
 
 
@@ -58,6 +60,8 @@ class Source:
         return self.desk.vault.get(name)
 
     def status(self) -> dict:
+        if PHONE and self.needs:
+            return {"id": self.id, "name": self.name, "role": self.role, "docs": self.docs, "limits": "", "status": "unavailable", "why": "Є лише у версії для комп'ютера: ключі на телефоні не зберігаються", "last_ok": None, "needs": []}
         miss = [n for n in self.needs if not self.secret(n)]
         st = "inactive" if miss else "error" if self.error else "active" if self.last_ok else "ready"
         return {"id": self.id, "name": self.name, "role": self.role, "docs": self.docs, "limits": self.limits, "status": st,

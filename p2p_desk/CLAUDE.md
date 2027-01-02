@@ -13,3 +13,4 @@
 Код: `desk/money.py` (розрахунок), `arbitrage.py` (пари), `risk.py`, `signals.py`, `trades.py` (етапи угоди), `clients.py`, `commands.py` (мова), `core.py` (цикл), `sources/` (біржі), `server.py`, `web/src`.
 Нова біржа: клас `Source` у `desk/sources/` з методом `offers(asset, fiat)`, потім додай його в `Desk.__init__` і `refresh`.
 Тести: `pip install -r requirements-dev.txt`, `python -m pytest`, живі джерела `python -m pytest -m live`. Після змін у `web/src`: `cd web && npm install && npm run build`.
+Телефонна версія: те саме ядро в браузері (Pyodide), `phone/` (запуск, сховище, замінники пакетів). Після змін у `desk/`, `phone/` чи `web/src`: `cd web && npm run phone`, вона збирає сайт GitHub Pages у `../docs`. Даних і ключів там немає.

@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
-from .config import FIATS
+from .config import FIATS, PHONE
 from .sources.base import SourceError
 
 log = logging.getLogger("desk")
@@ -26,6 +26,8 @@ class Command(BaseModel):
 
 
 def status(desk) -> dict:
+    if PHONE:
+        return {"id": "claude", "name": "Claude: розуміння складних фраз", "role": "Команди розбирає вбудований розбірник", "docs": "https://platform.claude.com/docs", "limits": "", "status": "unavailable", "why": "Є лише у версії для комп'ютера: ключі на телефоні не зберігаються", "last_ok": None, "needs": []}
     key, model = desk.vault.get("ANTHROPIC_API_KEY"), desk.s["claude_model"] or os.environ.get("CLAUDE_MODEL", "")
     try:
         import anthropic  # noqa: F401

@@ -1,0 +1,2 @@
+Pyodide 314.0.8, MPL-2.0, без змін: https://github.com/pyodide/pyodide
+Містить CPython, ліцензія PSF: https://docs.python.org/3/license.html

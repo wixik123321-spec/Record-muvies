@@ -463,9 +463,9 @@ class Desk:
         s = self.s
         done = await asyncio.gather(self.job("spot", s["spot_interval"], self.load_spot), self.job("fx", 6 * 3600, self.load_fx))
         jobs = [self.job("vol", 3600, self.load_vol)]
-        if self.bybit.status()["status"] != "inactive":
+        if self.bybit.status()["status"] not in ("inactive", "unavailable"):
             jobs += [self.job(f"p2p:{w['asset']}:{w['fiat']}", w["interval"], lambda w=w: self.load_p2p(w["asset"], w["fiat"])) for w in self.watch() if w["enabled"]]
-        if s["mode"] == "auto" and self.account.status()["status"] != "inactive":
+        if s["mode"] == "auto" and self.account.status()["status"] not in ("inactive", "unavailable"):
             jobs.append(self.job("orders", 900, self.sync_orders))
         done += await asyncio.gather(*jobs)
         return any(done)
@@ -525,7 +525,7 @@ class Desk:
         if m:
             return {"kind": "client", "title": f"Зведи клієнтів: {m['seller']['name']} і {m['buyer']['name']}", "text": f"Твоя маржа {fmt(q2(m['calc']['net']), m['fiat'])}", "steps": [], "net": m["calc"]["net"], "fiat": m["fiat"]}
         if not self.fresh_offers(time.time()):
-            return {"kind": "nodata", "title": "Немає свіжих P2P-оголошень", "text": "Без них я не називаю жодних прибутків. Скопіюй список оголошень зі сторінки P2P і встав у «Ринок P2P», або підключи Bybit P2P API.", "steps": [], "net": None, "fiat": ""}
+            return {"kind": "nodata", "title": "Немає свіжих P2P-оголошень", "text": "Без них я не називаю жодних прибутків. Скопіюй список оголошень зі сторінки P2P і встав у «Ринок P2P», або введи ціни вручну.", "steps": [], "net": None, "fiat": ""}
         bad = next((o for o in self.opps if not o["ok"]), None)
         mk = max((m for m in self.market if m["maker"] and m["maker"]["calc"]["net_pct"] >= dec(m["min_profit"])), key=lambda m: m["maker"]["calc"]["net_pct"], default=None)
         if bad:
@@ -540,8 +540,7 @@ class Desk:
     def banner(self) -> str:
         s = self.s
         if s["country"] in EEA and not s["platform_ok"].get("Binance"):
-            return ("За повідомленнями ЗМІ та галузевих сайтів, Binance з 1 липня 2026 обмежив послуги для мешканців ЄЕЗ, зокрема Польщі, і P2P теж. Перевір повідомлення у своєму акаунті Binance. "
-                    "Поки не підтвердиш доступ у «Безпека й API», угоди на Binance заблоковано.")
+            return "За повідомленнями ЗМІ, Binance з 1 липня 2026 обмежив P2P для мешканців ЄС, зокрема Польщі. Перевір свій акаунт: поки не підтвердиш доступ, угоди на Binance заблоковано."
         return ""
 
 

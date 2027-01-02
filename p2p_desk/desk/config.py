@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
+PHONE = os.environ.get("DESK_PHONE") == "1"          # працює в браузері телефона, без сервера й ключів
 
 
 def load_env(path: Path = APP / ".env") -> None:

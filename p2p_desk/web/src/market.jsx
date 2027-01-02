@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Chart from "./chart.jsx";
-import { api, clock, Dialog, Empty, Err, f, Field, formData, left, money, num, Panel, pct, round, Risk, Risks, Select, signed, tone, useAct, useDesk } from "./lib.jsx";
+import { api, clock, Dialog, Empty, Err, f, Field, formData, left, money, num, Panel, pct, PHONE, round, Risk, Risks, Select, signed, tone, useAct, useDesk } from "./lib.jsx";
 
 export const pair = (o) => `${o.asset} · ${o.fiat}${o.sell_fiat && o.sell_fiat !== o.fiat ? " → " + o.sell_fiat : ""}`;
 
@@ -42,6 +42,7 @@ export function Dashboard() {
 }
 
 /* ---------- Ринок ---------- */
+const HEAD = { nick: "Нік", price: "Ціна", available: "Монет", min_fiat: "Ліміт від", max_fiat: "Ліміт до", orders: "Ордерів", rate: "Виконання, %" };
 function Paste({ onClose, start }) {
   const { st } = useDesk(), { act, busy, error } = useAct(), [items, setItems] = useState(null);
   const [q, setQ] = useState({ venue: "Binance", asset: start?.asset || "USDT", fiat: start?.fiat || st.settings.base_fiat, side: "ask", text: "" });
@@ -51,16 +52,17 @@ function Paste({ onClose, start }) {
   const assets = [...new Set([...st.lists.assets, ...st.market.map((m) => m.asset)])];
   return <Dialog title="Оголошення з P2P" onClose={onClose} wide>
     {!items ? <form onSubmit={(e) => { e.preventDefault(); act(() => api("/offers/parse", "POST", q)).then((r) => r && setItems(r.items.length ? r.items : [blank])); }}>
+      {PHONE && <p className="hint">Зроби знімок екрана зі списком на біржі й відкрий його у «Фото». Затримай палець на тексті → «Вибрати все» → «Копіювати», і встав сюди. Далі перевіриш, чи програма все правильно прочитала.</p>}
       <div className="grid4"><Field label="Біржа"><input value={q.venue} onChange={up("venue")} list="venues" /><datalist id="venues"><option>Binance</option><option>Bybit</option><option>OKX</option></datalist></Field>
         <Field label="Монета"><Select value={q.asset} onChange={up("asset")} options={assets} /></Field><Field label="Валюта"><Select value={q.fiat} onChange={up("fiat")} options={st.lists.fiats} /></Field>
         <Field label="Хто в списку"><Select value={q.side} onChange={up("side")} options={[["ask", "Продавці (вкладка «Купити»)"], ["bid", "Покупці (вкладка «Продати»)"]]} /></Field></div>
-      <Field label="Скопійований список або CSV" hint="Відкрий P2P на біржі, виділи кілька оголошень, скопіюй і встав сюди. Далі перевіриш, чи програма все правильно прочитала."><textarea rows={10} value={q.text} onChange={up("text")} placeholder={"CryptoKing\n1254 orders  99.20% completion\nzł 4.215\nAvailable 5,230.55 USDT\nLimit 500.00 - 20,000.00 PLN\nBLIK"} /></Field>
+      <Field label="Скопійований список або CSV" hint={PHONE ? "" : "Відкрий P2P на біржі, виділи кілька оголошень, скопіюй і встав сюди. Далі перевіриш, чи програма все правильно прочитала."}><textarea rows={PHONE ? 6 : 10} value={q.text} onChange={up("text")} placeholder={"CryptoKing\n1254 orders  99.20% completion\nzł 4.215\nAvailable 5,230.55 USDT\nLimit 500.00 - 20,000.00 PLN\nBLIK"} /></Field>
       <Err e={error} /><div className="row"><button className="main" disabled={busy || !q.text.trim()}>Розпізнати</button><button type="button" onClick={() => setItems([blank])}>Ввести вручну</button></div>
     </form> : <form onSubmit={(e) => { e.preventDefault(); act(() => api("/offers", "POST", { venue: q.venue, items: items.filter((x) => String(x.price).trim()) }), "Оголошення збережено").then((r) => r && onClose()); }}>
       <p className="hint">Звір ціни й ліміти з біржею: від них залежить увесь розрахунок. {q.side === "ask" ? "Це продавці: ти купуєш у них." : "Це покупці: ти продаєш їм."}</p>
       <div className="scroll"><table className="edit"><thead><tr><th>Нік</th><th>Ціна, {q.fiat}</th><th>Монет</th><th>Ліміт від</th><th>Ліміт до</th><th>Ордерів</th><th>Виконання, %</th><th>Оплата</th><th /></tr></thead>
-        <tbody>{items.map((x, i) => <tr key={i}>{["nick", "price", "available", "min_fiat", "max_fiat", "orders", "rate"].map((k) => <td key={k}><input aria-label={k} className={k === "nick" ? "" : "n"} inputMode={k === "nick" ? "text" : "decimal"} value={x[k] ?? ""} onChange={(e) => edit(i, k, e.target.value)} /></td>)}
-          <td><input aria-label="Оплата" value={x.payments.join(", ")} onChange={(e) => edit(i, "payments", e.target.value.split(/,\s*/))} /></td><td><button type="button" className="icon" aria-label="Прибрати рядок" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button></td></tr>)}</tbody></table></div>
+        <tbody>{items.map((x, i) => <tr key={i}>{["nick", "price", "available", "min_fiat", "max_fiat", "orders", "rate"].map((k) => <td key={k} data-l={HEAD[k]}><input aria-label={HEAD[k]} className={k === "nick" ? "" : "n"} inputMode={k === "nick" ? "text" : "decimal"} value={x[k] ?? ""} onChange={(e) => edit(i, k, e.target.value)} /></td>)}
+          <td data-l="Оплата"><input aria-label="Оплата" value={x.payments.join(", ")} onChange={(e) => edit(i, "payments", e.target.value.split(/,\s*/))} /></td><td><button type="button" className="icon" aria-label="Прибрати рядок" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button></td></tr>)}</tbody></table></div>
       <Err e={error} /><div className="row"><button className="main" disabled={busy || !items.length}>Зберегти {items.length}</button><button type="button" onClick={() => setItems([...items, blank])}>Ще рядок</button><button type="button" onClick={() => setItems(null)}>Назад</button></div>
     </form>}
   </Dialog>;
@@ -160,7 +162,7 @@ export function Arbitrage() {
       <div className="big"><strong className={tone(o.calc.net)}>{signed(o.calc.net, o.fiat)}</strong><span>{pct(o.calc.net_pct)} від {money(o.calc.buy_sum, o.fiat)}</span></div>
       <p className="hint">Обсяг обмежує: {o.limited_by}. Якщо ринок піде проти: {signed(o.net_worst, o.fiat)}. Ціни діють ще {left(o.valid_until - st.now)}.</p>
       <Risks items={o.risks.filter((r) => r.level !== "info")} /><button type="button" className={o.ok ? "main" : ""} onClick={() => setDeal(o)}>{o.ok ? "Готую угоду" : "Переглянути"}</button></article>)}</div>
-      : <Empty title={st.offers.some((o) => o.fresh) ? "Вигідних пар зараз немає" : "Немає свіжих оголошень"}>{st.offers.some((o) => o.fresh) ? `Після всіх витрат жодна пара не дає твоїх ${min || st.settings.min_profit}%. Це нормально: більшість часу ринок рівний.` : <>Програма не вигадує цін. <button type="button" className="link" onClick={() => go("market")}>Встав оголошення</button> з P2P або підключи Bybit P2P API.</>}</Empty>}
+      : <Empty title={st.offers.some((o) => o.fresh) ? "Вигідних пар зараз немає" : "Немає свіжих оголошень"}>{st.offers.some((o) => o.fresh) ? `Після всіх витрат жодна пара не дає твоїх ${min || st.settings.min_profit}%. Це нормально: більшість часу ринок рівний.` : <>Програма не вигадує цін. <button type="button" className="link" onClick={() => go("market")}>Встав оголошення</button> з P2P{PHONE ? "." : " або підключи Bybit P2P API."}</>}</Empty>}
     <Calculator />{deal && <StartDeal o={deal} onClose={() => setDeal(null)} />}
   </>;
 }

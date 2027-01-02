@@ -122,7 +122,7 @@ def _opp(o) -> str:
     return f"{o['asset']}: купити по {fmt(c['buy_price'], o['fiat'])}, продати по {fmt(c['sell_price'], o['sell_fiat'])}, обсяг {fmt(q2(c['buy_sum']), o['fiat'])} → чистими {fmt(q2(c['net']), o['fiat'])} ({fpct(c['net_pct'])}){x}"
 
 
-NO_OFFERS = "Свіжих оголошень немає, тому прибуток не вигадую. Встав скопійований список у «Ринок P2P» або підключи Bybit P2P API."
+NO_OFFERS = "Свіжих оголошень немає, тому прибуток не вигадую. Встав скопійований список у «Ринок P2P» або введи ціни вручну."
 
 
 async def handle(desk, text: str) -> dict:
