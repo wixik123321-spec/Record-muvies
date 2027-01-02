@@ -1,0 +1,8 @@
+{
+  "name": "p2p-desk-web",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": { "@fontsource-variable/onest": "^5", "react": "^19", "react-dom": "^19" },
+  "devDependencies": { "@vitejs/plugin-react": "^5", "vite": "^7" }
+}
