@@ -11,7 +11,7 @@ from decimal import Decimal
 
 import httpx
 
-from . import arbitrage, risk, signals
+from . import arbitrage, pays, risk, signals
 from .clients import Clients
 from .config import ASSETS, DEFAULTS, EEA, FIATS, RISK_ORDER, STABLE, data_dir
 from .db import DB
@@ -64,7 +64,7 @@ def _country(v):
 
 
 def _pays(v):
-    return [str(p).strip()[:40] for p in v if str(p).strip()][:30]
+    return pays.clean(v)
 
 
 CHECK = {"base_fiat": _one(FIATS), "country": _country, "mode": _one(["analysis", "semi", "auto"]), "min_profit": _num(0, 50), "max_risk": _one(RISK_ORDER[:3]), "min_amount": _num(0, 1e7),
@@ -141,6 +141,7 @@ class Desk:
         for w in rows:
             k = float(self.fx(s["base_fiat"], w["fiat"]) or 1)
             w["own"] = {f: w[f] for f in ("min_profit", "max_risk", "min_amount", "max_amount", "interval")}
+            w["pays"] = [p for p in pays.clean(w["payments"] or s["payments"]) if p != pays.ANY]        # що діє насправді: своє або загальне
             for f in ("min_amount", "max_amount"):
                 w[f] = round(s[f] * k, 2) if w[f] is None else w[f]
             w["min_profit"] = s["min_profit"] if w["min_profit"] is None else w["min_profit"]
@@ -363,9 +364,12 @@ class Desk:
             self._normal[key] = sum(mid) / 2 if good else fair
         return self._normal[key]
 
+    def pays_of(self, asset, fiat) -> list[str]:
+        return next((w["pays"] for w in self.watch() if (w["asset"], w["fiat"]) == (asset, fiat)), self.s["payments"])
+
     def ctx(self):
-        self._normal = {}
-        return arbitrage.Ctx(self.s, risk.bank_moved(self.db, self.s), self.fx, self.normal, self.adverse)
+        self._normal, own = {}, {(w["asset"], w["fiat"]): w["pays"] for w in self.watch()}
+        return arbitrage.Ctx(self.s, risk.bank_moved(self.db, self.s), self.fx, self.normal, self.adverse, lambda a, f: own.get((a, f), self.s["payments"]))
 
     def recompute(self) -> None:
         now, ctx, watch = time.time(), self.ctx(), self.watch()
@@ -519,7 +523,7 @@ class Desk:
             await self.job("army", 60, self.load_army)
         w = next((w for w in self.watch() if (w["asset"], w["fiat"]) == (asset, fiat)), None)
         pair, age = f"{asset} за {fiat}", time.time() - army.seen.get((asset, fiat), 0)
-        if age < 300 and army.amount.get((asset, fiat), 0) == army.sum_of(w):
+        if age < 300 and (army.info.get("v", 1) < 2 or army.amount.get((asset, fiat), 0) == army.sum_of(w)):        # перша версія сервера суму не розрізняє
             return f"Оголошення {pair} зібрано " + (f"{int(age // 60)} хв тому" if age >= 60 else "щойно")
         if army.info and army.info["month"] - army.info["used"] < 100:          # решту лишаємо для кнопки «Свіжі оголошення»
             return "Нові оголошення не запитано: ліміт місяця майже вичерпано"

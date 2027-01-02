@@ -77,7 +77,7 @@ def test_sync_is_free_and_sends_terms(desk, relay):
     desk.army.seen.clear()
     go(desk.load_army())
     path, b = relay.seen[-1]
-    assert path == "/sync" and relay.used == 2 and b["watches"] == [b["watch"]] and b["watch"] == {"asset": "USDT", "fiat": "PLN", "amount": 0, "min_amount": 200.0, "max_amount": 5000.0, "min_profit": 1.0, "min_orders": 50, "min_rate": 95.0, "buy_pct": 0.2, "sell_pct": 0.2, "fixed": 0, "payments": []}
+    assert path == "/sync" and relay.used == 2 and b["watches"] == [b["watch"]] and b["watch"] == {"asset": "USDT", "fiat": "PLN", "amount": 0, "ref": 4.2, "min_amount": 200.0, "max_amount": 5000.0, "min_profit": 1.0, "min_orders": 50, "min_rate": 95.0, "buy_pct": 0.2, "sell_pct": 0.2, "fixed": 0, "payments": []}
     assert len(desk.offers()) == 3
 
 
@@ -182,10 +182,24 @@ def test_find_in_hryvnia_shows_real_profit(desk, relay, hryvnia):
     assert loads(relay) == 1                                                                 # інша сума — інші оголошення
 
 
+def test_chosen_bank_reaches_server_in_every_spelling(desk, relay, hryvnia):
+    relay.ads["BUY"] = [uah("Card", 46.6, "BUY") | {"payment_methods": ["Privatbank (card)", "PUMB"]}, uah("Mono", 46.5, "BUY")]
+    r = hryvnia("Знайди угоду в гривнях до 3000 через приват")
+    w = desk.army.want()
+    assert w[0]["payments"] == [] and {"privat bank", "privatbank (card)", "privatbank (iban)"} <= set(w[1]["payments"]) and "monobank" not in w[1]["payments"]
+    assert "Оплата: ПриватБанк. Підходять продавців 1, покупців 0" in r["text"]
+
+
 def test_old_server_gets_no_hryvnia(desk, relay, hryvnia):
     relay.v = 1; go(desk.army.sync())
     r = hryvnia()
     assert "Твій сервер ще не вміє читати" in r["text"] and not loads(relay) and not [o for o in desk.offers() if o["fiat"] == "UAH"]
+
+
+def test_old_server_does_not_waste_requests(desk, relay, hryvnia):
+    relay.v = 1; go(desk.army.sync()); go(desk.load_army(("USDT", "PLN"))); relay.ads = {"amount": 0}; relay.seen.clear()
+    hryvnia("Знайди угоду USDT за PLN до 2000 PLN через BLIK")
+    assert loads(relay) == 0 and desk.army.want()[0]["payments"] == ["blik"]
 
 
 def test_normal_price_trusts_people_only_when_they_agree(desk, relay, hryvnia):

@@ -58,9 +58,31 @@ test("гривневі оголошення: відраховані «витра
   is("", true, ["С 3 лицами не работаю ! Не перевожу!", "Оплата з картки моно банку", "Не переводжу на картки 3-х осіб", "Плачу без додаткових витрат", "без комиссий, с личной карты", "Мінімум 300 осіб онлайн"]);
   is("", false, ["Третіх осіб не приймаю", "Не від довіреної і не від однофамільців", "ПРИНИМАЮ ТОЛЬКО от первых лиц", "Комісія на вас"]);
   is("third", false, ["оплата на довірену особу", "оплату принимаю на доверенное лицо", "картка моєї дівчини", "можу прийняти на картки родичів"]);
+  for (const x of ["sepa instant eur 0.86-0.91 (for USDT amount)", "I WILL PAY IN EURO", "eur", "Оплата в євро"]) assert.deepEqual([why(x, true, "PLN"), why(x, true, "EUR"), why(x, false, "PLN")], ["euro", "", ""], x);
+  is("outside", true, ["TG FOR QUESTIONS: @nick", "📲 TG: @nick", "Тг для вопросов:@nick"]); is("", true, ["Neurobank ok", "ТГ немає"]);
   is("outside", false, ["High-volume welcome. WhatsApp: +100"]); is("outside", true, ["Telegram: @someone"]);
+});
+test("у сповіщенні лише обрані способи", () => {
+  const r = spread([ad("s", 4.1, { payment_methods: ["Revolut", "BLIK"] })], [ad("b", 4.2, { payment_methods: ["ZEN", "BLIK"] })], { ...c, payments: ["blik"] });
+  assert.deepEqual([r.payFrom, r.payTo], [["BLIK"], ["BLIK"]]);
 });
 test("лише мої способи оплати", () => {
   const s = [ad("s", 4.1, { payment_methods: ["BLIK"] })], b = [ad("r", 4.2, { payment_methods: ["Revolut"] }), ad("k", 4.15, { payment_methods: ["BLIK", "ZEN"] })];
   assert.equal(spread(s, b, { ...c, payments: ["blik"] }).to, "k"); assert.equal(spread(s, b, c).to, "r");
+});
+test("рідкий ринок — не обман, а покупці дорожчі за продавців — обман", () => {
+  const many = (n, p) => Array.from({ length: n }, (_, i) => ad("x" + p + i, p));
+  const r = spread([ad("cheap", 4.25), ...many(5, 4.36)], [ad("top", 4.28), ...many(5, 4.17)], c);
+  assert.deepEqual([r.from, r.to], ["cheap", "top"]);
+  assert.equal(spread(many(5, 4.1), many(5, 4.3), c), null);
+});
+test("звичайна ціна від програми: дешевий, але чесний продавець лишається, пастка ні", () => {
+  const many = (n, p) => Array.from({ length: n }, (_, i) => ad("x" + p + i, p)), S = [ad("trap", 3.9), ad("cheap", 4.13), ...many(6, 4.37)], B = [ad("trap2", 4.4), ad("top", 4.26), ...many(6, 4.19)];
+  const r = spread(S, B, { ...c, ref: 4.184 }); assert.deepEqual([r.from, r.to], ["cheap", "top"]);
+  assert.equal(spread(S, B, { ...c, ref: 9 }).from, spread(S, B, c).from);
+});
+test("баланс біржі — лише за явним вибором", () => {
+  const S = [ad("s", 4.1)], B = [ad("bal", 4.2, { payment_methods: ["Balance"] }), ad("bank", 4.18)];
+  assert.equal(spread(S, B, { ...c, payments: [] }).to, "bank");
+  assert.equal(spread([ad("s", 4.1, { payment_methods: ["BLIK"] })], B, { ...c, payments: ["blik", "balance"] }).to, "bal");
 });

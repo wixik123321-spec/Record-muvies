@@ -57,7 +57,7 @@ export class Desk extends DurableObject {
     if (path === "/sync") {
       const list = Array.isArray(b.watches) ? b.watches : b.watch ? [b.watch] : null;
       if (list) {
-        const w = list.slice(0, 4).filter((x) => CODE.test(x?.asset) && CODE.test(x?.fiat)).map((x) => ({ asset: x.asset, fiat: x.fiat, amount: sum(x.amount), ...Object.fromEntries(["min_amount", "max_amount", "min_profit", "min_orders", "min_rate", "buy_pct", "sell_pct", "fixed"].map((k) => [k, +x[k] || 0])), payments: (Array.isArray(x.payments) ? x.payments : []).slice(0, 50).map((p) => String(p).toLowerCase().slice(0, 40)) }));
+        const w = list.slice(0, 4).filter((x) => CODE.test(x?.asset) && CODE.test(x?.fiat)).map((x) => ({ asset: x.asset, fiat: x.fiat, amount: sum(x.amount), ...Object.fromEntries(["min_amount", "max_amount", "min_profit", "min_orders", "min_rate", "buy_pct", "sell_pct", "fixed", "ref"].map((k) => [k, +x[k] || 0])), payments: (Array.isArray(x.payments) ? x.payments : []).slice(0, 200).map((p) => String(p).toLowerCase().slice(0, 40)) }));
         if (JSON.stringify(await s.get("watch")) !== JSON.stringify(w)) await s.put("watch", w);
       }
       const pairs = [...(await s.list({ prefix: "pair:" })).values()].filter((p) => p.v === V && p.at > (+b.since || 0))         /* зібране старою версією не має позначок про пастки */;

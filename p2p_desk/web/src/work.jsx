@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Chart from "./chart.jsx";
-import { api, Check, day, Dialog, Empty, Err, f, Field, formData, give, money, num, Panel, pct, PHONE, Risk, Risks, Select, signed, tone, useAct, useDesk } from "./lib.jsx";
+import { api, Check, day, Dialog, Empty, Err, f, Field, formData, give, money, num, Panel, Pays, pct, PHONE, Risk, Risks, Select, signed, tone, useAct, useDesk } from "./lib.jsx";
 import { Army } from "./army.jsx";
 import { Breakdown, Kind, pair } from "./market.jsx";
 import { Copy } from "./phone.jsx";
@@ -125,10 +125,10 @@ export function History() {
 /* ---------- Налаштування ---------- */
 const COSTS = [["buy_fee_pct", "Комісія платформи за купівлю, %"], ["sell_fee_pct", "Комісія платформи за продаж, %"], ["bank_buy_fixed", "Банк за мій переказ, фіксовано"], ["bank_buy_pct", "Банк за мій переказ, %"], ["bank_sell_fixed", "Банк за отримання, фіксовано"], ["bank_sell_pct", "Банк за отримання, %"], ["fx_pct", "Втрати на обміні валют, %"], ["other_fixed", "Інші витрати на угоду"]];
 export function Settings() {
-  const { st } = useDesk(), { act, busy, error } = useAct(), s = st.settings, b = s.base_fiat;
+  const { st } = useDesk(), { act, busy, error } = useAct(), s = st.settings, b = s.base_fiat, [pays, setPays] = useState(s.payments);
   const save = (e) => {
     const d = formData(e), N = (k) => num(String(d[k]).replace(/\s/g, "").replace(",", "."));
-    const p = { base_fiat: d.base_fiat, country: d.country.toUpperCase(), mode: d.mode, max_risk: d.max_risk, payments: d.payments.split(/,\s*/).filter(Boolean), claude_model: d.claude_model ?? s.claude_model, costs_confirmed: d.costs_confirmed === "on", costs: Object.fromEntries(COSTS.map(([k]) => [k, N(k)])), transfer_fee: Object.fromEntries(Object.keys(s.transfer_fee).map((k) => [k, N("tf_" + k)])), notify: Object.fromEntries(Object.keys(s.notify).map((k) => [k, d["n_" + k] === "on"])) };
+    const p = { base_fiat: d.base_fiat, country: d.country.toUpperCase(), mode: d.mode, max_risk: d.max_risk, payments: pays, claude_model: d.claude_model ?? s.claude_model, costs_confirmed: d.costs_confirmed === "on", costs: Object.fromEntries(COSTS.map(([k]) => [k, N(k)])), transfer_fee: Object.fromEntries(Object.keys(s.transfer_fee).map((k) => [k, N("tf_" + k)])), notify: Object.fromEntries(Object.keys(s.notify).map((k) => [k, d["n_" + k] === "on"])) };
     for (const k of ["min_profit", "min_amount", "max_amount", "warn_margin", "hold_hours", "min_orders", "min_rate", "bank_month_limit", "price_alert_pct", "spot_interval", "p2p_interval", "max_age_api"]) if (k in d) p[k] = N(k);
     p.max_age_user = N("max_age_user") * 60;
     act(() => api("/settings", "PATCH", p), "Налаштування збережено");
@@ -137,7 +137,7 @@ export function Settings() {
   return <form className="settings" onSubmit={save} key={JSON.stringify(s)}>
     <Panel title="Режим роботи"><div className="modes">{[["analysis", "Аналіз", "Лише дивиться на ринок. Угоди не створює."], ["semi", "Напівавтомат", "Готує розрахунок і кроки. Кожну дію підтверджуєш ти."], ...(PHONE ? [] : [["auto", "Автоматизація", "Те саме, плюс сам оновлює історію ордерів Binance. Гроші не рухає."]])].map(([v, t, h]) => <label key={v}><input type="radio" name="mode" value={v} defaultChecked={s.mode === v} /><b>{t}</b><span>{h}</span></label>)}</div></Panel>
     <Panel title="Умови угод"><div className="grid3"><Field label="Моя валюта"><Select name="base_fiat" defaultValue={b} options={st.lists.fiats} /></Field><Field label="Країна акаунта біржі (KYC)" hint="Від неї залежать обмеження бірж"><input name="country" defaultValue={s.country} maxLength={2} required /></Field><Field label="Макс. ризик"><Select name="max_risk" defaultValue={s.max_risk} options={[["low", "Низький"], ["medium", "Середній"], ["high", "Високий"]]} /></Field>
-      {n("min_profit", "Мін. чистий прибуток, %")}{n("min_amount", `Сума угоди від, ${b}`)}{n("max_amount", `Сума угоди до, ${b}`)}{n("hold_hours", "Скільки триває угода, год", "Для оцінки ризику ціни")}{n("warn_margin", "Попередити, коли лишилось, %")}<Field label="Способи оплати" hint="Через кому. Порожньо: будь-які"><input name="payments" defaultValue={s.payments.join(", ")} list="pays" /><datalist id="pays">{st.lists.payments.map((p) => <option key={p}>{p}</option>)}</datalist></Field></div></Panel>
+      {n("min_profit", "Мін. чистий прибуток, %")}{n("min_amount", `Сума угоди від, ${b}`)}{n("max_amount", `Сума угоди до, ${b}`)}{n("hold_hours", "Скільки триває угода, год", "Для оцінки ризику ціни")}{n("warn_margin", "Попередити, коли лишилось, %")}</div><Pays fiats={[...new Set([b, ...st.market.filter((x) => x.enabled).map((x) => x.fiat)])]} value={pays} onChange={setPays} hint="Для всіх валют. Для окремої валюти обери в «Арбітраж» → «Знайти угоду»." /></Panel>
     <Panel title="Мої витрати"><p className="hint">Стандартні цифри приблизні. Подивись справжні комісії у своєму акаунті й банку, впиши їх і постав позначку.</p><div className="grid3">{COSTS.map(([k, l]) => <Field key={k} label={l}><input name={k} inputMode="decimal" defaultValue={s.costs[k]} required /></Field>)}</div>
       <h3>Комісія мережі за переказ між біржами, у монетах</h3><div className="grid4">{Object.entries(s.transfer_fee).map(([k, v]) => <Field key={k} label={k}><input name={"tf_" + k} inputMode="decimal" defaultValue={v} required /></Field>)}</div><Check name="costs_confirmed" defaultChecked={s.costs_confirmed}>Це мої справжні комісії</Check></Panel>
     <Panel title="Захист"><div className="grid3">{n("min_orders", "Мін. ордерів у контрагента")}{n("min_rate", "Мін. виконання, %")}{n("bank_month_limit", `Орієнтир обороту через банк за 30 днів, ${b}`, "Твій власний ліміт обережності")}</div></Panel>

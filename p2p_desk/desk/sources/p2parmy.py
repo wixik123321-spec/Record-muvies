@@ -10,11 +10,12 @@ import time
 from collections import Counter
 
 from ..money import dec
+from ..pays import spell
 from .base import Offer, Source, SourceError
 
 SIDE = {"BUY": "ask", "SELL": "bid"}          # розділ «Купити» на біржі — це продавці. Звірено зі справжніми даними 2027-01-02
 
-WHY = {"third": "гроші через чужу картку", "cost": "віднімають «витрати» з твоїх грошей", "firm": "платять лише фірмам", "outside": "кличуть за межі біржі"}
+WHY = {"third": "гроші через чужу картку", "cost": "віднімають «витрати» з твоїх грошей", "firm": "платять лише фірмам", "outside": "кличуть за межі біржі", "euro": "платять у євро, а не за цією ціною"}
 OLD = "Твій сервер ще не вміє читати умови гривневих оголошень, а там багато пасток. Спершу його треба оновити"
 
 
@@ -95,8 +96,8 @@ class P2PArmy(Source):
     def want(self) -> list[dict]:
         """Що перевіряти у фоні, по черзі: USDT у твоїй валюті та в кожній, де задано свою суму. Умови й комісії твої."""
         s, c = self.desk.s, self.desk.s["costs"]
-        return [{"asset": "USDT", "fiat": w["fiat"], "amount": self.sum_of(w), "min_orders": s["min_orders"], "min_rate": s["min_rate"], "buy_pct": c["buy_fee_pct"] + c["bank_buy_pct"], "sell_pct": c["sell_fee_pct"] + c["bank_sell_pct"],
-                 "payments": w["payments"] or s["payments"], "fixed": c["bank_buy_fixed"] + c["bank_sell_fixed"] + c["other_fixed"], **{k: w[k] for k in ("min_amount", "max_amount", "min_profit")}}
+        return [{"asset": "USDT", "fiat": w["fiat"], "amount": self.sum_of(w), "ref": round(float(self.desk.normal("USDT", w["fiat"]) or 0), 3), "min_orders": s["min_orders"], "min_rate": s["min_rate"], "buy_pct": c["buy_fee_pct"] + c["bank_buy_pct"], "sell_pct": c["sell_fee_pct"] + c["bank_sell_pct"],
+                 "payments": spell(w["pays"]), "fixed": c["bank_buy_fixed"] + c["bank_sell_fixed"] + c["other_fixed"], **{k: w[k] for k in ("min_amount", "max_amount", "min_profit")}}
                 for w in self.desk.watch() if w["asset"] == "USDT" and w["enabled"] and (w["fiat"] == s["base_fiat"] or w["own"]["max_amount"])][:4]
 
     @staticmethod

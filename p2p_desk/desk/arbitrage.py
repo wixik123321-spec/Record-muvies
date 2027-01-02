@@ -1,7 +1,7 @@
 """Пошук пар. Кожна пара рахується окремо, з лімітами оголошень, ліквідністю, комісіями і курсом."""
 from decimal import ROUND_DOWN, Decimal
 
-from . import risk
+from . import pays, risk
 from .money import ZERO, calc, dec, price_for_profit
 
 TICK = Decimal("0.001")
@@ -46,18 +46,19 @@ def pair(ask: dict, bid: dict, w: dict, ctx: "Ctx") -> dict | None:
         items.append(risk.item("liq_low", "info", f"Повну суму провести не вийде: {why}"))
     if cross:
         items.append(risk.item("fx", "medium", "Дві різні валюти: курс твого банку може відрізнятися від офіційного"))
+    to = pays.match(ctx.pays(asset, bid["fiat"]), bid)
+    if to and all(pays.key(p) == pays.BALANCE for p in to):
+        items.append(risk.item("balance", "medium", f"Гроші прийдуть на баланс Bybit, а не в банк. Перевір, чи виводить Bybit {bid['fiat']} у твоєму акаунті: Bybit EU виводить лише євро"))
     if not ctx.s["costs_confirmed"]:
         items.append(risk.item("costs", "info", "Комісії типові, не твої. Впиши свої в «Налаштуваннях»"))
     worst_net = c["net"] - c["sell_sum"] * dec(adverse, ZERO) / 100
-    return {"kind": "taker", "key": f"{ask['id']}>{bid['id']}", "asset": asset, "fiat": ask["fiat"], "sell_fiat": bid["fiat"], "ask": ask, "bid": bid, "calc": c, "limited_by": why,
+    return {"kind": "taker", "key": f"{ask['id']}>{bid['id']}", "asset": asset, "fiat": ask["fiat"], "sell_fiat": bid["fiat"], "ask": ask, "bid": bid, "pay_from": pays.match(ctx.pays(asset, ask["fiat"]), ask), "pay_to": to, "calc": c, "limited_by": why,
             "adverse_pct": adverse, "net_worst": worst_net, "risks": items, "risk": risk.worst(items), "fetched": min(ask["fetched"], bid["fetched"]), "target_price": price_for_profit(c, w["min_profit"])}
 
 
 def scan(offers: list[dict], w: dict, ctx: "Ctx", sell_fiats=None, top=5) -> list[dict]:
     """Усі сумісні пари для однієї позиції моніторингу, найвигідніші зверху (разом зі збитковими: їх видно в ринку, але не в можливостях)."""
-    pays = {p.lower() for p in (w.get("payments") or ctx.s["payments"])}
-
-    def ok(o): return (not pays or any(p.lower() in pays for p in o["payments"])) and dec(o["min_fiat"], ZERO) <= dec(w["max_amount"]) * (ctx.fx(w["fiat"], o["fiat"]) or 1) * Decimal("1.1")
+    def ok(o): return pays.fits(ctx.pays(o["asset"], o["fiat"]), o) and dec(o["min_fiat"], ZERO) <= dec(w["max_amount"]) * (ctx.fx(w["fiat"], o["fiat"]) or 1) * Decimal("1.1")
     asks = [o for o in offers if o["side"] == "ask" and o["asset"] == w["asset"] and o["fiat"] == w["fiat"] and ok(o)]
     bids = [o for o in offers if o["side"] == "bid" and o["asset"] == w["asset"] and o["fiat"] in (sell_fiats or [w["fiat"]]) and ok(o)]
     asks.sort(key=lambda o: dec(o["price"]))
@@ -99,5 +100,5 @@ def fill_book(offers: list[dict], amount, side="ask") -> dict:
 
 class Ctx:
     """Усе, що потрібно розрахунку: налаштування, оборот через банк, курси, справедлива ціна, коливання."""
-    def __init__(self, s, moved, fx, fair, adverse):
-        self.s, self.moved, self.fx, self.fair, self.adverse = s, moved, fx, fair, adverse
+    def __init__(self, s, moved, fx, fair, adverse, pays):
+        self.s, self.moved, self.fx, self.fair, self.adverse, self.pays = s, moved, fx, fair, adverse, pays

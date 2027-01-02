@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Chart from "./chart.jsx";
 import { Live } from "./live.jsx";
-import { api, clock, Dialog, Empty, Err, f, Field, formData, left, money, num, Panel, pct, PHONE, round, Risk, Risks, Select, signed, tone, useAct, useDesk, view } from "./lib.jsx";
+import { api, clock, Dialog, Empty, Err, f, Field, formData, left, money, num, Panel, Pays, pct, PHONE, round, Risk, Risks, Select, signed, tone, useAct, useDesk, view } from "./lib.jsx";
 
 export const pair = (o) => `${o.asset} · ${o.fiat}${o.sell_fiat && o.sell_fiat !== o.fiat ? " → " + o.sell_fiat : ""}`;
 
@@ -85,14 +85,15 @@ function Paste({ onClose, start }) {
 }
 
 function WatchForm({ w, onClose }) {
-  const { st } = useDesk(), { act, busy, error } = useAct(), o = w.own;
-  const submit = (e) => { const d = formData(e); act(() => api("/watch/" + w.id, "PATCH", { ...d, max_risk: d.max_risk || null, payments: d.payments.split(/,\s*/).filter(Boolean) }), "Збережено").then((r) => r && onClose()); };
+  const { st } = useDesk(), { act, busy, error } = useAct(), o = w.own, [pays, setPays] = useState(w.pays);
+  const submit = (e) => { const d = formData(e); act(() => api("/watch/" + w.id, "PATCH", { ...d, max_risk: d.max_risk || null, ...(String(pays) !== String(w.pays) && { payments: pays.length ? pays : ["*"] }) }), "Збережено").then((r) => r && onClose()); };
   return <Dialog title={`${w.asset} · ${w.fiat}: умови`} onClose={onClose}><form onSubmit={submit}>
     <p className="hint">Порожнє поле бере загальне значення з «Налаштувань».</p>
     <div className="grid2"><Field label="Мін. прибуток, %"><input name="min_profit" inputMode="decimal" defaultValue={o.min_profit ?? ""} placeholder={st.settings.min_profit} /></Field>
       <Field label="Макс. ризик"><Select name="max_risk" defaultValue={o.max_risk ?? ""} options={[["", "Загальний"], ["low", "Низький"], ["medium", "Середній"], ["high", "Високий"]]} /></Field>
       <Field label={`Сума від, ${w.fiat}`}><input name="min_amount" inputMode="decimal" defaultValue={o.min_amount ?? ""} placeholder={w.min_amount} /></Field><Field label={`Сума до, ${w.fiat}`}><input name="max_amount" inputMode="decimal" defaultValue={o.max_amount ?? ""} placeholder={w.max_amount} /></Field>
-      <Field label="Оновлювати раз на, с" hint="Для джерел з API"><input name="interval" inputMode="numeric" defaultValue={o.interval ?? ""} placeholder={st.settings.p2p_interval} /></Field><Field label="Способи оплати" hint="Через кому. Порожньо: будь-які"><input name="payments" defaultValue={w.payments.join(", ")} /></Field></div>
+      <Field label="Оновлювати раз на, с" hint="Для джерел з API"><input name="interval" inputMode="numeric" defaultValue={o.interval ?? ""} placeholder={st.settings.p2p_interval} /></Field></div>
+    <Pays fiats={[w.fiat]} value={pays} onChange={setPays} />
     <Err e={error} /><div className="row"><button className="main" disabled={busy}>Зберегти</button><button type="button" className="danger" onClick={() => act(() => api("/watch/" + w.id, "DELETE"), "Прибрано").then((r) => r && onClose())}>Прибрати пару</button></div></form></Dialog>;
 }
 
@@ -151,7 +152,7 @@ export function StartDeal({ o, onClose }) {
   const { st, go } = useDesk(), { act, busy, error } = useAct();
   const ro = st.settings.mode === "analysis";
   return <Dialog title={`Угода: ${pair(o)}`} onClose={onClose}><form onSubmit={(e) => { const d = formData(e); act(() => api("/trades", "POST", { opp: o.key, amount: d.amount }), "Картку угоди створено").then((r) => r && (onClose(), go("trades"))); }}>
-    <ol><li>Купити у «{o.ask.nick || "продавця"}» ({o.ask.venue}) по <b>{f(o.calc.buy_price, o.fiat)}</b>{o.ask.payments.length > 0 && ", оплата " + o.ask.payments.join(", ")}.</li><li>Продати «{o.bid.nick || "покупцю"}» ({o.bid.venue}) по <b>{f(o.calc.sell_price, o.sell_fiat)}</b>{o.bid.payments.length > 0 && ", оплата " + o.bid.payments.join(", ")}.</li></ol>
+    <ol><li>Купити у «{o.ask.nick || "продавця"}» ({o.ask.venue}) по <b>{f(o.calc.buy_price, o.fiat)}</b>{o.pay_from.length > 0 && ", оплата " + o.pay_from.join(", ")}.</li><li>Продати «{o.bid.nick || "покупцю"}» ({o.bid.venue}) по <b>{f(o.calc.sell_price, o.sell_fiat)}</b>{o.pay_to.length > 0 && ", оплата " + o.pay_to.join(", ")}.</li></ol>
     <Breakdown c={o.calc} fiat={o.fiat} sell={o.sell_fiat} /><Risks items={o.risks} />
     <Field label={`Скільки вкладаю, ${o.fiat}`} hint={`Максимум ${money(o.calc.buy_sum)}: ${o.limited_by}`} bad={error?.field === "amount"}><input name="amount" inputMode="decimal" defaultValue={Number(num(o.calc.buy_sum).toFixed(2))} /></Field>
     {ro && <p className="hint">Режим «Аналіз»: угоди не створюються. Перемкни режим у «Налаштуваннях».</p>}
@@ -169,16 +170,27 @@ function Calculator() {
     <div>{r ? <><Breakdown c={r} fiat={q.fiat} sell={q.sell_fiat} /><p className="hint">Щоб мати {s.min_profit}% чистими, продавай від {f(r.target, q.sell_fiat)}.{!s.costs_confirmed && " Комісії поки типові, впиши свої в «Налаштуваннях»."}</p></> : <p className="muted">Впиши ціни купівлі та продажу.</p>}<Err e={e} /></div></div></Panel>;
 }
 
+/** Пошук угоди під валюту, суму і способи оплати. Вибір лишається за парою: за ним шукає і сервер. */
+function Find() {
+  const { st, ask } = useDesk(), pair = (x) => st.market.find((m) => m.asset === "USDT" && m.fiat === x);
+  const [fiat, setFiat] = useState(() => st.market.find((m) => m.asset === "USDT" && m.enabled && m.own.max_amount)?.fiat || st.settings.base_fiat), [pays, setPays] = useState(pair(fiat)?.pays ?? st.settings.payments);
+  const pick = (x) => { setFiat(x); setPays(pair(x)?.pays ?? st.settings.payments.filter((p) => st.lists.payments[x].includes(p))); };
+  return <Panel title="Знайти угоду"><form className="find" onSubmit={(e) => { const d = formData(e); ask(`Знайди угоду USDT за ${fiat} до ${d.max.replace(/[^\d.,]/g, "")} ${fiat}, оплата${pays.length ? ": " + pays.join(", ") : " будь-яка"}`); }}>
+    <Field label="Валюта"><Select value={fiat} onChange={(e) => pick(e.target.value)} options={st.lists.fiats} /></Field><Field label="Сума до"><input key={fiat} name="max" inputMode="decimal" defaultValue={pair(fiat)?.max_amount ?? ""} pattern=".*\d.*" required /></Field>
+    <Pays key={"p" + fiat} fiats={[fiat]} value={pays} onChange={setPays} hint="Обери свої банки: через них платиш і отримуєш." /><button className="main">Знайти</button></form></Panel>;
+}
+
+const via = (p) => p.length > 0 && <small className="via">{p.slice(0, 3).join(", ")}{p.length > 3 && ` і ще ${p.length - 3}`}</small>;
+
 export function Arbitrage() {
-  const { st, go, ask } = useDesk(), [deal, setDeal] = useState(null), [min, setMin] = useState(""), [fx, setFx] = useState("all");
-  const last = st.market.find((m) => m.asset === "USDT" && m.enabled && m.own.max_amount) || { fiat: st.settings.base_fiat, max_amount: st.settings.max_amount };
+  const { st, go } = useDesk(), [deal, setDeal] = useState(null), [min, setMin] = useState(""), [fx, setFx] = useState("all");
   const rows = st.opps.filter((o) => num(o.calc.net_pct) >= (num(min.replace(",", ".")) || 0) && (fx === "all" || (fx === "cross") === (o.fiat !== o.sell_fiat)));
   return <>
-    <Panel title="Знайти угоду"><form className="find" onSubmit={(e) => { const d = formData(e); ask(`Знайди угоду USDT за ${d.fiat} до ${d.max.replace(/[^\d.,]/g, "")} ${d.fiat}`); }}><Field label="Валюта"><Select name="fiat" defaultValue={last.fiat} options={st.lists.fiats} /></Field><Field label="Сума до"><input name="max" inputMode="decimal" defaultValue={last.max_amount} pattern=".*\d.*" required /></Field><button className="main">Знайти</button></form></Panel>
+    <Find />
     <div className="bar"><Field label="Прибуток від, %"><input inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} placeholder={st.settings.min_profit} /></Field><Field label="Валюти"><Select value={fx} onChange={(e) => setFx(e.target.value)} options={[["all", "Усі пари"], ["same", "В одній валюті"], ["cross", "Між валютами"]]} /></Field></div>
     {rows.length ? <div className="cards">{rows.map((o) => <article key={o.key} className={"opp" + (o.ok ? "" : " blocked")}>
       <header><h3>{pair(o)}</h3><Risk level={o.risk} /></header>
-      <div className="flow"><div><small>Купити · {o.ask.venue}</small><b>{f(o.calc.buy_price)} <em>{o.fiat}</em></b><span>{o.ask.nick || "без ніка"}</span></div><i aria-hidden="true">→</i><div><small>Продати · {o.bid.venue}</small><b>{f(o.calc.sell_price)} <em>{o.sell_fiat}</em></b><span>{o.bid.nick || "без ніка"}</span></div></div>
+      <div className="flow"><div><small>Купити · {o.ask.venue}</small><b>{f(o.calc.buy_price)} <em>{o.fiat}</em></b><span>{o.ask.nick || "без ніка"}</span>{via(o.pay_from)}</div><i aria-hidden="true">→</i><div><small>Продати · {o.bid.venue}</small><b>{f(o.calc.sell_price)} <em>{o.sell_fiat}</em></b><span>{o.bid.nick || "без ніка"}</span>{via(o.pay_to)}</div></div>
       <div className="big"><strong className={tone(o.calc.net)}>{signed(o.calc.net, o.fiat)}</strong><span>{pct(o.calc.net_pct)} від {money(o.calc.buy_sum, o.fiat)}</span></div>
       <p className="hint">Обсяг обмежує: {o.limited_by}. Якщо ринок піде проти: {signed(o.net_worst, o.fiat)}. Ціни діють ще {left(o.valid_until - st.now)}.</p>
       <Risks items={o.risks.filter((r) => r.level !== "info")} /><button type="button" className={o.ok ? "main" : ""} onClick={() => setDeal(o)}>{o.ok ? "Готую угоду" : "Переглянути"}</button></article>)}</div>

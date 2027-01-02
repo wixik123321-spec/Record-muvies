@@ -130,6 +130,16 @@ export function Check({ children, ...p }) {
 }
 export const Select = ({ options, ...p }) => <select {...p}>{options.map((o) => (Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o}>{o}</option>))}</select>;
 
+/** Вибір способів оплати дотиком. Порожній список — підходить будь-який. */
+export function Pays({ fiats, value, onChange, hint }) {
+  const { st } = useDesk(), [more, setMore] = useState(false);
+  const all = [...new Set([...fiats.flatMap((x) => st.lists.payments[x] || []), ...value])], show = all.filter((p, i) => more || i < 8 || value.includes(p));
+  const chip = (on, text, fn) => <button type="button" key={text} aria-pressed={on} onClick={fn}>{text}</button>;
+  return <fieldset className="pays"><legend>Спосіб оплати</legend><div>{chip(!value.length, "Будь-який", () => onChange([]))}
+    {show.map((p) => chip(value.includes(p), p, () => onChange(value.includes(p) ? value.filter((x) => x !== p) : [...value, p])))}
+    {!more && all.length > show.length && <button type="button" className="link" onClick={() => setMore(true)}>Ще {all.length - show.length}</button>}</div>{value.includes("Баланс Bybit") && <small className="warn">Гроші лишаться на Bybit, а не прийдуть у банк. За довідкою Bybit EU, вивести можна лише євро, злоті — ні.</small>}{hint && <small>{hint}</small>}</fieldset>;
+}
+
 /** Кнопка з очікуванням і показом помилки поруч. */
 export function useAct() {
   const { load, toast } = useDesk();

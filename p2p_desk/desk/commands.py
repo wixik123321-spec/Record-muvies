@@ -7,6 +7,7 @@ import time
 
 from .config import ASSETS, FIATS
 from .money import calc, dec, fg, fmt, fpct, q2
+from .pays import ANY, fits, spoken
 from .sources.base import SourceError
 from .trades import LABEL
 
@@ -22,7 +23,7 @@ HELP = """Що я розумію:
 • Стеж за USDT, BTC, ETH за PLN · Зупини моніторинг BTC
 • Перевір всі доступні монети
 • Знайди найвигіднішу купівлю USDT за PLN · найвигідніший продаж
-• Знайди угоду в гривнях до 3000
+• Знайди угоду в гривнях до 3000 через Monobank
 • Де купити дешевше і продати дорожче?
 • Перевір арбітраж між PLN та EUR
 • Можливості між клієнтами
@@ -61,9 +62,10 @@ def follow(text: str, desk, bybit=()) -> list[str]:
 
 
 def parse(text: str, desk) -> dict:
+    pays, text = spoken(text)
     t = re.sub(r"\s+", " ", text.lower().replace("’", "'")).strip()
     assets, fiats = _find(text, desk)
-    a = {"intent": None, "assets": assets, "fiats": fiats, "pct": None, "trade": None, "qty": None, "buy": None, "sell": None, "amount": None, "set": {}}
+    a = {"intent": None, "assets": assets, "fiats": fiats, "pct": None, "trade": None, "qty": None, "buy": None, "sell": None, "amount": None, "pays": pays, "set": {}}
 
     def has(*rx): return all(re.search(r, t) for r in rx)
     if m := re.search(r"(\d+(?:[.,]\d+)?)\s*(?:%|відсот|процент|percent)", t):
@@ -152,7 +154,7 @@ async def handle(desk, text: str) -> dict:
     if a["intent"] is None:
         from .ai import understand
         try:
-            a = await understand(desk, text) or a
+            a = {**a, **(await understand(desk, text) or {})}
         except SourceError as e:
             return {"text": f"{e}\n\n{HELP}", "intent": None}
     if a["assets"]:
@@ -192,11 +194,11 @@ async def do_watch(desk, a, text):
             return {"text": f"Не впевнений, які саме {n}. Востаннє ми говорили про: {', '.join(assets)}. Перелічи всі назви одним повідомленням."}
     for x in assets:
         for f in _fiats(desk, a):
-            _take(desk, x, f, a["amount"])
+            _take(desk, x, f, a["amount"], a["pays"])
     await _update(desk)
     have = {o["asset"] for o in _fresh(desk)}
     no = [x for x in assets if x not in have]
-    return {"text": f"Стежу: {', '.join(assets)} за {', '.join(_fiats(desk, a))}. Біржову ціну оновлюю раз на {desk.s['spot_interval']:g} с."
+    return {"text": f"Стежу: {', '.join(assets)} за {', '.join(_fiats(desk, a))}. Біржову ціну оновлюю раз на {desk.s['spot_interval']:g} с." + (f" Оплата: {', '.join(a['pays'])}." if a["pays"] else "")
             + (f"\nДля {', '.join(no)} ще немає P2P-оголошень, тому поки видно лише біржовий орієнтир." if no else ""), "tab": "market"}
 
 
@@ -233,13 +235,15 @@ async def _best(desk, a, side):
     for x in a["assets"]:
         for f in a["fiats"]:
             fair = desk.fair(x, f)
-            book = [o for o in _fresh(desk, side=side) if o["asset"] == x and o["fiat"] == f]
+            pays = desk.pays_of(x, f) if a["pays"] is None else a["pays"]
+            book = [o for o in _fresh(desk, side=side) if o["asset"] == x and o["fiat"] == f and fits(pays, o)]
+            via = f" через {', '.join(pays)}" if pays else ""
             ref = f" Біржовий орієнтир {fmt(fair, f)}." if fair else ""
             if not book:
-                out.append(f"{x}/{f}: свіжих оголошень немає.{ref}")
+                out.append(f"{x}/{f}{via}: свіжих оголошень немає.{ref}")
                 continue
             o = (min if side == "ask" else max)(book, key=lambda o: dec(o["price"]))
-            line = f"{x}/{f}: {'купити' if side == 'ask' else 'продати'} найвигідніше по {fmt(o['price'], f)} ({o['venue']}, «{o['nick'] or 'без ніка'}», ліміт {fmt(o['min_fiat'])}–{fmt(o['max_fiat'])}).{ref}"
+            line = f"{x}/{f}{via}: {'купити' if side == 'ask' else 'продати'} найвигідніше по {fmt(o['price'], f)} ({o['venue']}, «{o['nick'] or 'без ніка'}», ліміт {fmt(o['min_fiat'])}–{fmt(o['max_fiat'])}).{ref}"
             amt = a["amount"] or dec(desk.s["max_amount"]) * (desk.fx(desk.s["base_fiat"], f) or 1)
             b = fill_book(book, amt, side)
             if b["avg"]:
@@ -252,25 +256,35 @@ async def do_best_buy(desk, a, text): return await _best(desk, a, "ask")
 async def do_best_sell(desk, a, text): return await _best(desk, a, "bid")
 
 
-def _take(desk, asset, fiat, amount=None):
+def _take(desk, asset, fiat, amount=None, pays=None):
     """Пара в роботу. Названа сума стає її межею, а найменша угода — десятою частиною цієї суми."""
     w = desk.add_watch(asset, fiat)
     if amount:
         desk.edit_watch(w["id"], {"max_amount": float(amount), "min_amount": round(float(amount) / 10, 2)})
+    if pays is not None:
+        desk.edit_watch(w["id"], {"payments": pays or [ANY]})
 
 
 async def _look(desk, a, pct):
     """Людина назвала валюту або суму: свіжі оголошення саме під це і чесна відповідь, навіть коли вона «ні»."""
     pairs, notes = [(x, f) for x in a["assets"] or ["USDT"] for f in _fiats(desk, a)], []
     for x, f in pairs:
-        _take(desk, x, f, a["amount"])
+        _take(desk, x, f, a["amount"], a["pays"])
         if desk.s["relay"]:
             notes += [await desk.ads(x, f), desk.army.hid(x, f)]
     desk.due["army"] = 0                        # сервер має одразу дізнатися про нову пару й суму
     await _update(desk)
     notes += [f"Ціни {x} за {f} немає з чим звірити, тому не поспішай" for x, f in pairs if desk.normal(x, f) is None]
+    for x, f in pairs:
+        if pays := desk.pays_of(x, f):
+            n = [sum(o["asset"] == x and o["fiat"] == f and fits(pays, o) for o in _fresh(desk, side=s)) for s in ("ask", "bid")]
+            notes.append(f"Оплата: {', '.join(pays)}. Підходять продавців {n[0]}, покупців {n[1]}")
     min_ = dec(pct if pct is not None else desk.s["min_profit"])
     rows = [o for o in desk.opps if (o["asset"], o["fiat"]) in pairs and (o["asset"], o["sell_fiat"]) in pairs and o["calc"]["net_pct"] >= min_]
+    trap = [o for o in rows if any(r["code"] == "too_good" for r in o["risks"])]        # «прибуток» із пастки у відповідь не потрапляє
+    if trap:
+        rows = [o for o in rows if o not in trap]
+        notes.append(f"Не показую пар із надто гарною ціною: {len(trap)}. Це майже завжди шахрайство")
     notes = "".join(f"\n{n}." for n in notes if n)
     if rows:
         return {"text": "\n".join(f"{i}. {_opp(o)}" for i, o in enumerate(rows[:7], 1)) + notes, "opps": [o["key"] for o in rows[:7]], "tab": "arbitrage"}
@@ -278,7 +292,7 @@ async def _look(desk, a, pct):
     for m in desk.market:
         if (m["asset"], m["fiat"]) in pairs:
             up = f" до {fmt(m['max_amount'], m['fiat'])}" if a["amount"] else f" за {m['fiat']}"
-            near = f"Найближча пара: {_opp({**m['pair'], 'ok': True}).split(': ', 1)[1]}." if m["pair"] else "Жодна пара не сходиться за сумою і способом оплати." if m["ask_n"] and m["bid_n"] else NO_OFFERS
+            near = f"Найближча пара: {_opp({**m['pair'], 'ok': True}).split(': ', 1)[1]}." if m["pair"] else "" if trap else "Жодна пара не сходиться за сумою і способом оплати." if m["ask_n"] and m["bid_n"] else NO_OFFERS
             out.append(f"{m['asset']}{up}: угоди з прибутком від {fg(min_)}% зараз немає. {near}")
     bg = [w for w in desk.army.want() if (w["asset"], w["fiat"]) in pairs] if desk.s["relay"] else []
     return {"text": "\n".join(out) + notes + ("\nСервер перевірятиме це удень сам і напише, коли з'явиться." if bg and desk.army.info.get("push") and desk.army.info["v"] > 1 else ""), "tab": "arbitrage"}

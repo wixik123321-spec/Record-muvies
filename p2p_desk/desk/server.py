@@ -21,7 +21,8 @@ from .config import APP, ASSETS, EEA, FIATS, PHONE, data_dir
 from .core import Desk
 from .money import calc, dec, out, price_for_profit
 from .sources.base import SourceError
-from .sources.paste import PAY, guess, parse
+from .pays import options
+from .sources.paste import guess, parse
 from .trades import TradeError
 
 log = logging.getLogger("desk")
@@ -74,7 +75,7 @@ def state(d: Desk) -> dict:
         "clients": d.clients.all(), "requests": d.clients.requests(), "matches": d.clients.matches(), "legal_ok": bool(d.s["c2c_legal"]), "kyc": [{"id": k, "text": v} for k, v in KYC.items()],
         "notifications": d.db.q("SELECT id, ts, kind, level, title, text, read FROM notifications ORDER BY id DESC LIMIT 60"), "unread": d.db.one("SELECT COUNT(*) n FROM notifications WHERE read=0")["n"],
         "sources": [*(s.status() for s in d.sources), ai.status(d)], "secrets": d.vault.listing(), "permissions": permissions(d),
-        "fx": {"label": d.fx_label, "rates": d.rates, "ok": d.fx_ts > 0}, "spot_ts": d.spot_ts, "lists": {"assets": ASSETS, "fiats": FIATS, "payments": PAY, "eea": d.s["country"] in EEA},
+        "fx": {"label": d.fx_label, "rates": d.rates, "ok": d.fx_ts > 0}, "spot_ts": d.spot_ts, "lists": {"assets": ASSETS, "fiats": FIATS, "payments": options(d.offers(), FIATS), "eea": d.s["country"] in EEA},
     }
 
 

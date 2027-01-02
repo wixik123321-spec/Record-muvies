@@ -99,3 +99,39 @@ def test_follow_by_name(desk):
     with pytest.raises(ValueError, match="Не знаю монети"):
         follow("щось таке", desk)
     assert follow("mnt", desk, ["MNT", "<b>", "PLN"]) == ["MNT"]                       # є лише на Bybit
+
+
+def test_payment_methods_in_words(desk):
+    for text, want in [("Знайди угоду в гривнях до 3000 через монобанк і приват", ["Monobank", "ПриватБанк"]), ("Знайди угоду USDT за UAH до 3000 UAH, оплата: Monobank, Tascombank", ["Monobank", "Tascombank"]),
+                       ("Знайди угоду USDT за PLN до 900 PLN, оплата будь-яка", []), ("Стеж за USDT, ZEN", None), ("купить USDT за злотые через ZEN или блик", ["ZEN", "BLIK"]), ("Знайди угоду в гривнях до 3000", None)]:
+        a = parse(text, desk)
+        assert a["pays"] == want, text
+        assert a["assets"] in ([], ["USDT"]) or want is None, text
+        assert a["amount"] == (3000 if "3000" in text else 900 if "900" in text else None), text
+
+
+def test_trap_profit_is_not_in_the_answer(desk):
+    put(desk, offer("ask", "4.10", "Good"), offer("bid", "4.20", "Fine"), offer("bid", "5.05", "Trap"))
+    t = say(desk, "Знайди угоду USDT за PLN до 2000 PLN")["text"]
+    assert "продати по 4,20" in t and "5,05" not in t and "надто гарною ціною: 1" in t
+
+
+def test_payment_choice_filters_and_stays(desk):
+    put(desk, offer("ask", "4.08", "Blik", payments=["BLIK"]), offer("ask", "4.10", "Pko", payments=["PKO Bank Polski"]), offer("bid", "4.25", "Rev", payments=["Revolut"]), offer("bid", "4.20", "Pko2", payments=["PKO Bank", "BLIK"]))
+    r = say(desk, "Знайди угоду USDT за PLN до 2000 PLN, оплата: PKO Bank")
+    assert "купити по 4,10" in r["text"] and "4,20" in r["text"] and "4,25" not in r["text"] and "Оплата: PKO Bank. Підходять продавців 1, покупців 1" in r["text"]
+    desk.recompute(); assert {(o["ask"]["nick"], *o["pay_from"], *o["pay_to"]) for o in desk.opps if o["sell_fiat"] == "PLN"} == {("Pko", "PKO Bank", "PKO Bank")}
+    assert "через PKO Bank: купити найвигідніше по 4,10" in say(desk, "Знайди найвигіднішу купівлю USDT за PLN")["text"]
+    assert "через Revolut: свіжих оголошень немає" in say(desk, "Де купити USDT за PLN через Revolut")["text"]
+    desk.set({"payments": ["blik", "BLIK"]}); assert desk.s["payments"] == ["BLIK"] and desk.pays_of("USDT", "PLN") == ["PKO Bank"]
+    r = say(desk, "Знайди угоду USDT за PLN до 2000 PLN, оплата будь-яка")
+    assert desk.pays_of("USDT", "PLN") == [] and "купити по 4,08" in r["text"] and "Оплата:" not in r["text"]
+
+
+def test_exchange_balance_only_by_choice(desk):
+    put(desk, offer("ask", "4.10", "Bank"), offer("bid", "4.25", "Bal", payments=["Balance"]), offer("bid", "4.20", "Blik"))
+    t = say(desk, "Знайди угоду USDT за PLN до 2000 PLN, оплата будь-яка")["text"]
+    assert "продати по 4,20" in t and "4,25" not in t
+    t = say(desk, "Знайди угоду USDT за PLN до 2000 PLN через BLIK і баланс Bybit")["text"]
+    assert "продати по 4,25" in t and "Баланс Bybit" in t
+    assert any(r["code"] == "balance" for o in desk.opps if o["bid"]["nick"] == "Bal" for r in o["risks"])
