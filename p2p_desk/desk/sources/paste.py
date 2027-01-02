@@ -44,7 +44,7 @@ def parse_text(text: str, asset: str, fiat: str, side: str) -> list[dict]:
     lines = []
     for l in text.replace("\u00a0", " ").splitlines():
         l = re.sub(r"[ \t]+", " ", WAIT.sub(" ", l)).strip(" |·")
-        l = re.sub(r"^(\w) (?=\1)", "", l, flags=re.I)                       # літера з аватарки: «G GenaCid»
+        l = re.sub(r"^(\w) (?=\1)", "", l, flags=re.I)                       # літера з аватарки: «A Alfa»
         m = GLUED.match(l)
         lines += [x for x in (m.groups() if m and _nickish(m.group(1)) else (l,)) if x]
 
