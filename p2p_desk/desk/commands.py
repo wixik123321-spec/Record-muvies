@@ -10,7 +10,7 @@ from .money import calc, dec, fg, fmt, fpct, q2
 from .sources.base import SourceError
 from .trades import LABEL
 
-COIN = {"BTC": r"бітко[їй]?н\w*|битко[ий]?н\w*|bitcoin", "ETH": r"ефір\w*|эфир\w*|ether\w*", "USDT": r"тезер\w*|tether|юсдт|усдт", "SOL": r"солан\w*|solana", "XRP": r"рипл\w*|ріпл\w*|ripple", "DOGE": r"додж\w*|dogecoin", "TON": r"тонко[їий]?н\w*|toncoin", "LTC": r"лайтко[їий]?н\w*|litecoin"}
+COIN = {"BTC": r"б[іи]то?к(?:а|у|ом|и)?|бітко[їй]?н\w*|битко[ий]?н\w*|bitcoin", "ETH": r"ефір\w*|эфир\w*|ether\w*", "USDT": r"тезер\w*|tether|юсдт|усдт", "SOL": r"сол|солан\w*|solana", "XRP": r"рипл\w*|ріпл\w*|ripple", "DOGE": r"додж\w*|dogecoin", "TON": r"тон|тонко[їий]?н\w*|toncoin", "LTC": r"лайтко[їий]?н\w*|litecoin"}
 CASH = {"PLN": r"злот\w*|zł|zloty", "EUR": r"євро|евро|euros?|€", "USD": r"долар\w*|доллар\w*|dollars?|бакс\w*|\$", "UAH": r"гривн\w*|гривен\w*|₴|hryvnia", "GBP": r"фунт\w*|pounds?|£", "CZK": r"чеськ\w* крон\w*|чешск\w* крон\w*"}
 N = r"(\d[\d\s\u00a0.,]*\d|\d)"
 MODE = {"analysis": r"аналіз|анализ|analysis", "semi": r"напівавто\w*|полуавто\w*|semi", "auto": r"автомат\w*|авто|auto\w*"}
@@ -44,6 +44,19 @@ def _find(text, desk):
     fi = [(m.start(), m.group(0).upper()) for m in re.finditer(r"(?<!\w)(?:" + "|".join(FIATS) + r")(?!\w)", text, re.I)]
     fi += [(m.start(), f) for f, rx in CASH.items() for m in re.finditer(r"(?<!\w)(?:" + rx + r")", low)]
     return [list(dict.fromkeys(v for _, v in sorted(h))) for h in (hits, fi)]
+
+
+def follow(text: str, desk, bybit=()) -> list[str]:
+    """Поле «Монета»: код у будь-якому регістрі або назва, кілька за раз. bybit — те, на що щойно відгукнулася сама Bybit: там є монети, яких нема на Binance."""
+    assets, fiats = _find(text.upper(), desk)
+    extra = [a for a in bybit if re.fullmatch(r"[A-Z0-9]{2,12}", str(a)) and a not in assets and a not in FIATS][:10]
+    assets += extra
+    if not assets:
+        raise ValueError(f"Не знаю монети «{text.strip()}». Напиши її код, наприклад BTC або SOL" if desk.spot else "Ціни ще завантажуються. Спробуй за кілька секунд")
+    for a in assets:
+        for f in fiats or [desk.s["base_fiat"]]:
+            desk.add_watch(a, f, a in extra)
+    return assets
 
 
 def parse(text: str, desk) -> dict:

@@ -148,9 +148,9 @@ class Desk:
     def known(self, asset: str) -> bool:
         return asset in ASSETS or asset + "USDT" in self.spot or asset + "EUR" in self.spot
 
-    def add_watch(self, asset: str, fiat: str) -> dict:
+    def add_watch(self, asset: str, fiat: str, seen=False) -> dict:
         asset, fiat = asset.upper(), fiat.upper()
-        if not re.fullmatch(r"[A-Z0-9]{2,12}", asset) or not (self.known(asset) or not self.spot):
+        if not re.fullmatch(r"[A-Z0-9]{2,12}", asset) or not (seen or self.known(asset) or not self.spot):
             raise ValueError(f"Монети {asset} немає на Binance. Перевір назву")
         if fiat not in FIATS:
             raise ValueError(f"Валюта {fiat} не підтримується")
@@ -344,7 +344,7 @@ class Desk:
         opps, market = {}, []
         for w in watch:
             book = [o for o in fresh if o["asset"] == w["asset"] and o["fiat"] == w["fiat"]]
-            row = {**w, "fair": self.fair(w["asset"], w["fiat"]), "adverse": self.adverse(w["asset"])}
+            row = {**w, "fair": self.fair(w["asset"], w["fiat"]), "usdt": self.fair("USDT", w["fiat"]), "adverse": self.adverse(w["asset"])}
             for side, pick in (("ask", min), ("bid", max)):
                 so = [o for o in book if o["side"] == side]
                 best = pick(so, key=lambda o: dec(o["price"])) if so else None

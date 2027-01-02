@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Chart from "./chart.jsx";
+import { Live } from "./live.jsx";
 import { api, clock, Dialog, Empty, Err, f, Field, formData, left, money, num, Panel, pct, PHONE, round, Risk, Risks, Select, signed, tone, useAct, useDesk } from "./lib.jsx";
 
 export const pair = (o) => `${o.asset} · ${o.fiat}${o.sell_fiat && o.sell_fiat !== o.fiat ? " → " + o.sell_fiat : ""}`;
@@ -24,6 +25,7 @@ export function Dashboard() {
   const risks = [...st.trades.flatMap((t) => t.advice.risks.filter((r) => r.level !== "info").map((r) => ({ ...r, text: `Угода №${t.id}: ${r.text}` }))), ...st.sources.filter((s) => s.status === "error").map((s) => ({ level: "medium", text: s.why }))];
   const sig = st.signals.filter((s) => s.type !== "HOLD").slice(0, 4);
   return <>
+    <Live />
     <Advice />
     <dl className="kpis">
       {[["Капітал", round(p.total, b)], ["Вільно", round(p.available, b)], ["В угодах", round(p.locked, b)], ["Зароблено", signed(p.realized, b), tone(p.realized)], ["Очікується", signed(p.potential, b), tone(p.potential)], ["Активні угоди", st.trades.length], ["Можливості", st.opps.filter((o) => o.ok).length]].map(([k, v, c]) => <div key={k}><dt>{k}</dt><dd className={c}>{v}</dd></div>)}
@@ -44,22 +46,35 @@ export function Dashboard() {
 /* ---------- Ринок ---------- */
 const HEAD = { nick: "Нік", price: "Ціна", available: "Монет", min_fiat: "Ліміт від", max_fiat: "Ліміт до", orders: "Ордерів", rate: "Виконання, %" };
 function Paste({ onClose, start }) {
-  const { st } = useDesk(), { act, busy, error } = useAct(), [items, setItems] = useState(null), [closed, setClosed] = useState([]);
+  const { st } = useDesk(), { act, busy, error, setError } = useAct(), [items, setItems] = useState(null), [closed, setClosed] = useState([]);
   const [q, setQ] = useState({ venue: localStorage.getItem("venue") || "Binance", asset: start?.asset || "USDT", fiat: start?.fiat || st.settings.base_fiat, side: "ask", text: "" });
   const up = (k) => (e) => setQ({ ...q, [k]: e.target.value });
   const blank = { asset: q.asset, fiat: q.fiat, side: q.side, price: "", available: "", min_fiat: "", max_fiat: "", nick: "", orders: "", rate: "", payments: [] };
   const edit = (i, k, v) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const assets = [...new Set([...st.lists.assets, ...st.market.map((m) => m.asset)])];
+  const read = (x) => act(() => api("/offers/parse", "POST", x)).then((r) => { if (r) { setItems(r.items.length || r.closed.length ? r.items : [blank]); setClosed(r.closed); localStorage.setItem("venue", x.venue); } });
+  /** Один дотик: буфер → монета, валюта й бік зі самого тексту → список на перевірку. Бік не видно — питаємо, а не вгадуємо. */
+  const grab = async () => {
+    setError(null);
+    let text;
+    try { text = await navigator.clipboard.readText(); } catch { return setError(new Error("Телефон не дав прочитати скопійоване. Встав текст у поле нижче.")); }
+    if (!text.trim()) return setError(new Error("Нічого не скопійовано."));
+    const g = await act(() => api("/offers/guess", "POST", { text })); if (!g) return;
+    const x = { ...q, text, asset: g.asset || q.asset, fiat: g.fiat || q.fiat, side: g.side || q.side };
+    setQ(x);
+    if (g.side || /^\s*https?:/.test(text)) read(x); else setError(new Error("З тексту не видно, продавці це чи покупці. Обери «Хто в списку» і натисни «Розпізнати»."));
+  };
   return <Dialog title="Оголошення з P2P" onClose={onClose} wide>
-    {!items ? <form onSubmit={(e) => { e.preventDefault(); act(() => api("/offers/parse", "POST", q)).then((r) => { if (r) { setItems(r.items.length || r.closed.length ? r.items : [blank]); setClosed(r.closed); localStorage.setItem("venue", q.venue); } }); }}>
+    {!items ? <form onSubmit={(e) => { e.preventDefault(); read(q); }}>
       {PHONE && <p className="hint">Зроби знімок екрана зі списком на біржі й відкрий його у «Фото». Затримай палець на тексті → «Вибрати все» → «Копіювати», і встав сюди. Далі перевіриш, чи програма все правильно прочитала.</p>}
+      {navigator.clipboard?.readText && <button type="button" className="main" disabled={busy} onClick={grab}>Вставити скопійоване</button>}
       <div className="grid4"><Field label="Біржа"><input value={q.venue} onChange={up("venue")} list="venues" /><datalist id="venues"><option>Binance</option><option>Bybit</option><option>OKX</option></datalist></Field>
         <Field label="Монета"><Select value={q.asset} onChange={up("asset")} options={assets} /></Field><Field label="Валюта"><Select value={q.fiat} onChange={up("fiat")} options={st.lists.fiats} /></Field>
         <Field label="Хто в списку"><Select value={q.side} onChange={up("side")} options={[["ask", "Продавці (вкладка «Купити»)"], ["bid", "Покупці (вкладка «Продати»)"]]} /></Field></div>
       <Field label="Скопійований список або CSV" hint={PHONE ? "" : "Відкрий P2P на біржі, виділи кілька оголошень, скопіюй і встав сюди. Далі перевіриш, чи програма все правильно прочитала."}><textarea rows={PHONE ? 6 : 10} value={q.text} onChange={up("text")} placeholder={"CryptoKing\n1254 orders  99.20% completion\nzł 4.215\nAvailable 5,230.55 USDT\nLimit 500.00 - 20,000.00 PLN\nBLIK"} /></Field>
-      <Err e={error} /><div className="row"><button className="main" disabled={busy || !q.text.trim()}>Розпізнати</button><button type="button" onClick={() => setItems([blank])}>Ввести вручну</button></div>
+      <Err e={error} /><div className="row"><button disabled={busy || !q.text.trim()}>Розпізнати</button><button type="button" onClick={() => setItems([blank])}>Ввести вручну</button></div>
     </form> : <form onSubmit={(e) => { e.preventDefault(); act(() => api("/offers", "POST", { venue: q.venue, items: items.filter((x) => String(x.price).trim()) }), "Оголошення збережено").then((r) => r && onClose()); }}>
-      <p className="hint">Звір ціни й ліміти з біржею: від них залежить увесь розрахунок. {q.side === "ask" ? "Це продавці: ти купуєш у них." : "Це покупці: ти продаєш їм."}</p>
+      <p className="hint">Звір ціни й ліміти з біржею: від них залежить увесь розрахунок. {q.side === "ask" ? "Це продавці: ти купуєш у них." : "Це покупці: ти продаєш їм."} <button type="button" className="link" onClick={() => { const side = q.side === "ask" ? "bid" : "ask"; setQ({ ...q, side }); setItems(items.map((x) => ({ ...x, side }))); }}>Навпаки</button></p>
       {closed.length > 0 && <p className="hint">Пропущено: {closed.join(", ")}. Біржа пише «ineligible»: твій акаунт не підходить під умови цих людей, купити чи продати їм не вийде.</p>}
       <div className="scroll"><table className="edit"><thead><tr><th>Нік</th><th>Ціна, {q.fiat}</th><th>Монет</th><th>Ліміт від</th><th>Ліміт до</th><th>Ордерів</th><th>Виконання, %</th><th>Оплата</th><th /></tr></thead>
         <tbody>{items.map((x, i) => <tr key={i}>{["nick", "price", "available", "min_fiat", "max_fiat", "orders", "rate"].map((k) => <td key={k} data-l={HEAD[k]}><input aria-label={HEAD[k]} className={k === "nick" ? "" : "n"} inputMode={k === "nick" ? "text" : "decimal"} value={x[k] ?? ""} onChange={(e) => edit(i, k, e.target.value)} /></td>)}

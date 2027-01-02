@@ -113,9 +113,23 @@ def parse_csv(text: str, asset, fiat, side) -> list[dict]:
     return res
 
 
+def guess(text: str) -> dict:
+    """Монета, валюта й бік зі самого списку. Бік видно з кнопок: у списку продавців «Купити» трапляється частіше за «Продати»."""
+    def top(names):
+        n = {x: len(re.findall(rf"(?<![A-Z]){x}(?![A-Z])", text)) for x in names}
+        best = max(n, key=n.get)
+        return best if n[best] and list(n.values()).count(n[best]) == 1 else None
+    coins = re.findall(r"\d[ \u00a0]*([A-Z][A-Z0-9]{1,11})(?![A-Za-z0-9])", text)                 # «2500 USDT»: монета стоїть після кількості
+    buy, sell = (len(re.findall(rf"(?<!\w)(?:{w})(?!\w)", text, re.I)) for w in ("купівля|купити|buy|kup|kupno|купить|покупка", "продаж|продати|sell|sprzedaj|sprzedaż|продать|продажа"))
+    return {"asset": top([c for c in ASSETS if c in coins]) if set(ASSETS) & set(coins) else None, "fiat": top(FIATS) or next((v for k, v in SIGN.items() if k in text), None),
+            "side": "ask" if buy > sell else "bid" if sell > buy else None}
+
+
 def parse(text: str, asset: str, fiat: str, side: str) -> list[dict]:
     if not text.strip():
         return []
+    if re.fullmatch(r"(?:\s*https?://\S+)+\s*", text):
+        raise ValueError("За посиланням програма оголошення не прочитає: біржа показує його лише після входу в акаунт. Скопіюй текст оголошення або зроби знімок списку")
     head = text.strip().splitlines()[0].lower()
     return parse_csv(text, asset, fiat, side) if re.search(r"\b(price|ціна)\b", head) and re.search(r"[,;]", head) else parse_text(text, asset, fiat, side)
 

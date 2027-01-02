@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from desk.sources.base import SourceError
-from desk.sources.paste import parse
+from desk.sources.paste import guess, parse
 
 
 def net(desk, fn): desk.http = httpx.AsyncClient(transport=httpx.MockTransport(fn))
@@ -185,3 +185,14 @@ def test_telegram(desk):
     with pytest.raises(SourceError) as e:
         run(desk.telegram.send("x"))
     assert "SECRET" not in str(e.value)
+
+
+def test_guess_side_coin_and_fiat():
+    assert guess(SCREEN) == {"asset": "USDT", "fiat": "PLN", "side": "ask"}
+    assert guess(SCREEN.replace("Купівля", "\0").replace("Продаж", "Купівля").replace("\0", "Продаж"))["side"] == "bid"
+    assert guess("Купівля Продаж\nzł 4,02") == {"asset": None, "fiat": "PLN", "side": None}          # порівну — не вгадуємо
+
+
+def test_link_is_explained():
+    with pytest.raises(ValueError, match="За посиланням"):
+        parse("https://www.bybit.com/p2p/item/1", "USDT", "PLN", "ask")

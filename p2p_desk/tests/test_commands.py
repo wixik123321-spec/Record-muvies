@@ -5,7 +5,7 @@ import pytest
 from conftest import offer, put
 
 from desk import ai
-from desk.commands import handle, parse
+from desk.commands import follow, handle, parse
 
 
 @pytest.mark.parametrize("text,intent,assets,fiats", [
@@ -89,3 +89,12 @@ def test_ai_bad_answers(desk, c): assert asyncio.run(ai.understand(desk, "x", c)
 def test_ai_off_without_key(desk):
     assert ai.status(desk)["status"] == "inactive" and asyncio.run(ai.understand(desk, "x")) is None
     assert "Не зрозумів" in say(desk, "розкажи анекдот")["text"]
+
+
+def test_follow_by_name(desk):
+    assert follow("sol, Біткоїн", desk) == ["SOL", "BTC"] and follow("eth eur", desk) == ["ETH"]
+    assert follow("тон, біток і сол", desk) == ["TON", "BTC", "SOL"]
+    assert {("SOL", "PLN"), ("ETH", "EUR")} <= {(w["asset"], w["fiat"]) for w in desk.watch()}
+    with pytest.raises(ValueError, match="Не знаю монети"):
+        follow("щось таке", desk)
+    assert follow("mnt", desk, ["MNT", "<b>", "PLN"]) == ["MNT"]                       # є лише на Bybit

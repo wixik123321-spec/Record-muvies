@@ -21,7 +21,7 @@ from .config import APP, ASSETS, EEA, FIATS, PHONE, data_dir
 from .core import Desk
 from .money import calc, dec, out, price_for_profit
 from .sources.base import SourceError
-from .sources.paste import PAY, parse
+from .sources.paste import PAY, guess, parse
 from .trades import TradeError
 
 log = logging.getLogger("desk")
@@ -44,13 +44,13 @@ def permissions(d: Desk) -> list[dict]:
     def key(id_): return {"inactive": "off", "error": "error"}.get(st[id_], "on")
     if PHONE:
         return [
-            {"id": "A", "title": "Обов'язкові", "items": [row("Інтернет: data-api.binance.vision, api.nbp.pl, api.frankfurter.dev", "Біржові ціни й курси валют", "Тільки читання публічних даних, без ключів", "on"),
+            {"id": "A", "title": "Обов'язкові", "items": [row("Інтернет: stream.bybit.com, data-stream.binance.vision, data-api.binance.vision, api.nbp.pl, api.frankfurter.dev", "Біржові ціни й курси валют", "Тільки читання публічних даних, без ключів", "on"),
                                                           row("Сховище браузера", "Угоди, клієнти, налаштування", "Лише на цьому телефоні. Нікуди не надсилаються", "on")]},
             {"id": "B", "title": "Додаткові", "items": [row("Ключі Binance, Bybit, Claude, Telegram", "На телефоні не використовуються", "Вони є лише у версії для комп'ютера", "never")]},
             {"id": "E", "title": "Для управління фінансами та угодами", "items": [row("Торгівля, виведення, банк", "Не запитую", "Оплату, підтвердження платежу й відпускання монет робиш тільки ти на платформі", "never")]},
         ]
     return [
-        {"id": "A", "title": "Обов'язкові", "items": [row("Інтернет: data-api.binance.vision, api.nbp.pl, api.frankfurter.dev", "Біржові ціни й курси валют", "Тільки читання публічних даних, без ключів", "on"),
+        {"id": "A", "title": "Обов'язкові", "items": [row("Інтернет: stream.bybit.com, data-stream.binance.vision, data-api.binance.vision, api.nbp.pl, api.frankfurter.dev", "Біржові ціни й курси валют", "Тільки читання публічних даних, без ключів", "on"),
                                                       row("Папка даних програми", "База, журнал, ключ шифрування", "Лише власна папка " + str(data_dir()), "on")]},
         {"id": "B", "title": "Додаткові", "items": [row("Binance API: читання", "Імпорт твоїх P2P-ордерів і балансів", "Тільки «Enable Reading», бажано з прив'язкою до IP. Ключ із торгівлею чи виведенням програма відхилить", key("binance_account")),
                                                     row("Bybit P2P API", "Живі оголошення замість ручного вставляння", "Читання P2P. Bybit дає його лише рекламодавцям (General Advertiser)", key("bybit_p2p")),
@@ -107,7 +107,7 @@ def create_app(desk: Desk | None = None, loop=True) -> FastAPI:
                 return JSONResponse({"error": "Запит відхилено"}, 403)
         r = await call_next(req)
         r.headers.update({"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
-                          "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+                          "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' wss://stream.bybit.com wss://data-stream.binance.vision; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
         if p.startswith("/api/"):
             r.headers["Cache-Control"] = "no-store"
         return r
@@ -183,6 +183,17 @@ def create_app(desk: Desk | None = None, loop=True) -> FastAPI:
     async def parse_offers(b: dict = Body()):
         found = parse(str(b.get("text") or "")[:200_000], str(b.get("asset") or "USDT").upper(), str(b.get("fiat") or "PLN"), "bid" if b.get("side") == "bid" else "ask")
         return JSONResponse(out({"items": [o for o in found if not o.get("closed")], "closed": [o["nick"] or str(o["price"]) for o in found if o.get("closed")]}))
+
+    @app.post("/api/offers/guess")
+    async def guess_offers(b: dict = Body()):
+        """Що це за список: монета, валюта й бік. Чого з тексту не видно, те лишається за користувачем."""
+        return JSONResponse(guess(str(b.get("text") or "")[:200_000]))
+
+    @app.post("/api/live")
+    async def live(b: dict = Body()):
+        """«BTC, sol і тон» → список стеження."""
+        got = commands.follow(str(b.get("text") or "")[:80], D(), b.get("bybit") or [])
+        return await done({"message": "Стежу: " + ", ".join(got)})
 
     @app.post("/api/offers")
     async def save_offers(b: dict = Body()):
