@@ -1,0 +1,7 @@
+{
+  "name": "p2p-desk-relay",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev", "test": "node --test" },
+  "devDependencies": { "http_ece": "^1.2.1", "wrangler": "^4" }
+}
