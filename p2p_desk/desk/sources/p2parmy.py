@@ -7,12 +7,11 @@ import hashlib
 import json
 import re
 import time
-from statistics import median
 
 from ..money import dec
 from .base import Offer, Source, SourceError
 
-SIDE = {"BUY": "ask", "SELL": "bid"}          # розділ «Купити» на біржі — це продавці
+SIDE = {"BUY": "ask", "SELL": "bid"}          # розділ «Купити» на біржі — це продавці. Звірено зі справжніми даними 2027-01-02
 
 
 class P2PArmy(Source):
@@ -25,6 +24,7 @@ class P2PArmy(Source):
         super().__init__(desk)
         self.info: dict = {}
         self.seen: dict = {}                   # пара → коли сервер її зібрав
+        self.hidden: dict = {}                 # пара → скільки покупців прибрано: платять із чужих рахунків
 
     def status(self) -> dict:
         on = bool(self.desk.s["relay"])
@@ -77,7 +77,7 @@ class P2PArmy(Source):
         s, c = self.desk.s, self.desk.s["costs"]
         w = next((w for w in self.desk.watch() if (w["asset"], w["fiat"]) == ("USDT", s["base_fiat"])), None) or s
         return {"asset": "USDT", "fiat": s["base_fiat"], "min_orders": s["min_orders"], "min_rate": s["min_rate"], "buy_pct": c["buy_fee_pct"] + c["bank_buy_pct"], "sell_pct": c["sell_fee_pct"] + c["bank_sell_pct"],
-                "fixed": c["bank_buy_fixed"] + c["bank_sell_fixed"] + c["other_fixed"], **{k: w[k] for k in ("min_amount", "max_amount", "min_profit")}}
+                "payments": w["payments"] or s["payments"], "fixed": c["bank_buy_fixed"] + c["bank_sell_fixed"] + c["other_fixed"], **{k: w[k] for k in ("min_amount", "max_amount", "min_profit")}}
 
     async def sync(self) -> dict:
         return self._pairs(await self.call("/sync", watch=self.want(), since=max(self.seen.values(), default=0)))
@@ -95,18 +95,14 @@ class P2PArmy(Source):
 
     def _offers(self, p: dict, asset: str, fiat: str) -> list[Offer]:
         res, now = [], time.time()
+        self.hidden[asset, fiat] = sum(bool(x.get("third")) for code in SIDE for x in p.get(code) or [])
         for code, side in SIDE.items():
             for x in p.get(code) or []:
                 price = dec(x.get("price"))
-                if not price or price <= 0 or str(x.get("market", "bybit")) != "bybit" or str(x.get("asset", asset)) != asset or str(x.get("fiat", fiat)) != fiat:
+                if x.get("third") or not price or price <= 0:            # third: покупець сам пише, що платитиме з чужого рахунку
                     continue
                 n, rate, at = dec(x.get("user_orders")), dec(x.get("user_rate")), float(x.get("updated_at") or p["at"])
                 res.append(Offer(id=f"army:{x.get('adv_id') or x.get('user_name')}:{code}", source=self.id, venue="Bybit", asset=asset, fiat=fiat, side=side, price=price, available=dec(x.get("surplus_amount")),
                                  min_fiat=dec(x.get("min_fiat"), dec(0)), max_fiat=dec(x.get("max_fiat")), payments=[str(m)[:40] for m in x.get("payment_methods") or []][:30], nick=str(x.get("user_name") or "")[:40],
                                  orders=int(n) if n is not None else None, rate=float(rate) if rate is not None else None, origin="army", fetched=min(now, at, float(p["at"]))))
-        # Якщо сторони переплутано, продавці в середньому вийдуть дешевшими за покупців. Тоді міняємо: краще так, ніж намалювати фальшивий прибуток
-        mid = {s: median([o.price for o in res if o.side == s] or [0]) for s in ("ask", "bid")}
-        if mid["ask"] and mid["bid"] and mid["ask"] < mid["bid"] * dec("0.98"):
-            for o in res:
-                o.side = "bid" if o.side == "ask" else "ask"
         return res

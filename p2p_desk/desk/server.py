@@ -217,7 +217,8 @@ def create_app(desk: Desk | None = None, loop=True) -> FastAPI:
         a, f = str(b.get("asset") or "").upper(), str(b.get("fiat") or "").upper()
         await D().load_army((a, f))
         n = sum(o["source"] == "p2p_army" and o["asset"] == a and o["fiat"] == f for o in D().offers())
-        return await done({"message": f"Оголошень {a} за {f}: {n}"})
+        hid = D().army.hidden.get((a, f), 0)
+        return await done({"message": f"Оголошень {a} за {f}: {n}" + (f". Приховано покупців, які платять із чужих рахунків: {hid}" if hid else "")})
 
     @app.post("/api/army/push")
     async def army_push(b: dict = Body()):

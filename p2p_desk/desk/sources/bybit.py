@@ -43,7 +43,9 @@ class BybitP2P(Source):
                                  orders=int(n) if n is not None else None, rate=float(rate) if rate is not None else None))
         # Документація не пояснює, чий це бік (автора чи мій). У живому стакані продавці в середньому дорожчі за покупців;
         # якщо вийшло навпаки — бік інший. Так помилка ніколи не намалює фальшивий прибуток.
-        mid = {s: median([o.price for o in res if o.side == s] or [0]) for s in ("ask", "bid")}
+        # Рахуємо лише ціни біля ринкової: пачка однакових пасток інакше зсуне середину й переверне боки.
+        fair = self.desk.fair(asset, fiat)
+        mid = {s: median([o.price for o in res if o.side == s and (not fair or abs(o.price / fair - 1) <= dec("0.05"))] or [0]) for s in ("ask", "bid")}
         if mid["ask"] and mid["bid"] and mid["ask"] < mid["bid"]:
             for o in res:
                 o.side = "bid" if o.side == "ask" else "ask"

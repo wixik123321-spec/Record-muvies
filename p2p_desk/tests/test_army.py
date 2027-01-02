@@ -67,7 +67,7 @@ def test_sync_is_free_and_sends_terms(desk, relay):
     desk.army.seen.clear()
     go(desk.load_army())
     path, b = relay.seen[-1]
-    assert path == "/sync" and relay.used == 2 and b["watch"] == {"asset": "USDT", "fiat": "PLN", "min_amount": 200.0, "max_amount": 5000.0, "min_profit": 1.0, "min_orders": 50, "min_rate": 95.0, "buy_pct": 0.2, "sell_pct": 0.2, "fixed": 0}
+    assert path == "/sync" and relay.used == 2 and b["watch"] == {"asset": "USDT", "fiat": "PLN", "min_amount": 200.0, "max_amount": 5000.0, "min_profit": 1.0, "min_orders": 50, "min_rate": 95.0, "buy_pct": 0.2, "sell_pct": 0.2, "fixed": 0, "payments": []}
     assert len(desk.offers()) == 3
 
 
@@ -109,6 +109,16 @@ def test_not_our_server(desk):
     assert desk.s["relay"] == {}
 
 
-def test_swapped_sides_never_fake_profit(desk):
-    p = {"at": time.time(), "BUY": [ad("a", "4.00", "BUY")], "SELL": [ad("b", "4.20", "SELL")]}
-    assert {(o.nick, o.side) for o in desk.army._offers(p, "USDT", "PLN")} == {("a", "bid"), ("b", "ask")}
+def test_wall_of_traps_changes_nothing(desk, relay):
+    """Як на справжньому Bybit: чверть покупців — однакові оголошення по 5,05. Боки не перевертаються, прибуток не малюється."""
+    go(desk.army.connect(URL, KEY))
+    relay.pair = {"asset": "USDT", "fiat": "PLN", "at": int(time.time()), "BUY": [ad(f"s{i}", "4.15", "BUY") for i in range(5)], "SELL": [ad(f"trap{i}", "5.05", "SELL", user_orders=23) for i in range(12)] + [ad("good", "4.16", "SELL")]}
+    go(desk.load_army())
+    desk.recompute()
+    row = next(m for m in desk.market if (m["asset"], m["fiat"]) == ("USDT", "PLN"))
+    assert row["ask"]["price"] == "4.15" and row["bid"]["nick"] == "good" and row["pair"]["calc"]["net_pct"] < 1
+
+
+def test_buyers_paying_from_other_accounts_are_dropped(desk):
+    p = {"at": time.time(), "BUY": [ad("a", "4.10", "BUY")], "SELL": [ad("b", "4.12", "SELL", third=True), ad("c", "4.11", "SELL", third=False)]}
+    assert {o.nick for o in desk.army._offers(p, "USDT", "PLN")} == {"a", "c"} and desk.army.hidden["USDT", "PLN"] == 1
